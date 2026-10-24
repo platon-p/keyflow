@@ -38,6 +38,10 @@ export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
     if (selected) ref.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);
 
+  // Stagger the pop-in from the top row down.
+  const hintStyle =
+    hint === undefined ? undefined : ({ "--hint-index": hint - 1 } as CSSProperties);
+
   return (
     <li
       ref={ref}
@@ -84,14 +88,14 @@ export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
         <span className={styles.icon} />
       )}
       <span className={styles.name}>{command.title}</span>
-      <span className={styles.subtitle}>{command.subtitle}</span>
+      <span
+        className={hint === undefined ? styles.subtitle : `${styles.subtitle} ${styles.covered}`}
+        style={hintStyle}
+      >
+        {command.subtitle}
+      </span>
       {hint !== undefined && (
-        <kbd
-          className={styles.hint}
-          aria-label={`Command ${hint}`}
-          // Stagger the pop-in from the top row down.
-          style={{ "--hint-index": hint - 1 } as CSSProperties}
-        >
+        <kbd className={styles.hint} aria-label={`Command ${hint}`} style={hintStyle}>
           {hint}
         </kbd>
       )}

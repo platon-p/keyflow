@@ -1,4 +1,5 @@
 .row {
+  position: relative; /* anchors the number hint */
   display: flex;
   align-items: center;
   gap: 12px;
@@ -30,10 +31,21 @@
   flex: none;
   color: var(--text-muted);
   font-size: 12px;
+  transition: opacity 160ms ease-out;
+}
+
+/* The number hint pops in over the subtitle instead of pushing it left. */
+.covered {
+  opacity: 0.35;
+  transition-delay: calc(var(--hint-index, 0) * 18ms);
 }
 
 .hint {
-  flex: none;
+  position: absolute;
+  top: 0;
+  right: 10px;
+  bottom: 0;
+  margin: auto 0;
   min-width: 20px;
   height: 20px;
   box-sizing: border-box;
@@ -41,6 +53,9 @@
   border: 1px solid var(--border);
   border-radius: 5px;
   background: var(--selection);
+  /* Keeps the subtitle underneath from showing through. */
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   color: var(--text-muted);
   font: inherit;
   font-size: 12px;
@@ -60,5 +75,9 @@
 @media (prefers-reduced-motion: reduce) {
   .hint {
     animation: none;
+  }
+
+  .subtitle {
+    transition: none;
   }
 }
