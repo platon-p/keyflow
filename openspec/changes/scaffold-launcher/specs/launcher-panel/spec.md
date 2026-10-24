@@ -102,3 +102,38 @@ Pressing Esc SHALL clear a non-empty query; pressing Esc with an empty query SHA
 #### Scenario: Hide on empty query
 - **WHEN** the query is empty and the user presses Esc
 - **THEN** the panel hides
+
+### Requirement: Quick open by number
+Cmd+1 … Cmd+9 SHALL perform the primary action of the 1st … 9th result currently visible in the list
+(counting from the topmost visible row) and hide the panel. A number with no corresponding visible
+row SHALL do nothing.
+
+#### Scenario: Open the third visible result
+- **WHEN** results are listed and the list is scrolled to the top
+- **AND** the user presses Cmd+3
+- **THEN** the third result's action runs and the panel hides
+
+#### Scenario: Numbers follow scrolling
+- **WHEN** the list is scrolled so that the 5th result is the topmost visible row
+- **AND** the user presses Cmd+1
+- **THEN** the 5th result's action runs
+
+#### Scenario: Number beyond the list
+- **WHEN** two results are listed and the user presses Cmd+5
+- **THEN** nothing happens and the panel stays visible
+
+### Requirement: Number hints while holding Cmd
+When Cmd has been held for 100 ms, each of the first nine visible rows SHALL show its number in a small
+square on its right edge. Hints SHALL disappear as soon as Cmd is released or the panel loses focus.
+
+#### Scenario: Hints after a short hold
+- **WHEN** the user presses and holds Cmd for at least 100 ms
+- **THEN** visible rows show 1, 2, 3, … on their right
+
+#### Scenario: Quick Cmd shortcut shows no hints
+- **WHEN** the user presses Cmd+A and releases within 100 ms
+- **THEN** no number hints appear
+
+#### Scenario: Release hides hints
+- **WHEN** hints are shown and the user releases Cmd
+- **THEN** the hints disappear

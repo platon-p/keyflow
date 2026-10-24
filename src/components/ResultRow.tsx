@@ -6,10 +6,12 @@ interface Props {
   id: string;
   app: AppEntry;
   selected: boolean;
+  /** Cmd+number shortcut to show, while Cmd is held. */
+  hint: number | undefined;
   onOpen: () => void;
 }
 
-export function ResultRow({ id, app, selected, onOpen }: Props) {
+export function ResultRow({ id, app, selected, hint, onOpen }: Props) {
   const ref = useRef<HTMLLIElement>(null);
   const [icon, setIcon] = useState<string | null>(null);
 
@@ -42,6 +44,11 @@ export function ResultRow({ id, app, selected, onOpen }: Props) {
     >
       {icon ? <img className={styles.icon} src={icon} alt="" /> : <span className={styles.icon} />}
       <span className={styles.name}>{app.name}</span>
+      {hint !== undefined && (
+        <kbd className={styles.hint} aria-label={`Command ${hint}`}>
+          {hint}
+        </kbd>
+      )}
     </li>
   );
 }

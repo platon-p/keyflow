@@ -179,6 +179,15 @@ is capped at 50 rows; add `@tanstack/react-virtual` when a source returns more.
 a Raycast-style extension API will want React components — keeping the host on React shares prop types
 and the component model with a future extension SDK. Solid is also mid-transition to 2.0.
 
+### Quick open by number
+
+Numbers are relative to the viewport (Alfred-style), not to the list: `ResultList` computes the
+topmost visible row from row `offsetTop` vs. `scrollTop` in its `onScroll` handler and reports it to
+`App`, which maps Cmd+`Digit1`…`Digit9` (by `KeyboardEvent.code`, so it works in any keyboard layout)
+to `firstVisible + n - 1`. Hints: a `Meta` keydown starts a 100 ms timer that sets `showHints`; `Meta`
+keyup, window `blur` and `panel-shown` clear it. Rows with `index - firstVisible` in 0…8 render a
+badge.
+
 ### Tooling and checks
 
 - Prettier, ESLint (flat config, `typescript-eslint` strict + `react-hooks`), `tsc --noEmit`.

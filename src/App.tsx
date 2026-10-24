@@ -5,11 +5,18 @@ import * as ipc from "./lib/ipc";
 import { moveSelection } from "./lib/navigation";
 import styles from "./App.module.css";
 
+/** How long Cmd must be held before row numbers appear. */
+const HINT_DELAY_MS = 100;
+
 export default function App() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ipc.AppEntry[]>([]);
   const [selected, setSelected] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // Topmost visible row: Cmd+1…9 and the number hints count from here.
+  const [firstVisible, setFirstVisible] = useState(0);
+  const [showHints, setShowHints] = useState(false);
+  const hintTimer = useRef<number | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
   const queryRef = useRef("");
   // Responses for anything but the latest request are dropped.
@@ -23,6 +30,7 @@ export default function App() {
         if (res.requestId !== lastRequest.current) return;
         setResults(res.results);
         setSelected(0);
+        setFirstVisible(0);
       })
       .catch((e: unknown) => setError(String(e)));
   }
@@ -40,14 +48,23 @@ export default function App() {
     ipc.launch(app.path).catch((e: unknown) => setError(String(e)));
   }
 
+  function hideHints() {
+    window.clearTimeout(hintTimer.current);
+    hintTimer.current = undefined;
+    setShowHints(false);
+  }
+
   useEffect(() => {
     runSearch("");
+    window.addEventListener("blur", hideHints);
     const shown = ipc.onPanelShown(() => {
+      hideHints();
       changeQuery("");
       inputRef.current?.focus();
     });
     const updated = ipc.onIndexUpdated(() => runSearch(queryRef.current));
     return () => {
+      window.removeEventListener("blur", hideHints);
       void shown.then((unlisten) => unlisten());
       void updated.then((unlisten) => unlisten());
     };
@@ -56,17 +73,26 @@ export default function App() {
   }, []);
 
   function onKeyDown(e: KeyboardEvent) {
-    const key = e.key.toLowerCase();
-    if (e.key === "ArrowDown" || (e.ctrlKey && key === "n")) {
+    if (e.key === "Meta") {
+      if (hintTimer.current === undefined) {
+        hintTimer.current = window.setTimeout(() => setShowHints(true), HINT_DELAY_MS);
+      }
+      return;
+    }
+    // Letter and digit shortcuts match the physical key, so they work in any keyboard layout.
+    const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
+    if (e.metaKey && digit) {
+      open(firstVisible + Number(digit) - 1);
+    } else if (e.key === "ArrowDown" || (e.ctrlKey && e.code === "KeyN")) {
       setSelected(moveSelection(selected, 1, results.length));
-    } else if (e.key === "ArrowUp" || (e.ctrlKey && key === "p")) {
+    } else if (e.key === "ArrowUp" || (e.ctrlKey && e.code === "KeyP")) {
       setSelected(moveSelection(selected, -1, results.length));
     } else if (e.key === "Enter") {
       open(selected);
     } else if (e.key === "Escape") {
       if (query) changeQuery("");
       else void ipc.hidePanel();
-    } else if (e.metaKey && key === "q") {
+    } else if (e.metaKey && e.code === "KeyQ") {
       void ipc.hidePanel();
     } else {
       return;
@@ -75,7 +101,13 @@ export default function App() {
   }
 
   return (
-    <div className={styles.panel} onKeyDown={onKeyDown}>
+    <div
+      className={styles.panel}
+      onKeyDown={onKeyDown}
+      onKeyUp={(e) => {
+        if (e.key === "Meta") hideHints();
+      }}
+    >
       <SearchField
         ref={inputRef}
         value={query}
@@ -86,6 +118,9 @@ export default function App() {
       <ResultList
         results={results}
         selected={selected}
+        firstVisible={firstVisible}
+        showHints={showHints}
+        onFirstVisibleChange={setFirstVisible}
         showEmpty={query.trim() !== ""}
         onOpen={open}
       />

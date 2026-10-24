@@ -18,7 +18,24 @@
 }
 
 .name {
+  flex: 1;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.hint {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--selection);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
 }

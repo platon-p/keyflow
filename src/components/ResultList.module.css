@@ -1,4 +1,5 @@
 .list {
+  position: relative; /* rows' offsetTop is relative to the list */
   flex: 1;
   margin: 0;
   padding: 6px;

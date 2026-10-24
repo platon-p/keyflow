@@ -18,6 +18,8 @@ TypeScript/React UI), together with the project checks every later change will r
   `/System/Applications` (including `Utilities`) and `~/Applications`.
 - Keyboard navigation: ↑/↓ and Ctrl+N/Ctrl+P move the selection, Enter launches the selected app
   and hides the panel, Esc clears the query or hides the panel.
+- Quick open: Cmd+1…9 opens the Nth visible result; holding Cmd for 100 ms shows the numbers on the
+  rows.
 - Project checks wired up: `pnpm check` running Prettier, ESLint, `tsc --noEmit`,
   `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`. Tests are kept to the essentials
   (ranking only); the rest is verified manually.

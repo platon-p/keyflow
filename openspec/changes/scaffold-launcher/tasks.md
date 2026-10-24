@@ -46,12 +46,17 @@
 - [x] 6.5 Add the window keydown handler: ↑/Ctrl+P, ↓/Ctrl+N, Enter (launch; no-op when empty; show inline error on failure), Esc (clear, then hide), Cmd+Q (hide); verify each key manually (covered by 7.3)
 - [x] 6.6 Style the panel with system font, rounded translucent container and `prefers-color-scheme` light/dark; verify visually in both appearances
 
-## 7. Verification
+## 7. Quick open by number
 
-- [x] 7.1 Run `openspec validate scaffold-launcher --strict`; verify it passes
-- [x] 7.2 Run `pnpm check`; verify format, lint, TS, cargo fmt, clippy and cargo test all pass
-- [ ] 7.3 Manual checklist against the specs in `pnpm tauri dev`: hotkey from another app shows panel with focus in the field; editor stays the active app and receives keys after hide; panel appears over a full-screen app; warm show feels instant (< 100 ms, check with a log timestamp); reopen shows empty query; Esc clears then hides; Enter launches; click outside hides; no Dock icon; second launch reuses the instance; Cmd+Q hides instead of quitting; Cmd+C/V work in the field; Quit from the tray exits; app icons render; light and dark appearance look right
-- [x] 7.4 Update `README.md` with how to run (`pnpm install`, `pnpm dev`) and the checks; verify the commands run as written
+- [x] 7.1 Track the topmost visible row in `ResultList` (on scroll) and add Cmd+1…9 to the keydown handler opening `firstVisible + n - 1` (no-op past the end); verify Cmd+3 opens the third visible app, and after scrolling Cmd+1 opens the new top row
+- [x] 7.2 Show number hints (square badge on the right of the first nine visible rows) after Cmd is held 100 ms; hide on Cmd release, panel blur and panel show; verify a quick Cmd+A shows no hints and a hold does
+
+## 8. Verification
+
+- [x] 8.1 Run `openspec validate scaffold-launcher --strict`; verify it passes
+- [x] 8.2 Run `pnpm check`; verify format, lint, TS, cargo fmt, clippy and cargo test all pass
+- [ ] 8.3 Manual checklist against the specs in `pnpm tauri dev`: hotkey from another app shows panel with focus in the field; editor stays the active app and receives keys after hide; panel appears over a full-screen app; warm show feels instant (< 100 ms, check with a log timestamp); reopen shows empty query; Esc clears then hides; Enter launches; click outside hides; no Dock icon; second launch reuses the instance; Cmd+Q hides instead of quitting; Cmd+C/V work in the field; Quit from the tray exits; Cmd+1…9 opens visible rows and hints appear after a 100 ms Cmd hold; app icons render; light and dark appearance look right
+- [x] 8.4 Update `README.md` with how to run (`pnpm install`, `pnpm dev`) and the checks; verify the commands run as written
 
 ## Workflow follow-up
 
