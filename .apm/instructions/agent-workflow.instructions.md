@@ -4,8 +4,7 @@ applyTo: "**"
 ---
 # keyflow — agent workflow
 
-Stack is not chosen yet. When it is, add stack instructions under `.apm/instructions/`
-and fill in the check commands below.
+Stack: Tauri 2 + Rust + TypeScript/React, macOS only — see the Stack section.
 
 ## Source of truth
 
@@ -27,10 +26,12 @@ and fill in the check commands below.
 
 ## Checks
 
-<!-- TODO: set once the stack is chosen -->
-- Format: _tbd_
-- Lint: _tbd_
-- Test: _tbd_
+Run from the repo root. `pnpm check` runs all of them.
+
+- Format: `pnpm format:check` (Prettier) and `cargo fmt --manifest-path src-tauri/Cargo.toml --check`
+- Lint: `pnpm lint` (ESLint + `tsc --noEmit`) and `cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings`
+- Test: `cargo test --manifest-path src-tauri/Cargo.toml` (JS test runner not set up yet)
+- Run the app: `pnpm tauri dev`
 
 ## Rules
 

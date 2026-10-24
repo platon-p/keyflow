@@ -1,6 +1,7 @@
 schema: spec-driven
 
 context: |
+  macOS-only keyboard-first launcher. Stack: Tauri 2, Rust core (src-tauri/), TypeScript + React UI (src/), pnpm.
   Every change is implemented in its own git worktree (scripts/wt new <change-id>),
   on branch change/<change-id>, and lands as a single PR.
 
