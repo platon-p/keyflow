@@ -261,12 +261,13 @@ export function Extensions({ shown }: Props) {
         />
         {cmdHeld && <kbd className={styles.filterHint}>⌘L</kbd>}
       </div>
-      {recorder.recording && (
-        <p className={settingsStyles.hint}>
-          {recorder.hint ?? "Press the new shortcut. Esc cancels."}
-        </p>
-      )}
-      {error && <p className={settingsStyles.error}>{error}</p>}
+      {/* Always rendered, one line high, so messages coming and going don't shift the table. */}
+      <p
+        className={`${styles.status} ${error && !recorder.recording ? settingsStyles.error : settingsStyles.hint}`}
+        role="status"
+      >
+        {recorder.recording ? (recorder.hint ?? "Press the new shortcut. Esc cancels.") : error}
+      </p>
       <div
         ref={tableRef}
         className={styles.scroller}

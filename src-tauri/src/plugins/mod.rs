@@ -57,6 +57,12 @@ pub trait Plugin: Send + Sync {
     /// Whether a command with this key may still exist; usage of gone commands is dropped.
     fn exists(&self, key: &str) -> bool;
 
+    /// Runs the command from its global shortcut. Returns `false` if it did something else instead
+    /// (e.g. hid an app that was already in front), which then isn't counted as a run.
+    fn run_from_shortcut(&self, app: &AppHandle, key: &str) -> Result<bool, String> {
+        self.run(app, key).map(|()| true)
+    }
+
     /// Title of the default action of this plugin's commands.
     fn open_title(&self) -> &'static str {
         "Open command"
@@ -114,9 +120,13 @@ impl Plugins {
         Ok((plugin, key))
     }
 
-    pub fn run(&self, app: &AppHandle, id: &str) -> Result<(), String> {
+    /// Runs command `id`; returns whether it counts as a run (see [`Plugin::run_from_shortcut`]).
+    pub fn run(&self, app: &AppHandle, id: &str, origin: &Origin) -> Result<bool, String> {
         let (plugin, key) = self.find(id)?;
-        plugin.run(app, key)
+        match origin {
+            Origin::Panel { .. } => plugin.run(app, key).map(|()| true),
+            Origin::Shortcut => plugin.run_from_shortcut(app, key),
+        }
     }
 
     pub fn exists(&self, id: &str) -> bool {
@@ -141,11 +151,12 @@ impl Plugins {
     }
 }
 
-/// Runs command `id` and, on success, records it in usage and the run log.
+/// Runs command `id` and, if it ran, records it in usage and the run log.
 pub fn run(app: &AppHandle, plugins: &Plugins, id: &str, origin: Origin) -> Result<(), String> {
-    plugins.run(app, id)?;
     // Only successful runs count.
-    app.state::<Usage>().record(id);
-    app.state::<History>().append(id, &origin);
+    if plugins.run(app, id, &origin)? {
+        app.state::<Usage>().record(id);
+        app.state::<History>().append(id, &origin);
+    }
     Ok(())
 }

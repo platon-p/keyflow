@@ -18,3 +18,24 @@ pub fn launch(path: &str) -> Result<(), String> {
     });
     Ok(())
 }
+
+/// If the app at `path` is the frontmost app, hides it (like ⌘H) and returns `true`.
+pub fn hide_if_frontmost(path: &str) -> bool {
+    autoreleasepool(|_| {
+        let Some(front) = NSWorkspace::sharedWorkspace().frontmostApplication() else {
+            return false;
+        };
+        let Some(front_path) = front.bundleURL().and_then(|url| url.path()) else {
+            return false;
+        };
+        // Canonical paths: e.g. Safari runs from a cryptex but is indexed under /Applications.
+        let same = |a: &Path, b: &Path| match (a.canonicalize(), b.canonicalize()) {
+            (Ok(a), Ok(b)) => a == b,
+            _ => a == b,
+        };
+        if !same(Path::new(&front_path.to_string()), Path::new(path)) {
+            return false;
+        }
+        front.hide()
+    })
+}

@@ -45,6 +45,14 @@
   pointer-events: none;
 }
 
+.status {
+  min-height: 16px;
+  overflow: hidden;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .scroller {
   flex: 1;
   overflow-y: auto;

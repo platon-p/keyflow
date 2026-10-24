@@ -22,6 +22,11 @@ Status: implemented — change/command-shortcuts
 - Runs via shortcut count in usage and are logged to `history.jsonl` with `"via": "shortcut"`
   (no query/position).
 - Saved in `settings.json` (`commandShortcuts`: command id → spec).
+- **Apps toggle:** an app's shortcut pressed while that app is frontmost hides it (like ⌘H) instead
+  — «для приложений нажатие при активном окне этого приложения, действие hide (cmd+h)». A hide isn't
+  counted in usage or the run log.
+- The recorder hint / error is a fixed one-line status above the table (always rendered), so it
+  doesn't shift the table — «надпись … то существует то нет, от этого двигается всё что под ней».
 
 ## Implementation
 
@@ -30,6 +35,9 @@ Status: implemented — change/command-shortcuts
   shortcut-id → target map that the plugin handler reads (separate `RwLock`, never held while
   registering — the plugin blocks on the main thread).
 - `plugins::run` (shared by `run_command` and the handler): run + usage + history.
+  `Plugin::run_from_shortcut` (default = `run`) returns whether it counts as a run; Apps overrides it
+  with `apps::hide_if_frontmost` (compares canonical bundle paths — Safari runs from a cryptex) →
+  `NSRunningApplication.hide()`.
 - Commands: `set_command_shortcut(id, spec | null)`; `extensions` returns each command's shortcut
   label. UI: `src/settings/useShortcutRecorder.ts` (hook: pause/resume, window-level key capture,
   validation hint) shared by General and Extensions; the Shortcut cell shows the label (click →
@@ -57,4 +65,5 @@ Manual checks (not done):
   hint, recording continues; Esc / switching apps cancels and all shortcuts work again.
 - Changing the launcher hotkey in General still works (now via the shared recorder) and refuses a
   combo used by a command.
+- App shortcut pressed while the app is in front → it hides; pressed again → it comes back.
 - An app opened by shortcut comes to the front (macOS cooperative activation from a background app).
