@@ -69,7 +69,9 @@
   z-index: 1;
   padding: 5px 8px;
   border-bottom: 1px solid var(--border);
-  background: var(--window-bg);
+  background: var(--header-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 500;
