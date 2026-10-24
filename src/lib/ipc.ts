@@ -14,6 +14,16 @@ export interface Command {
   icon: string;
   /** A file the row can be dragged out as (apps only). */
   file: string | null;
+  /** The ⌘K actions; the first is the default (↵). */
+  actions: Action[];
+}
+
+export interface Action {
+  /** "open" (default, see `runCommand`), "disable" or plugin-specific (see `runAction`). */
+  id: string;
+  title: string;
+  /** Spec like "Enter" or "control+KeyX" (see lib/shortcut.ts). */
+  shortcut: string | null;
 }
 
 export interface SearchResponse {
@@ -31,6 +41,11 @@ export function search(query: string, requestId: number): Promise<SearchResponse
  */
 export function runCommand(id: string, query: string, position: number): Promise<void> {
   return invoke("run_command", { id, query, position });
+}
+
+/** Runs a non-default action of command `id` (e.g. "disable"). */
+export function runAction(id: string, action: string): Promise<void> {
+  return invoke("run_action", { id, action });
 }
 
 const icons = new Map<string, Promise<string>>();

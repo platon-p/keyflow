@@ -1,0 +1,99 @@
+.panel {
+  position: absolute;
+  right: 10px;
+  bottom: 44px; /* above the footer */
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  max-height: 60%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  /* The panel's tint is translucent; this sits over the results, so it needs its own backing. */
+  background: var(--popover-bg);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  animation: pop-in 100ms ease-out both;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+.title {
+  padding: 8px 12px 4px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.list {
+  flex: 1;
+  margin: 0;
+  padding: 4px 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+
+.selected {
+  background: var(--selection);
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kbd {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--selection);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+}
+
+.empty {
+  padding: 6px 8px;
+  color: var(--text-muted);
+}
+
+.filter {
+  padding: 9px 12px;
+  border: none;
+  border-top: 1px solid var(--border);
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.filter::placeholder {
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}

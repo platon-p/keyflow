@@ -74,6 +74,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::search,
             commands::run_command,
+            commands::run_action,
             commands::app_icon,
             commands::hide_panel,
             commands::drag_start,
