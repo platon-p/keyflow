@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as ipc from "../lib/ipc";
 import { DEFAULT_HOTKEY, record } from "../lib/shortcut";
 import styles from "./Settings.module.css";
@@ -30,17 +30,33 @@ export function General({ shown }: Props) {
     buttonRef.current?.focus();
   }, [shown]);
 
+  // While recording, every key goes to the recorder (window-level, capture phase): a clicked
+  // button doesn't take focus in WebKit, so the button's own key events can't be relied on.
   // Switching to another app ends recording, so the global hotkey isn't left paused.
   useEffect(() => {
-    if (!recording) return;
-    window.addEventListener("blur", cancel);
-    return () => window.removeEventListener("blur", cancel);
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (!justRecorded.current) return;
+      justRecorded.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener("keyup", onKeyUp, true);
+    if (recording) {
+      window.addEventListener("keydown", onKeyDown, true);
+      window.addEventListener("blur", cancel);
+    }
+    return () => {
+      window.removeEventListener("keyup", onKeyUp, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("blur", cancel);
+    };
   });
 
   function start() {
     setRecording(true);
     setPending("");
     setMessage(null);
+    buttonRef.current?.focus();
     void ipc.pauseHotkey();
   }
 
@@ -62,16 +78,15 @@ export function General({ shown }: Props) {
       });
   }
 
-  function onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
-    if (!recording) return;
-    // Every key goes to the recorder, including the window's own shortcuts.
+  function onKeyDown(e: KeyboardEvent) {
+    // Including the window's own shortcuts (⌘1, ⌘W).
     e.preventDefault();
     e.stopPropagation();
     if (e.key === "Escape" && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey) {
       cancel();
       return;
     }
-    const result = record(e.nativeEvent);
+    const result = record(e);
     setPending(result.label);
     if (result.kind === "invalid") {
       setMessage({ text: result.message, error: false });
@@ -100,13 +115,6 @@ export function General({ shown }: Props) {
             className={recording ? `${styles.recorder} ${styles.recording}` : styles.recorder}
             disabled={overridden}
             onClick={() => (recording ? cancel() : start())}
-            onKeyDown={onKeyDown}
-            onKeyUp={(e) => {
-              if (!justRecorded.current) return;
-              justRecorded.current = false;
-              e.preventDefault();
-            }}
-            onBlur={cancel}
           >
             {recording ? pending || "Type a shortcut…" : (info?.label ?? "…")}
           </button>

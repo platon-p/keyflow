@@ -52,7 +52,9 @@ Status: implemented — change/settings
   registered) instead of comparing ids — avoids taking the `Hotkey` lock on the main thread, which
   would deadlock with `set` (plugin `register` blocks on the main thread). For the same reason hotkey
   commands are `async` and `settings_window::close` resumes the hotkey on a spawned thread.
-- Recording is cancelled on Esc, on the recorder losing focus and on window blur (resumes the hotkey).
+- Recording listens on `window` (capture phase), not on the recorder button: in WebKit a clicked
+  button doesn't take focus, so its key events never fired (found in manual testing — clicking the
+  recorder did nothing). Cancelled on Esc and on window blur (resumes the hotkey).
 - Regular titled window (not overlay title bar): no drag-region permission plumbing needed.
 - `hotkey_info.unavailable` = not registered and not paused; shown as a red note in General and as
   the "Hotkey … unavailable" menu item, which disappears after a successful change.
