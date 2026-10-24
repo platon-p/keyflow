@@ -4,6 +4,7 @@ mod icon;
 mod launch;
 mod rank;
 mod scan;
+mod usage;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
@@ -14,6 +15,7 @@ use tauri::{AppHandle, Emitter};
 pub use icon::IconCache;
 pub use launch::launch;
 pub use rank::rank;
+pub use usage::{Usage, now_secs};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct AppEntry {
@@ -24,6 +26,7 @@ pub struct AppEntry {
 }
 
 /// The in-memory app index. Rescanned in the background on startup and on every panel show.
+/// Each refresh also prunes stale usage entries.
 #[derive(Default)]
 pub struct AppIndex {
     entries: RwLock<Arc<Vec<AppEntry>>>,
@@ -59,6 +62,7 @@ impl AppIndex {
                 changed
             };
             index.scanning.store(false, Ordering::Release);
+            tauri::Manager::state::<Usage>(&app).prune();
             if changed {
                 let _ = app.emit("index-updated", ());
             }
