@@ -8,7 +8,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use tauri::{AppHandle, Manager};
 
-use crate::geometry::{self, Point, Size};
+use crate::geometry::{self, Point, Size, SnapState};
 use crate::macos::{self, with_ns_window};
 use crate::positions::Positions;
 use crate::screens::{self, Screen};
@@ -19,6 +19,7 @@ struct DragState {
     start_origin: Point,
     size: Size,
     origin: Point,
+    snap: SnapState,
     /// Monitor under the cursor at the last move; `None` until the panel actually moved.
     screen: Option<Screen>,
 }
@@ -43,6 +44,7 @@ pub fn start(app: &AppHandle) -> tauri::Result<()> {
         start_origin: origin,
         size,
         origin,
+        snap: SnapState::default(),
         screen: None,
     };
     *app.state::<Drag>().lock() = Some(state);
@@ -79,6 +81,7 @@ pub fn update(app: &AppHandle) -> tauri::Result<()> {
         guides::show(app, &screen)?;
     }
     state.origin = origin;
+    state.snap = snap;
     state.screen = Some(screen);
     Ok(())
 }
@@ -89,7 +92,8 @@ pub fn end(app: &AppHandle) -> tauri::Result<()> {
     };
     if let Some(screen) = state.screen {
         guides::hide(app)?;
-        app.state::<Positions>().save(&screen, state.origin);
+        app.state::<Positions>()
+            .save(&screen, state.origin, state.size, state.snap);
     }
     Ok(())
 }
@@ -105,7 +109,7 @@ pub fn reset(app: &AppHandle) -> tauri::Result<()> {
     let Some(screen) = screens::screen_at(app, center)? else {
         return Ok(());
     };
-    app.state::<Positions>().forget(&screen);
+    app.state::<Positions>().forget();
     let target = geometry::default_origin(size, screen.rect);
     with_ns_window(&window, |ns_window| macos::set_top_left(ns_window, target))
 }

@@ -26,11 +26,15 @@
 - [x] 5.1 Add `drag_out.rs`: `NSDraggingSource` class, `NSDraggingItem` with the bundle URL and icon, synthesized `LeftMouseDragged` event, `beginDraggingSession` on the content view (main thread); expose `drag_app_out(path)`; verify the command builds and a drag session starts from the panel
 - [x] 5.2 In `ResultRow`, start `drag_app_out` after ≥ 4 pt of movement with the button down (no click afterwards), keep plain clicks opening the app, set `draggable={false}` on row and icon; verify dragging Calculator to the Dock adds it, dragging into Terminal inserts the path, and a click still opens the app
 
-## 6. Verification
+## 6. Fixes from manual testing
 
-- [x] 6.1 Run `openspec validate panel-window-drag --strict`; verify it passes (the "target spec does not exist" info is expected until `scaffold-launcher` is archived)
-- [x] 6.2 Run `pnpm check`; verify format, lint, TS, cargo fmt, clippy and cargo test all pass
-- [ ] 6.3 Manual pass over this change's spec scenarios in `pnpm dev` (select text, drag by surface, guides + snap + highlight, multi-screen, persistence across restart, double-click reset, drag-out to Dock/Finder/Terminal, click still opens), plus a regression check that the panel never activates keyflow or hides during these interactions
+- [x] 6.0 Store one screen-independent placement (guide or fraction of free space per axis) instead of per-screen offsets; unit tests for corner-maps-to-corner and snapped-stays-snapped; verify the panel moved to a corner on one screen opens in the same corner on a screen with another resolution
+
+## 7. Verification
+
+- [x] 7.1 Run `openspec validate panel-window-drag --strict`; verify it passes (the "target spec does not exist" info is expected until `scaffold-launcher` is archived)
+- [x] 7.2 Run `pnpm check`; verify format, lint, TS, cargo fmt, clippy and cargo test all pass
+- [ ] 7.3 Manual pass over this change's spec scenarios in `pnpm dev` (select text, drag by surface, guides + snap + highlight, multi-screen, persistence across restart and same visual spot on a screen with another resolution, double-click reset, drag-out to Dock/Finder/Terminal, click still opens), plus a regression check that the panel never activates keyflow or hides during these interactions
 
 ## Workflow follow-up
 

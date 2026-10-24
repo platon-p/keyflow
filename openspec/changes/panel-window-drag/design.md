@@ -71,14 +71,20 @@ clickable/shadowed area wrong and complicate positioning.
 
 ### Position persistence
 
-`positions.json` in `app_config_dir()`: `{ "<monitor key>": { "x": .., "y": .. } }`, offsets in
-logical points relative to the monitor's top-left. Monitor key = `name` + logical size (names alone
-are not unique for identical external displays; size keeps resolution changes from reusing a stale
-offset). Written on `drag_end`, deleted for the monitor on reset. Read once at startup into memory.
-`panel::show` uses the saved offset for the cursor's monitor, clamped so the panel is fully inside
-that monitor, else the default. A corrupt or unreadable file is ignored (logged) — never fatal.
+One screen-independent placement, not per-screen offsets. Absolute offsets put the panel in a
+visually different spot on a screen of another resolution (reported during manual testing), so each
+axis is stored as either `Guide` (it was snapped: centered / on the top line) or a `Fraction` of the
+free space (`(origin − screen.origin) / (screen.size − panel.size)`, 0 = left/top edge, 1 = right/bottom
+edge). Applying it to any screen gives the same visual spot: corners stay corners, centered stays
+centered. Pure functions `geometry::{placement, place}`, covered by two unit tests.
 
-*Alternative:* `tauri-plugin-store` — a dependency for one small JSON file isn't worth it.
+`positions.json` in `app_config_dir()`: `{ "version": 2, "placement": { "x": "guide" | {"fraction": f},
+"y": … } | null }`. Written on `drag_end`, cleared on reset, read once at startup. Unknown versions and
+corrupt files are ignored (logged) — never fatal.
+
+*Alternatives:* per-screen absolute offsets (the first implementation) — wrong visual spot on other
+resolutions and no position at all on screens never dragged on; `tauri-plugin-store` — a dependency for
+one tiny JSON file.
 
 ### Drag out as a file
 

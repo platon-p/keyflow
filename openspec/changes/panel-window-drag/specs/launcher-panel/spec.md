@@ -70,10 +70,11 @@ SHALL be visibly highlighted.
 - **WHEN** the user drags the panel so its top edge is 40 pt below the horizontal guide
 - **THEN** the panel stays exactly where it was dragged
 
-### Requirement: Position is remembered per screen
-After a drag, the panel's position on that screen SHALL be saved and reused every time the panel is
-shown on that screen, including after keyflow restarts. A saved position SHALL be clamped so the
-panel is fully on screen.
+### Requirement: Position is remembered relative to the screen
+After a drag, the panel's position SHALL be saved independently of screen size — per axis either "on
+the guide" (when snapped) or as a proportion of the free space — and reused every time the panel is
+shown, on whichever screen it opens, including after keyflow restarts. The panel SHALL therefore appear
+in the same visual spot on screens of different resolutions and SHALL always be fully on screen.
 
 #### Scenario: Reopen after moving
 - **WHEN** the user drags the panel to the lower left, hides it, and shows it again on the same screen
@@ -83,13 +84,19 @@ panel is fully on screen.
 - **WHEN** the user moved the panel, quits keyflow and starts it again
 - **THEN** the panel appears at the moved position
 
-#### Scenario: Other screen keeps its own position
-- **WHEN** the panel was moved on screen A and is shown on screen B where it was never moved
-- **THEN** it appears at the default position on screen B
+#### Scenario: Same visual spot on a screen with another resolution
+- **WHEN** the user dragged the panel into the lower-left corner of the laptop screen
+- **AND** shows it on an external screen with a different resolution
+- **THEN** it appears in the lower-left corner of the external screen
+
+#### Scenario: Snapped position stays snapped
+- **WHEN** the panel was dropped snapped to the center guides
+- **AND** is shown on a screen of another size
+- **THEN** it is exactly centered horizontally there too
 
 ### Requirement: Double-click resets the position
 Double-clicking the window surface SHALL move the panel to the default position on its current screen
-and forget the saved position for that screen.
+and forget the saved position.
 
 #### Scenario: Reset
 - **WHEN** the panel was moved and the user double-clicks the footer

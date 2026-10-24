@@ -1,31 +1,30 @@
-//! Panel positions saved per monitor in `positions.json` in the app config dir.
+//! The panel position saved in `positions.json` in the app config dir.
 //!
-//! Offsets are logical points relative to the monitor's top-left corner. The file is read once at
-//! startup; a missing, unreadable or corrupt file just means "no saved positions".
+//! One screen-independent [`Placement`] is stored and applied to whichever screen the panel opens
+//! on, so it lands in the same visual spot on screens of any size. The file is read once at startup;
+//! a missing, unreadable, corrupt or old-format file just means "no saved position".
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
-use crate::geometry::{self, Point, Size};
+use crate::geometry::{self, Placement, Point, Size, SnapState};
 use crate::screens::Screen;
 
 const FILE_NAME: &str = "positions.json";
+const VERSION: u32 = 2;
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-struct Offset {
-    x: f64,
-    y: f64,
+#[derive(Serialize, Deserialize)]
+struct File {
+    version: u32,
+    placement: Option<Placement>,
 }
-
-type Saved = HashMap<String, Offset>;
 
 pub struct Positions {
     path: Option<PathBuf>,
-    saved: Mutex<Saved>,
+    saved: Mutex<Option<Placement>>,
 }
 
 impl Positions {
@@ -33,55 +32,47 @@ impl Positions {
         let path = match app.path().app_config_dir() {
             Ok(dir) => Some(dir.join(FILE_NAME)),
             Err(err) => {
-                log::warn!("no config dir, panel positions won't persist: {err}");
+                log::warn!("no config dir, panel position won't persist: {err}");
                 None
             }
         };
-        let saved = path.as_deref().map(read).unwrap_or_default();
+        let saved = path.as_deref().and_then(read);
         Self {
             path,
             saved: Mutex::new(saved),
         }
     }
 
-    /// Where a panel of `size` goes on `screen`: the saved position (clamped fully on screen) or
-    /// the default.
+    /// Where a panel of `size` goes on `screen`: the saved placement or the default.
     pub fn origin_for(&self, screen: &Screen, size: Size) -> Point {
-        match self.lock().get(&screen.key) {
-            Some(offset) => geometry::clamp(
-                Point {
-                    x: screen.rect.x + offset.x,
-                    y: screen.rect.y + offset.y,
-                },
-                size,
-                screen.rect,
-            ),
+        match *self.lock() {
+            Some(placement) => geometry::place(placement, size, screen.rect),
             None => geometry::default_origin(size, screen.rect),
         }
     }
 
-    pub fn save(&self, screen: &Screen, origin: Point) {
-        let offset = Offset {
-            x: origin.x - screen.rect.x,
-            y: origin.y - screen.rect.y,
-        };
+    pub fn save(&self, screen: &Screen, origin: Point, size: Size, snap: SnapState) {
         let mut saved = self.lock();
-        saved.insert(screen.key.clone(), offset);
-        self.write(&saved);
+        *saved = Some(geometry::placement(origin, size, screen.rect, snap));
+        self.write(*saved);
     }
 
-    pub fn forget(&self, screen: &Screen) {
+    pub fn forget(&self) {
         let mut saved = self.lock();
-        if saved.remove(&screen.key).is_some() {
-            self.write(&saved);
+        if saved.take().is_some() {
+            self.write(None);
         }
     }
 
-    fn write(&self, saved: &Saved) {
+    fn write(&self, placement: Option<Placement>) {
         let Some(path) = &self.path else {
             return;
         };
-        let result = serde_json::to_vec_pretty(saved)
+        let file = File {
+            version: VERSION,
+            placement,
+        };
+        let result = serde_json::to_vec_pretty(&file)
             .map_err(std::io::Error::other)
             .and_then(|json| {
                 if let Some(dir) = path.parent() {
@@ -90,14 +81,11 @@ impl Positions {
                 std::fs::write(path, json)
             });
         if let Err(err) = result {
-            log::warn!(
-                "could not save panel positions to {}: {err}",
-                path.display()
-            );
+            log::warn!("could not save panel position to {}: {err}", path.display());
         }
     }
 
-    fn lock(&self) -> MutexGuard<'_, Saved> {
+    fn lock(&self) -> MutexGuard<'_, Option<Placement>> {
         match self.saved.lock() {
             Ok(guard) => guard,
             Err(poisoned) => poisoned.into_inner(),
@@ -105,20 +93,24 @@ impl Positions {
     }
 }
 
-fn read(path: &Path) -> Saved {
+fn read(path: &Path) -> Option<Placement> {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Saved::new(),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return None,
         Err(err) => {
             log::warn!("could not read {}: {err}", path.display());
-            return Saved::new();
+            return None;
         }
     };
-    match serde_json::from_slice(&bytes) {
-        Ok(saved) => saved,
+    match serde_json::from_slice::<File>(&bytes) {
+        Ok(file) if file.version == VERSION => file.placement,
+        Ok(file) => {
+            log::warn!("ignoring {} with version {}", path.display(), file.version);
+            None
+        }
         Err(err) => {
-            log::warn!("ignoring corrupt {}: {err}", path.display());
-            Saved::new()
+            log::warn!("ignoring unreadable {}: {err}", path.display());
+            None
         }
     }
 }

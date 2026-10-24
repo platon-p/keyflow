@@ -3,6 +3,8 @@
 //! Everything is in logical points in the global, top-left-origin coordinate space that tauri uses
 //! for monitors and windows.
 
+use serde::{Deserialize, Serialize};
+
 /// Fraction of the monitor height between its top edge and the panel's default top edge.
 pub const TOP_OFFSET: f64 = 0.2;
 
@@ -94,6 +96,62 @@ pub fn snap(origin: Point, size: Size, monitor: Rect) -> (Point, SnapState) {
     )
 }
 
+/// One axis of a saved panel position.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Anchor {
+    /// On the guide (centered horizontally / on the top line).
+    Guide,
+    /// Fraction of the free space on that axis: 0 = left/top edge, 1 = right/bottom edge.
+    Fraction(f64),
+}
+
+/// A panel position that doesn't depend on the screen's size, so it can be applied to any screen
+/// and land in the same visual spot (a corner stays a corner, centered stays centered).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Placement {
+    pub x: Anchor,
+    pub y: Anchor,
+}
+
+fn fraction(offset: f64, free: f64) -> f64 {
+    if free <= 0.0 {
+        0.0
+    } else {
+        (offset / free).clamp(0.0, 1.0)
+    }
+}
+
+/// The screen-independent placement of a panel at `origin` on `monitor`.
+pub fn placement(origin: Point, size: Size, monitor: Rect, snap: SnapState) -> Placement {
+    Placement {
+        x: if snap.x {
+            Anchor::Guide
+        } else {
+            Anchor::Fraction(fraction(origin.x - monitor.x, monitor.w - size.w))
+        },
+        y: if snap.y {
+            Anchor::Guide
+        } else {
+            Anchor::Fraction(fraction(origin.y - monitor.y, monitor.h - size.h))
+        },
+    }
+}
+
+/// The origin of a panel of `size` at `placement` on `monitor`, fully on screen.
+pub fn place(placement: Placement, size: Size, monitor: Rect) -> Point {
+    let g = guides(size, monitor);
+    let x = match placement.x {
+        Anchor::Guide => g.center_x,
+        Anchor::Fraction(f) => monitor.x + f * (monitor.w - size.w).max(0.0),
+    };
+    let y = match placement.y {
+        Anchor::Guide => g.top_y,
+        Anchor::Fraction(f) => monitor.y + f * (monitor.h - size.h).max(0.0),
+    };
+    clamp(Point { x, y }, size, monitor)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -146,6 +204,56 @@ mod tests {
             }
         );
         assert_eq!(s, SnapState { x: false, y: true });
+    }
+
+    #[test]
+    fn placement_keeps_visual_spot_across_screen_sizes() {
+        let laptop = Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 1512.0,
+            h: 982.0,
+        };
+        // The bottom-left corner on the laptop...
+        let origin = Point {
+            x: 0.0,
+            y: 982.0 - 475.0,
+        };
+        let p = placement(origin, PANEL, laptop, SnapState::default());
+        // ...is the bottom-left corner on a bigger external screen too.
+        let external = Rect {
+            x: 1512.0,
+            y: -300.0,
+            w: 2560.0,
+            h: 1440.0,
+        };
+        assert_eq!(
+            place(p, PANEL, external),
+            Point {
+                x: 1512.0,
+                y: -300.0 + 1440.0 - 475.0
+            }
+        );
+    }
+
+    #[test]
+    fn snapped_placement_stays_on_guides() {
+        let laptop = Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 1512.0,
+            h: 982.0,
+        };
+        let (origin, s) = snap(default_origin(PANEL, laptop), PANEL, laptop);
+        let p = placement(origin, PANEL, laptop, s);
+        assert_eq!(
+            p,
+            Placement {
+                x: Anchor::Guide,
+                y: Anchor::Guide
+            }
+        );
+        assert_eq!(place(p, PANEL, MONITOR), default_origin(PANEL, MONITOR));
     }
 
     #[test]
