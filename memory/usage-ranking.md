@@ -1,6 +1,6 @@
 # Frequently used apps rank higher
 
-Status: implemented — change/history-log (run log; frecency itself merged)
+Status: merged (manual check pending)
 
 ## Requirements
 
