@@ -59,6 +59,11 @@ memory and writes the file atomically (temp file + rename) on a background threa
 event, so writing every time is fine. Unreadable or corrupt file → start empty and log; never fatal.
 `search` takes a read lock and computes frecency with one `now` per query.
 
+*Implementation note:* `Usage` wraps its state in an `Arc` so the background writer can own a handle;
+each write thread takes a write mutex and serializes the *current* state, so overlapping writes can't
+leave an older snapshot on disk. If the app data dir can't be resolved, usage works in memory only
+(logged).
+
 Recording happens in `commands::launch` only after `apps::launch` returns `Ok` (failed launches are not
 counted, per spec).
 

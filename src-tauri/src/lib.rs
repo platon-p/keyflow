@@ -23,6 +23,15 @@ pub fn run() {
         .setup(|app| {
             app.set_activation_policy(ActivationPolicy::Accessory);
             let handle = app.handle();
+            // Usage must be managed before the first index refresh (which prunes it).
+            let usage = match app.path().app_data_dir() {
+                Ok(dir) => apps::Usage::load(&dir),
+                Err(err) => {
+                    log::warn!("no app data dir, usage will not persist: {err}");
+                    apps::Usage::default()
+                }
+            };
+            app.manage(usage);
             panel::init(handle)?;
             let hotkey_registered = hotkey::register(handle);
             tray::init(handle, hotkey_registered)?;

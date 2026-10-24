@@ -4,7 +4,7 @@
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
-use crate::apps::{self, AppEntry, AppIndex, IconCache};
+use crate::apps::{self, AppEntry, AppIndex, IconCache, Usage};
 use crate::panel;
 
 #[derive(Serialize)]
@@ -17,11 +17,18 @@ pub struct SearchResponse {
 #[tauri::command]
 pub async fn search(
     index: State<'_, AppIndex>,
+    usage: State<'_, Usage>,
     query: String,
     request_id: u32,
 ) -> Result<SearchResponse, String> {
     let entries = index.snapshot();
-    let results = apps::rank(&entries, &query).into_iter().cloned().collect();
+    let now = apps::now_secs();
+    let results = usage.with(|u| {
+        apps::rank(&entries, &query, |path| u.frecency(path, now))
+            .into_iter()
+            .cloned()
+            .collect()
+    });
     Ok(SearchResponse {
         request_id,
         results,
@@ -29,8 +36,10 @@ pub async fn search(
 }
 
 #[tauri::command]
-pub async fn launch(app: AppHandle, path: String) -> Result<(), String> {
+pub async fn launch(app: AppHandle, usage: State<'_, Usage>, path: String) -> Result<(), String> {
     apps::launch(&path)?;
+    // Only successful launches count.
+    usage.record(&path);
     panel::hide(&app);
     Ok(())
 }
