@@ -1,0 +1,157 @@
+.section {
+  gap: 10px;
+}
+
+.section h1 {
+  margin-bottom: 0;
+}
+
+.filter {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  background: var(--field-bg);
+  color: var(--text);
+  font: inherit;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.filter:focus {
+  border-color: var(--accent);
+}
+
+.scroller {
+  flex: 1;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--window-bg);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.typeColumn {
+  width: 90px;
+}
+
+.enabledColumn {
+  width: 70px;
+}
+
+.table th.enabledColumn {
+  text-align: center;
+}
+
+.row td {
+  height: 30px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.selected td {
+  background: var(--selection);
+}
+
+.pluginRow {
+  font-weight: 600;
+}
+
+.nameCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.commandRow .nameCell {
+  padding-left: 30px;
+}
+
+.chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  line-height: 16px;
+  transition: transform 120ms ease-out;
+}
+
+.open {
+  transform: rotate(90deg);
+}
+
+.chevron:disabled {
+  opacity: 1;
+}
+
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dimmed {
+  color: var(--text-muted);
+}
+
+.count {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: normal;
+}
+
+.type {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.enabled {
+  text-align: center;
+}
+
+.enabled input {
+  margin: 0;
+  accent-color: var(--accent);
+  vertical-align: middle;
+}
+
+.empty {
+  margin: 0;
+  padding: 12px 8px;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

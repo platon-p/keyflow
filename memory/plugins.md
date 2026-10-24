@@ -1,6 +1,6 @@
 # Plugins
 
-Status: merged
+Status: implemented — change/extensions-table (Extensions table; the rest merged)
 
 ## Requirements
 
@@ -27,9 +27,20 @@ Status: merged
   extension is not installed on this Mac are left out. Icons are the ones the System Settings sidebar
   shows (user request: «у них всех одинаковые иконки… можно ли достать иконку которая отображается в
   разделе настроек?»).
-- Settings → Extensions (replaces Apps, `⌘2`): plugin rows (checkbox = plugin enabled) followed by their
-  commands (checkbox = shown in results). Disabling a plugin removes all its commands from results but
-  keeps their individual checkboxes. Filter field, ↑↓ select, ↵ toggles the selected row.
+- Settings → Extensions (replaces Apps, `⌘2`) is a tree table — «сделай настройки extensions в виде
+  таблички. колонки: name, type (plugin/command), enabled… команды всё также остаются дочерними
+  элементами плагина. и ноду плагина можно fold». Columns Name / Type (Plugin, Command) / Enabled.
+  Command rows are children of their plugin row (indented, with icon); plugin rows have a chevron and
+  start folded.
+- Disabling a plugin removes all its commands from results; re-enabling restores every command's own
+  state from before («после его включения стейт его команд должен быть как до выключения») — the
+  plugin flag and per-command flags are stored separately; command checkboxes stay as they were
+  (dimmed) while the plugin is off.
+- Keyboard (focus stays in the filter field): ↑↓ select; ← on a command → its plugin, ← on an
+  unfolded plugin → fold; → on a folded plugin → unfold, on an unfolded one → first command; ↵ toggles
+  Enabled. ←/→ fold only while the filter is empty (otherwise they move the caret); while filtering,
+  every plugin with matches is shown unfolded. Mouse: chevron or double-click folds, checkbox toggles,
+  click selects.
 - Previously hidden apps and usage history carry over.
 
 ## Implementation
@@ -43,6 +54,8 @@ Status: merged
   keys starting with `/` migrated to `apps:` ids on load.
 - Commands: `search` → commands, `run_command` (replaces `launch`), `extensions`,
   `set_plugin_enabled`, `set_command_hidden` (replace `settings_apps` / `set_app_hidden`).
+- UI: `src/settings/Extensions.tsx` + `Extensions.module.css` (`<table role="treegrid">`, sticky
+  header, fold state in component state — not persisted).
 - UI: `ResultRow` renders a command (title, muted subtitle on the right; drag-out only when `file`
   is set); `src/settings/Extensions.tsx` replaces `Apps.tsx`.
 - Search builds the merged command list per query (all plugins, sorted by title) and filters disabled
