@@ -1,0 +1,16 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Agents
+.claude/worktrees/
+.claude/settings.local.json
+.codegraph/
+apm_modules/

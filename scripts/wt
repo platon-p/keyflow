@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Git worktree helper: one worktree per OpenSpec change.
+#   scripts/wt new <id> [base]   create .claude/worktrees/<id> on branch change/<id>
+#   scripts/wt ls                list worktrees
+#   scripts/wt path <id>         print worktree path
+#   scripts/wt rm <id> [--force] remove worktree (+ branch if merged)
+set -euo pipefail
+
+root="$(git rev-parse --path-format=absolute --git-common-dir)"
+root="$(dirname "$root")"
+wt_dir="$root/.claude/worktrees"
+
+die() { echo "wt: $*" >&2; exit 1; }
+
+valid_id() {
+  [[ "${1:-}" =~ ^[a-z0-9][a-z0-9._-]*$ ]] || die "invalid id '${1:-}' (use kebab-case)"
+}
+
+cmd_new() {
+  local id="${1:-}" base="${2:-main}"
+  valid_id "$id"
+  local path="$wt_dir/$id" branch="change/$id"
+  [[ -e "$path" ]] && die "$path already exists"
+
+  mkdir -p "$wt_dir"
+  if git -C "$root" show-ref --verify --quiet "refs/heads/$branch"; then
+    git -C "$root" worktree add "$path" "$branch"
+  else
+    git -C "$root" worktree add -b "$branch" "$path" "$base"
+  fi
+
+  # Copy untracked local files (e.g. .env) listed in .worktreeinclude.
+  if [[ -f "$root/.worktreeinclude" ]]; then
+    while IFS= read -r line; do
+      line="${line%%#*}"; line="${line#"${line%%[![:space:]]*}"}"; line="${line%"${line##*[![:space:]]}"}"
+      [[ -z "$line" ]] && continue
+      (cd "$root" && for f in $line; do
+        [[ -e "$f" ]] || continue
+        mkdir -p "$path/$(dirname "$f")"
+        cp -R "$f" "$path/$f"
+      done)
+    done < "$root/.worktreeinclude"
+  fi
+
+  if [[ -x "$path/scripts/bootstrap" ]]; then
+    (cd "$path" && ./scripts/bootstrap)
+  fi
+
+  if command -v codegraph >/dev/null; then
+    (cd "$path" && codegraph init --yes >/dev/null 2>&1) || echo "wt: codegraph init failed (non-fatal)" >&2
+  fi
+
+  echo "$path"
+}
+
+cmd_ls() { git -C "$root" worktree list; }
+
+cmd_path() {
+  valid_id "${1:-}"
+  local path="$wt_dir/$1"
+  [[ -d "$path" ]] || die "no worktree '$1'"
+  echo "$path"
+}
+
+cmd_rm() {
+  local id="${1:-}" force="${2:-}"
+  valid_id "$id"
+  local path="$wt_dir/$id" branch="change/$id"
+  [[ -d "$path" ]] || die "no worktree '$id'"
+
+  if [[ "$force" == "--force" ]]; then
+    git -C "$root" worktree remove --force "$path"
+  else
+    git -C "$root" worktree remove "$path" || die "worktree is dirty; commit, or pass --force"
+  fi
+
+  if git -C "$root" branch -d "$branch" >/dev/null 2>&1; then
+    echo "wt: removed $path and merged branch $branch"
+  else
+    echo "wt: removed $path; kept unmerged branch $branch"
+  fi
+}
+
+case "${1:-}" in
+  new)  shift; cmd_new "$@" ;;
+  ls)   shift; cmd_ls ;;
+  path) shift; cmd_path "$@" ;;
+  rm)   shift; cmd_rm "$@" ;;
+  *)    sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

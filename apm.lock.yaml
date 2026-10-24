@@ -1,0 +1,38 @@
+lockfile_version: '1'
+apm_version: 0.32.0
+dependencies: []
+deployments:
+- kind: uri
+  target: mcp
+  value: codegraph
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: mcp
+  value: codegraph
+  runtime: codex
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+mcp_servers:
+- codegraph
+mcp_configs:
+  codegraph:
+    name: codegraph
+    transport: stdio
+    args:
+    - serve
+    - --mcp
+    registry: false
+    command: codegraph
+mcp_target_servers:
+  claude:
+  - codegraph
+  codex:
+  - codegraph

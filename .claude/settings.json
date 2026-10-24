@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "OPENSPEC_TELEMETRY": "0",
+    "CODEGRAPH_TELEMETRY": "0",
+    "DO_NOT_TRACK": "1"
+  },
+  "enabledMcpjsonServers": [
+    "codegraph"
+  ],
+  "permissions": {
+    "allow": [
+      "mcp__codegraph",
+
+      "Bash(openspec list:*)",
+      "Bash(openspec show:*)",
+      "Bash(openspec status:*)",
+      "Bash(openspec validate:*)",
+      "Bash(openspec instructions:*)",
+            
+      "Bash(codegraph explore:*)",
+      "Bash(codegraph query:*)",
+      "Bash(codegraph node:*)",
+      "Bash(codegraph callers:*)",
+      "Bash(codegraph callees:*)",
+      "Bash(codegraph impact:*)",
+      "Bash(codegraph affected:*)",
+      "Bash(codegraph status:*)",
+      "Bash(codegraph sync:*)",
+
+      "Bash(scripts/wt ls)",
+      "Bash(scripts/wt path:*)",
+      "Bash(scripts/wt new:*)",
+
+      "Bash(apm compile:*)",
+      "Bash(apm list:*)",
+
+      "Bash(git worktree list:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  }
+}

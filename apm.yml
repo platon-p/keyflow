@@ -1,0 +1,19 @@
+name: keyflow
+version: 1.0.0
+description: APM project for keyflow
+author: platon
+targets:
+- claude
+- codex
+dependencies:
+  apm: []
+  mcp:
+  - name: codegraph
+    registry: false
+    transport: stdio
+    command: codegraph
+    args:
+    - serve
+    - --mcp
+includes: auto
+scripts: {}

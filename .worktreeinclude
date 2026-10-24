@@ -1,0 +1,4 @@
+# Untracked local files copied into new worktrees (scripts/wt and `claude --worktree`).
+# One glob per line.
+.env
+.env.local
