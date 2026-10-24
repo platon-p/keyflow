@@ -55,14 +55,16 @@ A single window `panel` is declared in `tauri.conf.json` (`visible: false`, `dec
 takes its `NSWindow` (`WebviewWindow::ns_window()`) and, with `objc2` / `objc2-app-kit`, on the main
 thread:
 
-- swaps the object's class at runtime (`object_setClass`) to `KeyflowPanel` — an `NSPanel` subclass
-  declared with `define_class!` that returns `YES` from `canBecomeKeyWindow` (a borderless panel
-  otherwise can never take keyboard input);
+- swaps the object's class at runtime (raw `objc2::ffi::object_setClass`) to `KeyflowPanel` — an
+  `NSPanel` subclass declared with `define_class!` that returns `YES` from `canBecomeKeyWindow` (a
+  borderless panel otherwise can never take keyboard input). NSPanel adds no ivars to NSWindow (both
+  528 bytes); tao's `TaoWindow` is larger (536, its own ivars), and the object keeps that allocation, so
+  tao's ivars stay valid. objc2's safe `set_class` asserts equal sizes, hence the raw call;
 - sets style mask `Borderless | NonactivatingPanel`, level `NSPopUpMenuWindowLevel`, collection behavior
   `CanJoinAllSpaces | FullScreenAuxiliary | Transient`, `hidesOnDeactivate = NO`;
-- subscribes to `NSWindowDidResignKeyNotification` for this window via `NSNotificationCenter` and hides
-  the panel. A notification observer is used instead of replacing the window delegate, because
-  Tauri's windowing layer (tao) owns the delegate and relies on it for its own events.
+- hides the panel on Tauri's `WindowEvent::Focused(false)`. tao's window delegate stays in place and
+  reports `windowDidResignKey` as that event, so no delegate or notification observer of our own is
+  needed.
 
 `show` = position + `orderFrontRegardless` + `makeKeyWindow` (never `NSApp.activate`, so the frontmost
 app stays active); `hide` = `orderOut`. All AppKit calls go through `run_on_main_thread`. The `unsafe`
@@ -78,19 +80,30 @@ Its source is a useful reference for edge cases (check its license before copyin
 Positioning: on each show, find the monitor containing the cursor (`cursor_position` +
 `available_monitors`), center horizontally, put the top edge at 20% of that monitor's height.
 
+Background: native vibrancy through `windowEffects` (`popover`, `state: active`, radius 12) in
+`tauri.conf.json`. `state: active` matters: keyflow is never the active app, and the default
+"follows window active state" renders the inactive (static, flat) material. CSS `backdrop-filter`
+can't be used — inside the webview it only sees the page, not the desktop.
+
 ### Activation policy and Cmd+Q
 
 `ActivationPolicy::Accessory` in `setup`, plus `LSUIElement = true` in `Info.plist` so the Dock icon
-never flashes on launch. Tauri's default macOS app menu (which binds Cmd+Q to Quit) is replaced with an
-empty menu; the UI handles Cmd+Q in its keydown handler and calls `hide_panel`. Quitting goes only
+never flashes on launch. Tauri's default macOS app menu (which binds Cmd+Q to Quit) is replaced with a
+menu that has only an Edit submenu (undo/redo/cut/copy/paste/select all) — without it, Cmd+C/V/X/A stop
+working in the search field; the UI handles Cmd+Q in its keydown handler and calls `hide_panel`. Quitting goes only
 through the tray menu (`app.exit(0)`).
 
 ### Hotkey: `tauri-plugin-global-shortcut`
 
 Registered from Rust in `setup` (not from JS), so it exists before the webview loads. It uses Carbon
 `RegisterEventHotKey`, which needs no Accessibility permission. If registration fails, the error is
-stored and the tray menu shows a disabled "Hotkey ⌥Space unavailable" item. The hotkey is a constant in
-`hotkey.rs` — rebinding is out of scope.
+stored and the tray menu shows a disabled "Hotkey ⌥Space unavailable" item. The default is Option+Space; the
+`KEYFLOW_HOTKEY` env var (e.g. `ctrl+alt+space`) overrides it for dev builds, so keyflow can run next to
+Raycast or another worktree's instance. A settings UI for rebinding is out of scope.
+
+Limitation: Carbon hotkeys don't fail when *another app* (e.g. Raycast) registers the same combination —
+both get it, and the other app's window steals focus, which hides our panel. So "hotkey unavailable" is
+only shown when registration itself fails; detecting cross-app conflicts is left for the settings change.
 
 ### Single instance: `tauri-plugin-single-instance`
 

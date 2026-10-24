@@ -1,0 +1,16 @@
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 18px 20px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 20px;
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}

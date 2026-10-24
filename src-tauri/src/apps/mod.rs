@@ -1,0 +1,67 @@
+//! Installed applications: discovery, ranking, launching and icons.
+
+mod icon;
+mod launch;
+mod rank;
+mod scan;
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, RwLock};
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter};
+
+pub use icon::IconCache;
+pub use launch::launch;
+pub use rank::rank;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AppEntry {
+    /// Display name as Finder shows it (localized, without `.app`).
+    pub name: String,
+    /// Absolute path to the `.app` bundle. Doubles as the entry's id.
+    pub path: String,
+}
+
+/// The in-memory app index. Rescanned in the background on startup and on every panel show.
+#[derive(Default)]
+pub struct AppIndex {
+    entries: RwLock<Arc<Vec<AppEntry>>>,
+    scanning: AtomicBool,
+}
+
+impl AppIndex {
+    pub fn snapshot(&self) -> Arc<Vec<AppEntry>> {
+        match self.entries.read() {
+            Ok(entries) => entries.clone(),
+            Err(poisoned) => poisoned.into_inner().clone(),
+        }
+    }
+
+    /// Rescans in a background thread and emits `index-updated` if the set of apps changed.
+    pub fn refresh(&self, app: &AppHandle) {
+        if self.scanning.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let app = app.clone();
+        std::thread::spawn(move || {
+            let fresh = scan::scan(&scan::default_roots());
+            let index = tauri::Manager::state::<AppIndex>(&app);
+            let changed = {
+                let mut entries = match index.entries.write() {
+                    Ok(e) => e,
+                    Err(poisoned) => poisoned.into_inner(),
+                };
+                let changed = **entries != fresh;
+                if changed {
+                    *entries = Arc::new(fresh);
+                }
+                changed
+            };
+            index.scanning.store(false, Ordering::Release);
+            if changed {
+                let _ = app.emit("index-updated", ());
+            }
+        });
+    }
+}
