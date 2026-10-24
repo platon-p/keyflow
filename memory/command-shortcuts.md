@@ -1,6 +1,6 @@
 # Command shortcuts
 
-Status: implemented — change/command-shortcuts
+Status: merged
 
 ## Requirements
 

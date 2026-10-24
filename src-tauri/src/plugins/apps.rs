@@ -41,11 +41,7 @@ impl Plugin for AppsPlugin {
 
     /// The shortcut toggles: an app already in front is hidden (⌘H) instead of opened.
     fn run_from_shortcut(&self, app: &AppHandle, key: &str) -> Result<bool, String> {
-        let hid = apps::hide_if_frontmost(key);
-        if cfg!(debug_assertions) {
-            eprintln!("[keyflow] shortcut for {key}: {}", if hid { "hide" } else { "open" });
-        }
-        if hid {
+        if apps::hide_if_frontmost(key) {
             return Ok(false);
         }
         self.run(app, key).map(|()| true)
