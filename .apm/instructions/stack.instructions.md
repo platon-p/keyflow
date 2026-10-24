@@ -8,8 +8,8 @@ keyflow is a keyboard-first launcher (Raycast/Spotlight-like) for **macOS only**
 
 - **Shell:** Tauri 2. Rust core in `src-tauri/`, web UI in `src/`.
 - **Rust (`src-tauri/`)** owns everything system-level and performance-sensitive: global hotkeys,
-  the launcher panel window (own `NSPanel` code in `src-tauri/src/panel.rs`, no plugin), app/file indexing, fuzzy search
-  (`nucleo`), launching/executing commands, macOS APIs (`objc2-*` crates).
+  the launcher panel window (own `NSPanel` code in `src-tauri/src/panel.rs`, no plugin), app indexing,
+  fuzzy search (`nucleo-matcher`), launching, persistence, macOS APIs (`objc2-*` crates).
 - **TypeScript (`src/`)** owns rendering only: React 19 + React Compiler, Vite, strict TS,
   CSS Modules + CSS variables. Headless primitives (Base UI / Radix) when menus/popovers are needed; no
   styled component kits. No business logic that needs
@@ -33,5 +33,5 @@ keyflow is a keyboard-first launcher (Raycast/Spotlight-like) for **macOS only**
 
 - Keep tests to the bare minimum: only logic that silently breaks (e.g. search ranking).
   No UI/component tests, no tests for OS glue — verify those by running the app.
-- Don't add tests "for coverage"; don't block a task on writing tests unless `tasks.md` asks for one.
+- Don't add tests "for coverage"; don't block a task on writing tests unless the user asks for one.
 - Keep logic in pure functions so tests are cheap to add when the project matures.

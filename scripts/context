@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Session briefing for agents: where am I, what's in flight, what's documented.
+# Claude Code runs this on SessionStart (.claude/settings.json); other agents run it by hand.
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+
+echo "## keyflow session context"
+echo
+echo "Branch: $(git branch --show-current 2>/dev/null || echo '?')  ($(pwd))"
+echo
+echo "### Worktrees"
+git worktree list 2>/dev/null | sed "s#$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null | xargs dirname)/##"
+echo
+changes="$(git status --short 2>/dev/null)"
+if [[ -n "$changes" ]]; then
+  echo "### Uncommitted changes"
+  echo "$changes" | head -20
+  echo
+fi
+echo "### Recent commits"
+git log --oneline -5 2>/dev/null
+echo
+if [[ -f memory/README.md ]]; then
+  echo "### Features (memory/README.md)"
+  sed -n '/^| File/,/^$/p' memory/README.md
+fi
+node_version="$(node -p 'process.versions.node' 2>/dev/null || echo none)"
+if [[ "$(printf '%s\n%s\n' 22.12.0 "$node_version" | sort -V | head -1)" != "22.12.0" ]]; then
+  echo "WARNING: node $node_version < 22.12 — use a newer Node (e.g. export PATH=/opt/homebrew/bin:\$PATH)."
+fi
+if [[ ! -d node_modules ]]; then
+  echo "NOTE: node_modules missing — run scripts/bootstrap."
+fi
