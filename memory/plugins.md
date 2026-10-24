@@ -31,7 +31,7 @@ Status: implemented — change/extensions-table (Extensions table; the rest merg
   таблички. колонки: name, type (plugin/command), enabled… команды всё также остаются дочерними
   элементами плагина. и ноду плагина можно fold». Columns Name / Type (Plugin, Command) / Enabled.
   Command rows are children of their plugin row (indented, with icon); plugin rows have a chevron and
-  start folded.
+  start unfolded («дерево по умолчанию раскрыто»).
 - Disabling a plugin removes all its commands from results; re-enabling restores every command's own
   state from before («после его включения стейт его команд должен быть как до выключения») — the
   plugin flag and per-command flags are stored separately; command checkboxes stay as they were

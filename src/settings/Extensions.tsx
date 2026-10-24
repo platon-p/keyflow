@@ -18,15 +18,15 @@ const pluginRowId = (ext: ipc.Extension) => `plugin:${ext.id}`;
 const domId = (id: string) => `ext-${id}`;
 
 /**
- * Plugins with their visible commands. Without a filter, a plugin's commands show only when it is
- * expanded. With one, every plugin with a match is shown expanded, with the matching commands (all
+ * Plugins with their visible commands. Without a filter, a plugin's commands show unless it is
+ * folded. With one, every plugin with a match is shown expanded, with the matching commands (all
  * of them when the plugin's own name matches).
  */
-function visibleRows(extensions: ipc.Extension[], needle: string, expanded: Set<string>): Row[] {
+function visibleRows(extensions: ipc.Extension[], needle: string, folded: Set<string>): Row[] {
   const rows: Row[] = [];
   for (const ext of extensions) {
     let commands = ext.commands;
-    let open = expanded.has(ext.id);
+    let open = !folded.has(ext.id);
     if (needle) {
       if (!ext.title.toLowerCase().includes(needle)) {
         commands = commands.filter((c) => c.title.toLowerCase().includes(needle));
@@ -44,8 +44,8 @@ function visibleRows(extensions: ipc.Extension[], needle: string, expanded: Set<
 export function Extensions({ shown }: Props) {
   const [extensions, setExtensions] = useState<ipc.Extension[]>([]);
   const [filter, setFilter] = useState("");
-  // Plugin ids whose commands are unfolded; plugins start folded.
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  // Plugin ids whose commands are folded away; plugins start unfolded.
+  const [folded, setFoldedIds] = useState<Set<string>>(new Set());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -65,18 +65,18 @@ export function Extensions({ shown }: Props) {
   }, [shown]);
 
   const needle = filter.trim().toLowerCase();
-  const rows = visibleRows(extensions, needle, expanded);
+  const rows = visibleRows(extensions, needle, folded);
   const selectedIndex = Math.max(
     rows.findIndex((r) => r.id === selectedId),
     0,
   );
   const current = rows[selectedIndex];
 
-  function setFolded(ext: ipc.Extension, folded: boolean) {
-    setExpanded((set) => {
+  function setFolded(ext: ipc.Extension, fold: boolean) {
+    setFoldedIds((set) => {
       const next = new Set(set);
-      if (folded) next.delete(ext.id);
-      else next.add(ext.id);
+      if (fold) next.add(ext.id);
+      else next.delete(ext.id);
       return next;
     });
   }
