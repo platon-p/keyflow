@@ -19,7 +19,7 @@ export interface Command {
 }
 
 export interface Action {
-  /** "open" (default, see `runCommand`), "disable" or plugin-specific (see `runAction`). */
+  /** "open" (default, see `runCommand`), "disable" or plugin-specific like "hide" (see `runAction`). */
   id: string;
   title: string;
   /** Spec like "Enter" or "control+KeyX" (see lib/shortcut.ts). */

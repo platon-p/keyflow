@@ -4,10 +4,13 @@ use std::path::Path;
 
 use tauri::{AppHandle, Manager};
 
-use super::{Command, Plugin, command_id};
+use super::{Action, Command, Plugin, command_id};
 use crate::apps::{self, AppIndex};
 
 pub const ID: &str = "apps";
+
+/// Hides the running app (⌘H).
+const HIDE: &str = "hide";
 
 pub struct AppsPlugin;
 
@@ -53,5 +56,25 @@ impl Plugin for AppsPlugin {
 
     fn open_title(&self) -> &'static str {
         "Open application"
+    }
+
+    fn actions(&self) -> Vec<Action> {
+        let mut actions = super::default_actions(self.open_title());
+        actions.insert(
+            1,
+            Action {
+                id: HIDE,
+                title: "Hide application",
+                shortcut: Some("super+KeyH"),
+            },
+        );
+        actions
+    }
+
+    fn run_action(&self, _app: &AppHandle, key: &str, action: &str) -> Result<(), String> {
+        match action {
+            HIDE => apps::hide(key),
+            other => Err(format!("unknown action {other:?}")),
+        }
     }
 }

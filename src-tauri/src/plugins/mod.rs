@@ -68,21 +68,31 @@ pub trait Plugin: Send + Sync {
         "Open command"
     }
 
+    /// Runs a plugin-specific action (one of [`Plugin::actions`] other than [`OPEN`] / [`DISABLE`]).
+    fn run_action(&self, _app: &AppHandle, _key: &str, action: &str) -> Result<(), String> {
+        Err(format!("unknown action {action:?}"))
+    }
+
     /// Actions offered for each of this plugin's commands, default first.
     fn actions(&self) -> Vec<Action> {
-        vec![
-            Action {
-                id: OPEN,
-                title: self.open_title(),
-                shortcut: Some("Enter"),
-            },
-            Action {
-                id: DISABLE,
-                title: "Disable",
-                shortcut: Some("control+KeyX"),
-            },
-        ]
+        default_actions(self.open_title())
     }
+}
+
+/// The actions every command has: open (default, titled `open_title`) and disable.
+pub fn default_actions(open_title: &'static str) -> Vec<Action> {
+    vec![
+        Action {
+            id: OPEN,
+            title: open_title,
+            shortcut: Some("Enter"),
+        },
+        Action {
+            id: DISABLE,
+            title: "Disable",
+            shortcut: Some("control+KeyX"),
+        },
+    ]
 }
 
 /// Builds the id of `plugin`'s command `key`.
@@ -127,6 +137,12 @@ impl Plugins {
             Origin::Panel { .. } => plugin.run(app, key).map(|()| true),
             Origin::Shortcut => plugin.run_from_shortcut(app, key),
         }
+    }
+
+    /// Runs plugin-specific `action` of command `id`.
+    pub fn run_action(&self, app: &AppHandle, id: &str, action: &str) -> Result<(), String> {
+        let (plugin, key) = self.find(id)?;
+        plugin.run_action(app, key, action)
     }
 
     pub fn exists(&self, id: &str) -> bool {
