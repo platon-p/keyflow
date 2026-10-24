@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import * as ipc from "../lib/ipc";
-import { DEFAULT_HOTKEY, record } from "../lib/shortcut";
+import { DEFAULT_HOTKEY } from "../lib/shortcut";
 import styles from "./Settings.module.css";
+import { useShortcutRecorder } from "./useShortcutRecorder";
 
 interface Props {
   /** Changes every time the window is shown. */
@@ -10,13 +11,10 @@ interface Props {
 
 export function General({ shown }: Props) {
   const [info, setInfo] = useState<ipc.HotkeyInfo | null>(null);
-  const [recording, setRecording] = useState(false);
-  // Modifiers held (or the rejected combo) while recording.
-  const [pending, setPending] = useState("");
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  // Set when a combo was just recorded: its key-up must not click the button again (Space would).
-  const justRecorded = useRef(false);
+  const recorder = useShortcutRecorder(apply);
+  const recording = recorder.recording;
 
   function load() {
     ipc
@@ -30,41 +28,10 @@ export function General({ shown }: Props) {
     buttonRef.current?.focus();
   }, [shown]);
 
-  // While recording, every key goes to the recorder (window-level, capture phase): a clicked
-  // button doesn't take focus in WebKit, so the button's own key events can't be relied on.
-  // Switching to another app ends recording, so the global hotkey isn't left paused.
-  useEffect(() => {
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (!justRecorded.current) return;
-      justRecorded.current = false;
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    window.addEventListener("keyup", onKeyUp, true);
-    if (recording) {
-      window.addEventListener("keydown", onKeyDown, true);
-      window.addEventListener("blur", cancel);
-    }
-    return () => {
-      window.removeEventListener("keyup", onKeyUp, true);
-      window.removeEventListener("keydown", onKeyDown, true);
-      window.removeEventListener("blur", cancel);
-    };
-  });
-
   function start() {
-    setRecording(true);
-    setPending("");
     setMessage(null);
     buttonRef.current?.focus();
-    void ipc.pauseHotkey();
-  }
-
-  function cancel() {
-    if (!recording) return;
-    setRecording(false);
-    setPending("");
-    void ipc.resumeHotkey();
+    recorder.start();
   }
 
   function apply(spec: string) {
@@ -76,26 +43,6 @@ export function General({ shown }: Props) {
         setMessage({ text: String(e), error: true });
         load();
       });
-  }
-
-  function onKeyDown(e: KeyboardEvent) {
-    // Including the window's own shortcuts (⌘1, ⌘W).
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.key === "Escape" && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey) {
-      cancel();
-      return;
-    }
-    const result = record(e);
-    setPending(result.label);
-    if (result.kind === "invalid") {
-      setMessage({ text: result.message, error: false });
-    } else if (result.kind === "done") {
-      setRecording(false);
-      setPending("");
-      justRecorded.current = true;
-      apply(result.spec);
-    }
   }
 
   const overridden = info?.overridden ?? false;
@@ -114,9 +61,9 @@ export function General({ shown }: Props) {
             type="button"
             className={recording ? `${styles.recorder} ${styles.recording}` : styles.recorder}
             disabled={overridden}
-            onClick={() => (recording ? cancel() : start())}
+            onClick={() => (recording ? recorder.cancel() : start())}
           >
-            {recording ? pending || "Type a shortcut…" : (info?.label ?? "…")}
+            {recording ? recorder.pending || "Type a shortcut…" : (info?.label ?? "…")}
           </button>
           <button
             type="button"
@@ -138,6 +85,7 @@ export function General({ shown }: Props) {
             {info.label} is taken by another app or the system. Pick another shortcut.
           </p>
         )}
+        {recorder.hint && <p className={styles.hint}>{recorder.hint}</p>}
         {message && <p className={message.error ? styles.error : styles.hint}>{message.text}</p>}
       </div>
     </section>

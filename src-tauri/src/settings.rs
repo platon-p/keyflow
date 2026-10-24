@@ -3,7 +3,7 @@
 //! Read once at startup; every change is written right away (instant apply, no Save button).
 //! A missing, unreadable, corrupt or newer-format file just means defaults.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
@@ -28,6 +28,9 @@ pub struct Data {
     /// Ids of plugins whose commands are all excluded from search results.
     #[serde(default)]
     pub disabled_plugins: BTreeSet<String>,
+    /// Global shortcuts: command id → spec (`control+alt+KeyT`).
+    #[serde(default)]
+    pub command_shortcuts: BTreeMap<String, String>,
 }
 
 #[derive(Serialize, Deserialize)]

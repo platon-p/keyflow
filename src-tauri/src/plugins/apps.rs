@@ -39,6 +39,14 @@ impl Plugin for AppsPlugin {
         apps::launch(key)
     }
 
+    /// The shortcut toggles: an app already in front is hidden (⌘H) instead of opened.
+    fn run_from_shortcut(&self, app: &AppHandle, key: &str) -> Result<bool, String> {
+        if apps::hide_if_frontmost(key) {
+            return Ok(false);
+        }
+        self.run(app, key).map(|()| true)
+    }
+
     fn exists(&self, key: &str) -> bool {
         Path::new(key).exists()
     }

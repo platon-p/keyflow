@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import * as ipc from "../lib/ipc";
 import { moveSelection } from "../lib/navigation";
 import { useIcon } from "../lib/useIcon";
+import { useShortcutRecorder } from "./useShortcutRecorder";
 import settingsStyles from "./Settings.module.css";
 import styles from "./Extensions.module.css";
 
@@ -53,6 +54,12 @@ export function Extensions({ shown }: Props) {
   const [cmdHeld, setCmdHeld] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
+  // The command whose shortcut is being recorded.
+  const [recordingFor, setRecordingFor] = useState<string | null>(null);
+  const recorder = useShortcutRecorder((spec) => {
+    if (recordingFor) setShortcut(recordingFor, spec);
+  });
+  const recordingId = recorder.recording ? recordingFor : null;
 
   function load() {
     ipc
@@ -126,6 +133,38 @@ export function Extensions({ shown }: Props) {
     });
   }
 
+  /** Sets (`spec`) or removes (`null`) the global shortcut of command `id`. */
+  function setShortcut(id: string, spec: string | null) {
+    setError(null);
+    ipc
+      .setCommandShortcut(id, spec)
+      .then((shortcut) =>
+        setExtensions((list) =>
+          list.map((ext) => ({
+            ...ext,
+            commands: ext.commands.map((c) => (c.id === id ? { ...c, shortcut } : c)),
+          })),
+        ),
+      )
+      .catch((e: unknown) => {
+        setError(String(e));
+        load();
+      });
+  }
+
+  function recordShortcut(id: string) {
+    setSelectedId(id);
+    setError(null);
+    setRecordingFor(id);
+    tableRef.current?.focus();
+    recorder.start();
+  }
+
+  function clearShortcut(id: string) {
+    setSelectedId(id);
+    setShortcut(id, null);
+  }
+
   /** Selection and toggling keys of the table. */
   function navigate(e: KeyboardEvent): boolean {
     if (e.key === "ArrowDown" || (e.ctrlKey && e.code === "KeyN")) {
@@ -162,7 +201,11 @@ export function Extensions({ shown }: Props) {
       return;
     }
     const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
-    if (e.key === " " && current) {
+    if (e.metaKey && e.code === "KeyR" && current?.kind === "command") {
+      recordShortcut(current.id);
+    } else if (e.metaKey && e.key === "Backspace" && current?.kind === "command") {
+      if (current.command.shortcut) clearShortcut(current.id);
+    } else if (e.key === " " && current) {
       toggle(current.ext, current.kind === "command" ? current.command : undefined);
     } else if (e.key === "ArrowRight" && current?.kind === "plugin") {
       if (!current.expanded) setFolded(current.ext, false);
@@ -216,9 +259,15 @@ export function Extensions({ shown }: Props) {
           }}
           onKeyDown={onFilterKeyDown}
         />
-        {cmdHeld && <kbd className={styles.shortcut}>⌘L</kbd>}
+        {cmdHeld && <kbd className={styles.filterHint}>⌘L</kbd>}
       </div>
-      {error && <p className={settingsStyles.error}>{error}</p>}
+      {/* Always rendered, one line high, so messages coming and going don't shift the table. */}
+      <p
+        className={`${styles.status} ${error && !recorder.recording ? settingsStyles.error : settingsStyles.hint}`}
+        role="status"
+      >
+        {recorder.recording ? (recorder.hint ?? "Press the new shortcut. Esc cancels.") : error}
+      </p>
       <div
         ref={tableRef}
         className={styles.scroller}
@@ -231,6 +280,7 @@ export function Extensions({ shown }: Props) {
             <tr>
               <th className={styles.nameColumn}>Name</th>
               <th className={styles.typeColumn}>Type</th>
+              <th className={styles.shortcutColumn}>Shortcut</th>
               <th className={styles.enabledColumn}>Enabled</th>
             </tr>
           </thead>
@@ -246,9 +296,13 @@ export function Extensions({ shown }: Props) {
                 expanded={row.kind === "plugin" && row.expanded}
                 selected={row === current}
                 foldable={!needle}
+                recording={row.id === recordingId}
+                pending={row.id === recordingId ? recorder.pending : ""}
                 onSelect={setSelectedId}
                 onToggle={toggle}
                 onFold={setFolded}
+                onRecord={recordShortcut}
+                onClearShortcut={clearShortcut}
               />
             ))}
           </tbody>
@@ -264,6 +318,12 @@ export function Extensions({ shown }: Props) {
         </span>
         <span>
           <kbd className={settingsStyles.kbd}>space</kbd> Enable / disable
+        </span>
+        <span>
+          <kbd className={settingsStyles.kbd}>⌘R</kbd> Record shortcut
+        </span>
+        <span>
+          <kbd className={settingsStyles.kbd}>⌘⌫</kbd> Remove shortcut
         </span>
         <span>
           <kbd className={settingsStyles.kbd}>⌘L</kbd> Filter
@@ -286,6 +346,11 @@ interface RowProps {
   onSelect: (id: string) => void;
   onToggle: (ext: ipc.Extension, command?: ipc.ExtensionCommand) => void;
   onFold: (ext: ipc.Extension, fold: boolean) => void;
+  /** This command's shortcut is being recorded; `pending` is what's held so far. */
+  recording: boolean;
+  pending: string;
+  onRecord: (id: string) => void;
+  onClearShortcut: (id: string) => void;
 }
 
 function ExtensionRow({
@@ -298,6 +363,10 @@ function ExtensionRow({
   onSelect,
   onToggle,
   onFold,
+  recording,
+  pending,
+  onRecord,
+  onClearShortcut,
 }: RowProps) {
   const ref = useRef<HTMLTableRowElement>(null);
   const icon = useIcon(command?.icon);
@@ -356,6 +425,58 @@ function ExtensionRow({
       </td>
       <td role="gridcell" className={styles.type}>
         {plugin ? "Plugin" : "Command"}
+      </td>
+      <td role="gridcell" className={styles.shortcutCell}>
+        {command &&
+          (recording ? (
+            <span className={`${styles.shortcutButton} ${styles.recording}`}>
+              {pending || "Type shortcut…"}
+            </span>
+          ) : command.shortcut ? (
+            <span className={styles.shortcutValue}>
+              <button
+                type="button"
+                tabIndex={-1}
+                className={styles.shortcutButton}
+                title="Record another shortcut (⌘R)"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRecord(id);
+                }}
+              >
+                {command.shortcut}
+              </button>
+              <button
+                type="button"
+                tabIndex={-1}
+                className={styles.clear}
+                aria-label={`Remove the shortcut of ${title}`}
+                title="Remove shortcut (⌘⌫)"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClearShortcut(id);
+                }}
+              >
+                ×
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              tabIndex={-1}
+              className={`${styles.shortcutButton} ${styles.placeholder}`}
+              title="Record a shortcut (⌘R)"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onRecord(id);
+              }}
+            >
+              Record
+            </button>
+          ))}
       </td>
       <td role="gridcell" className={styles.enabled}>
         <input

@@ -13,15 +13,27 @@ use super::now_secs;
 
 const FILE_NAME: &str = "history.jsonl";
 
+/// Where a run was started from.
+pub enum Origin<'a> {
+    /// The panel's results: the query they were computed for (as typed) and the command's 0-based
+    /// index in them.
+    Panel { query: &'a str, position: u32 },
+    /// The command's global shortcut.
+    Shortcut,
+}
+
 #[derive(Serialize)]
 struct Run<'a> {
     /// Unix seconds.
     ts: u64,
     id: &'a str,
-    /// The query the results were computed for, as typed.
-    query: &'a str,
-    /// 0-based index of the command in those results.
-    position: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    query: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    position: Option<u32>,
+    /// `"shortcut"` for runs from a global shortcut; absent for panel runs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    via: Option<&'static str>,
 }
 
 /// Managed state. Without a data dir (`Default`) nothing is written.
@@ -41,15 +53,20 @@ impl History {
     }
 
     /// Appends one run. Failures are logged; they never fail the run itself.
-    pub fn append(&self, id: &str, query: &str, position: u32) {
+    pub fn append(&self, id: &str, origin: &Origin) {
         let Some(file) = &self.file else {
             return;
+        };
+        let (query, position, via) = match *origin {
+            Origin::Panel { query, position } => (Some(query), Some(position), None),
+            Origin::Shortcut => (None, None, Some("shortcut")),
         };
         let run = Run {
             ts: now_secs(),
             id,
             query,
             position,
+            via,
         };
         if let Err(err) = self.write(file, &run) {
             log::warn!("could not log run to {}: {err}", file.display());

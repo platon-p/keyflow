@@ -28,7 +28,7 @@
   border-color: var(--accent);
 }
 
-.shortcut {
+.filterHint {
   position: absolute;
   top: 0;
   right: 8px;
@@ -43,6 +43,14 @@
   font-size: 11px;
   line-height: 18px;
   pointer-events: none;
+}
+
+.status {
+  min-height: 16px;
+  overflow: hidden;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .scroller {
@@ -80,6 +88,10 @@
 
 .typeColumn {
   width: 90px;
+}
+
+.shortcutColumn {
+  width: 150px;
 }
 
 .enabledColumn {
@@ -162,6 +174,60 @@
 .type {
   color: var(--text-muted);
   font-size: 12px;
+}
+
+.shortcutCell {
+  font-weight: normal;
+}
+
+.shortcutValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.shortcutButton {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--field-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.placeholder {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+/* Shown only on the hovered or selected row, to keep the column quiet. */
+.row:not(:hover):not(.selected) .placeholder {
+  visibility: hidden;
+}
+
+.recording {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.clear {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.clear:hover {
+  background: var(--selection);
+  color: var(--text);
 }
 
 .enabled {
