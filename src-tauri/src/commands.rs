@@ -60,7 +60,9 @@ pub async fn run_command(
         position,
     };
     plugins::run(&app, &plugins, &id, origin)?;
-    panel::hide(&app);
+    if !plugins.opens_view(&id) {
+        panel::hide(&app);
+    }
     Ok(())
 }
 
@@ -278,4 +280,40 @@ pub async fn set_command_hidden(
     });
     let _ = app.emit("index-updated", ());
     Ok(())
+}
+
+// Clipboard history view.
+
+#[tauri::command]
+pub async fn clipboard_items(
+    app: AppHandle,
+    query: String,
+) -> Result<Vec<plugins::clipboard::Summary>, String> {
+    plugins::clipboard::list(&app, &query)
+}
+
+#[tauri::command]
+pub async fn clipboard_item(app: AppHandle, id: i64) -> Result<plugins::clipboard::Detail, String> {
+    plugins::clipboard::detail(&app, id)
+}
+
+/// Returns `false` when it only copied because Accessibility isn't granted yet.
+#[tauri::command]
+pub async fn clipboard_paste(app: AppHandle, id: i64) -> Result<bool, String> {
+    plugins::clipboard::paste(&app, id)
+}
+
+#[tauri::command]
+pub async fn clipboard_copy(app: AppHandle, id: i64) -> Result<(), String> {
+    plugins::clipboard::copy(&app, id)
+}
+
+#[tauri::command]
+pub async fn clipboard_pin(app: AppHandle, id: i64, pinned: bool) -> Result<(), String> {
+    plugins::clipboard::set_pinned(&app, id, pinned)
+}
+
+#[tauri::command]
+pub async fn clipboard_delete(app: AppHandle, id: i64) -> Result<(), String> {
+    plugins::clipboard::delete(&app, id)
 }

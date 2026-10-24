@@ -210,3 +210,81 @@ export function setCommandShortcut(id: string, spec: string | null): Promise<str
 export function setCommandHidden(id: string, hidden: boolean): Promise<void> {
   return invoke("set_command_hidden", { id, hidden });
 }
+
+// Panel views opened by commands (e.g. the clipboard history).
+
+export type View = "clipboard";
+
+/** A command asked the panel to show one of its views. */
+export function onOpenView(handler: (view: View) => void): Promise<UnlistenFn> {
+  return listen<View>("open-view", (e) => handler(e.payload));
+}
+
+// Clipboard history (src-tauri/src/plugins/clipboard).
+
+export type ClipboardKind = "text" | "image" | "files";
+
+export interface ClipboardSummary {
+  id: number;
+  kind: ClipboardKind;
+  /** One line: first line of text, file name(s), "Image 1280×720". */
+  title: string;
+  sourceName: string | null;
+  /** Bundle path of the app it was copied in, for its icon. */
+  sourcePath: string | null;
+  /** Unix seconds. */
+  copied: number;
+  pinned: boolean;
+}
+
+export interface ClipboardDetail {
+  id: number;
+  kind: ClipboardKind;
+  text: string | null;
+  files: string[];
+  /** PNG data URL. */
+  image: string | null;
+  width: number | null;
+  height: number | null;
+  bytes: number | null;
+  sourceName: string | null;
+  sourcePath: string | null;
+  created: number;
+  copied: number;
+  pinned: boolean;
+}
+
+/** Pinned first, then most recently copied; filtered by `query` (text and file paths). */
+export function clipboardItems(query: string): Promise<ClipboardSummary[]> {
+  return invoke<ClipboardSummary[]>("clipboard_items", { query });
+}
+
+export function clipboardItem(id: number): Promise<ClipboardDetail> {
+  return invoke<ClipboardDetail>("clipboard_item", { id });
+}
+
+/**
+ * Copies the item, hides the panel and pastes it into the app in front. Resolves `false` when it
+ * only copied because Accessibility isn't granted yet (macOS was asked; the panel stays open).
+ */
+export function clipboardPaste(id: number): Promise<boolean> {
+  return invoke<boolean>("clipboard_paste", { id });
+}
+
+/** Copies the item and hides the panel. */
+export function clipboardCopy(id: number): Promise<void> {
+  return invoke("clipboard_copy", { id });
+}
+
+export function clipboardPin(id: number, pinned: boolean): Promise<void> {
+  return invoke("clipboard_pin", { id, pinned });
+}
+
+export function clipboardDelete(id: number): Promise<void> {
+  return invoke("clipboard_delete", { id });
+}
+
+/** The clipboard history changed (new copy, pin, delete). */
+export function onClipboardUpdated(handler: () => void): Promise<UnlistenFn> {
+  return listen("clipboard-updated", handler);
+}

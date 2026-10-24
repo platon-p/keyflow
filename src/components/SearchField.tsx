@@ -6,23 +6,33 @@ interface Props {
   value: string;
   activeId: string | undefined;
   onChange: (value: string) => void;
+  placeholder?: string;
+  /** Id of the list the field controls. */
+  controls?: string;
 }
 
-export function SearchField({ ref, value, activeId, onChange }: Props) {
+export function SearchField({
+  ref,
+  value,
+  activeId,
+  onChange,
+  placeholder = "Search apps…",
+  controls = "results",
+}: Props) {
   return (
     <input
       ref={ref}
       className={styles.input}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      placeholder="Search apps…"
+      placeholder={placeholder}
       autoFocus
       spellCheck={false}
       autoComplete="off"
       autoCorrect="off"
       role="combobox"
       aria-expanded
-      aria-controls="results"
+      aria-controls={controls}
       aria-activedescendant={activeId}
     />
   );

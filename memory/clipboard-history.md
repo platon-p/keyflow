@@ -1,0 +1,80 @@
+# Clipboard history
+
+Status: implemented — change/clipboard-history
+
+## Requirements
+
+- «сделай плагин clipboard history. наподобие raycast»
+- Clarified with the user:
+  - ↵ **pastes** into the previous app (⌘V for you), ⌘↵ only copies. Needs Accessibility, requested
+    at the first paste.
+  - Stores **text, images and files**.
+  - Keeps **3 months**; pinned items are never removed.
+  - **List + preview** layout (Raycast-like).
+
+## Behavior
+
+- A **Clipboard** plugin with one command, **Clipboard History**. Running it (from results, or its
+  global shortcut from Extensions — e.g. ⇧⌘V) opens the history view in the panel (the panel shows
+  first if hidden).
+- keyflow watches the system clipboard while running. Each new copy becomes an item: files (copied in
+  Finder), else text, else an image. Copying something already in the history moves it to the top.
+  Items from password managers (pasteboard marked concealed / transient / auto-generated) are not
+  stored. Nothing leaves the machine.
+- View: search field ("Search clipboard history…") filters by text / file names; left a list — pinned
+  first, then newest first — each row with the source app's icon and a one-line title (first line of
+  text, file name(s), "Image 1280×720"); right a preview of the selected item (text, image, file list)
+  with metadata: source app, copied time, characters / size / dimensions.
+- Keys: ↑↓ select; **↵ Paste** (copy to the clipboard, hide the panel, ⌘V into the app that was in
+  front); **⌘↵ Copy** (copy, hide); **⇧⌘P Pin / Unpin**; **⌃X Delete**; ⌘K opens the same actions
+  popup as for commands. Esc clears the search, then goes back to the command list.
+- Without Accessibility permission, ↵ copies, asks macOS for the permission and says so in the view.
+- Items older than 3 months (by last copy) are deleted unless pinned (checked at startup).
+- Disabling the Clipboard plugin in Settings → Extensions also stops recording (decided without
+  asking — privacy).
+
+## Implementation
+
+- `src-tauri/src/plugins/clipboard/`: `mod.rs` (plugin, managed `Clipboard` state, monitor thread,
+  record / list / detail / copy / paste / pin / delete), `store.rs` (SQLite via `rusqlite` bundled:
+  `clipboard.sqlite`, table `items`, unique content hash; unit-tested dedupe, order, search,
+  retention), `pasteboard.rs` (AppKit read/write, ignored marker types, size caps: text 1 MB, image
+  20 MB). Images are stored as `clipboard-images/<hash>.png`.
+- Monitor: a thread wakes every 500 ms and runs a check on the main thread (`changeCount`); reading
+  happens there, hashing/files/DB on a spawned thread. The first check is only a baseline (so the
+  clipboard at launch isn't recorded). keyflow's own writes update `seen`, so they don't count as
+  copies; copying/pasting from the history `touch`es the item (moves it to the top).
+- Paste: `macos::accessibility_trusted(prompt)` (`AXIsProcessTrustedWithOptions`), pasteboard write,
+  `panel::hide`, then 120 ms later `macos::post_paste` (CGEvent ⌘V, keycode 9, HID tap).
+- Platform: `Plugin::opens_view` — `run_command` and the shortcut handler don't hide the panel for
+  such commands; the plugin's `run` shows the panel if needed and emits `open-view`. `App.tsx` keeps a
+  `view` state (reset on `panel-shown`) and renders `ClipboardView` instead of the command list; in a
+  view, App only handles ⌘W / ⌘Q / ⌘,.
+- UI: `src/clipboard/ClipboardView.tsx` (+ module CSS), `src/lib/format.ts` (relative time, sizes),
+  `ActionPanel` now takes `title` + `actions` (shared with the command list), `SearchField` takes a
+  placeholder, `useIcon` resolves `builtin:clipboard` to an inline SVG. `[data-no-drag]` keeps text
+  selection in the preview from dragging the window.
+
+## Decisions
+
+- SQLite instead of JSON: histories get large (texts up to 1 MB, thousands of items) and need search
+  and partial updates.
+- Content type priority: files > text > image (Finder copies carry names and icons too; apps put text
+  next to rich formats). Formatting (RTF/HTML) isn't kept — only plain text.
+- Content hash = `DefaultHasher` of kind + bytes (stable within a build; worst case after a Rust
+  upgrade a re-copy makes a duplicate).
+- Paste goes to whatever app takes the keyboard after the panel hides (the Raycast focus issue in
+  launcher.md applies).
+
+## Open
+
+Manual checks (not done):
+
+- Copy text / a screenshot (⌃⇧⌘4) / files in Finder → they appear in Clipboard History with the
+  source app; copying the same text again moves it up; a password copied from a password manager
+  doesn't appear.
+- ↵ the first time → macOS asks for Accessibility, the view says it copied; after allowing (may need a
+  restart of keyflow), ↵ pastes into the previous app. ⌘↵ copies; ⇧⌘P pins (dot, stays on top); ⌃X
+  deletes; ⌘K shows the actions; Esc clears search, then returns to commands.
+- Assign a global shortcut to Clipboard History in Extensions → it opens the panel on the history.
+- Dev and release builds need Accessibility separately (different binaries).

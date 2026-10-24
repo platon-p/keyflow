@@ -40,21 +40,28 @@ pub fn run() {
             app.manage(hotkey::Hotkey::load(&settings));
             app.manage(settings);
             // Usage must be managed before the first index refresh (which prunes it).
-            let (usage, history) = match app.path().app_data_dir() {
+            let (usage, history, clipboard) = match app.path().app_data_dir() {
                 Ok(dir) => {
                     let plugins = app.state::<plugins::Plugins>();
                     (
                         plugins::Usage::load(&dir, |id| plugins.exists(id)),
                         plugins::History::new(&dir),
+                        plugins::clipboard::Clipboard::open(&dir),
                     )
                 }
                 Err(err) => {
                     log::warn!("no app data dir, usage and history will not persist: {err}");
-                    (plugins::Usage::default(), plugins::History::default())
+                    (
+                        plugins::Usage::default(),
+                        plugins::History::default(),
+                        plugins::clipboard::Clipboard::disabled(),
+                    )
                 }
             };
             app.manage(usage);
             app.manage(history);
+            app.manage(clipboard);
+            plugins::clipboard::start_monitor(handle);
             panel::init(handle)?;
             guides::init(handle)?;
             hotkey::register(handle);
@@ -92,6 +99,12 @@ pub fn run() {
             commands::set_plugin_enabled,
             commands::set_command_hidden,
             commands::set_command_shortcut,
+            commands::clipboard_items,
+            commands::clipboard_item,
+            commands::clipboard_paste,
+            commands::clipboard_copy,
+            commands::clipboard_pin,
+            commands::clipboard_delete,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

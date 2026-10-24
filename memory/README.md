@@ -6,17 +6,18 @@ update it in the same commit as the code.
 
 ## Index
 
-| File                                         | Feature                                                                       | Status                               |
-| -------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------ |
-| [architecture.md](architecture.md)           | Stack, module map, cross-cutting technical decisions, gotchas                 | current                              |
-| [launcher.md](launcher.md)                   | Menu bar app, hotkey panel, app search & launch, keyboard navigation          | merged                               |
-| [quick-open.md](quick-open.md)               | Cmd+1…9 quick open, number hints with animation                               | merged                               |
-| [window-drag.md](window-drag.md)             | Movable panel, guides, snapping + haptics, remembered position, drag apps out | merged                               |
-| [usage-ranking.md](usage-ranking.md)         | Frequently used apps ranked higher (frecency), run log                        | merged                               |
-| [settings.md](settings.md)                   | Settings window: hotkey recorder, app visibility                              | merged                               |
-| [command-shortcuts.md](command-shortcuts.md) | Global per-command shortcuts, Shortcut column in Extensions                   | merged                               |
-| [actions.md](actions.md)                     | ⌘K actions popup: open / disable, shortcuts, filter                           | implemented — change/app-hide-action |
-| [plugins.md](plugins.md)                     | Plugin platform: Apps and System Settings plugins, Extensions settings        | merged                               |
+| File                                         | Feature                                                                       | Status                                 |
+| -------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------- |
+| [architecture.md](architecture.md)           | Stack, module map, cross-cutting technical decisions, gotchas                 | current                                |
+| [launcher.md](launcher.md)                   | Menu bar app, hotkey panel, app search & launch, keyboard navigation          | merged                                 |
+| [quick-open.md](quick-open.md)               | Cmd+1…9 quick open, number hints with animation                               | merged                                 |
+| [window-drag.md](window-drag.md)             | Movable panel, guides, snapping + haptics, remembered position, drag apps out | merged                                 |
+| [usage-ranking.md](usage-ranking.md)         | Frequently used apps ranked higher (frecency), run log                        | merged                                 |
+| [settings.md](settings.md)                   | Settings window: hotkey recorder, app visibility                              | merged                                 |
+| [clipboard-history.md](clipboard-history.md) | Clipboard History plugin: text/images/files, paste, pin                       | implemented — change/clipboard-history |
+| [command-shortcuts.md](command-shortcuts.md) | Global per-command shortcuts, Shortcut column in Extensions                   | merged                                 |
+| [actions.md](actions.md)                     | ⌘K actions popup: open / disable, shortcuts, filter                           | merged                                 |
+| [plugins.md](plugins.md)                     | Plugin platform: Apps and System Settings plugins, Extensions settings        | merged                                 |
 
 Status values: `planned` (agreed, no code), `implemented — <branch>` (code done, manual check may be
 pending, not merged into `main`), `merged` (in `main`).

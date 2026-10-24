@@ -5,6 +5,7 @@
 //! the key means something only to its plugin (a bundle path, a pane name, …).
 
 pub mod apps;
+pub mod clipboard;
 mod history;
 mod rank;
 mod system_settings;
@@ -56,6 +57,11 @@ pub trait Plugin: Send + Sync {
     fn run(&self, app: &AppHandle, key: &str) -> Result<(), String>;
     /// Whether a command with this key may still exist; usage of gone commands is dropped.
     fn exists(&self, key: &str) -> bool;
+
+    /// Whether running the command opens a panel view (the panel then stays open).
+    fn opens_view(&self, _key: &str) -> bool {
+        false
+    }
 
     /// Runs the command from its global shortcut. Returns `false` if it did something else instead
     /// (e.g. hid an app that was already in front), which then isn't counted as a run.
@@ -111,6 +117,7 @@ impl Plugins {
             list: vec![
                 Box::new(apps::AppsPlugin),
                 Box::new(system_settings::SystemSettingsPlugin::new()),
+                Box::new(clipboard::ClipboardPlugin),
             ],
         }
     }
@@ -137,6 +144,12 @@ impl Plugins {
             Origin::Panel { .. } => plugin.run(app, key).map(|()| true),
             Origin::Shortcut => plugin.run_from_shortcut(app, key),
         }
+    }
+
+    /// Whether command `id` opens a panel view instead of finishing (see [`Plugin::opens_view`]).
+    pub fn opens_view(&self, id: &str) -> bool {
+        self.find(id)
+            .is_ok_and(|(plugin, key)| plugin.opens_view(key))
     }
 
     /// Runs plugin-specific `action` of command `id`.
