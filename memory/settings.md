@@ -35,8 +35,8 @@ Status: merged
   its query). `search` drops hidden apps before `rank`.
 - Window `settings` in `tauri.conf.json` (titled, 680×480, hidden at start, no min/max buttons),
   capability `capabilities/settings.json`, Vite entry `settings.html`.
-- UI: `src/settings/{Settings,General,Apps}.tsx`, `src/lib/shortcut.ts` (KeyboardEvent → spec + label
-  - client-side validation), panel `Cmd+,` in `App.tsx`.
+- UI: `src/settings/{Settings,General,Apps}.tsx`, `src/lib/shortcut.ts` (KeyboardEvent → spec, label and
+  client-side validation), panel `Cmd+,` in `App.tsx`.
 - Keyboard: Settings `⌘1`/`⌘2` sections, `⌘W` close. General: the recorder button is focused on open;
   `↵`/click starts recording. Apps: filter field focused; `↑↓`/`⌃N⌃P` select, `↵` (or click) toggles,
   `esc` clears the filter.
