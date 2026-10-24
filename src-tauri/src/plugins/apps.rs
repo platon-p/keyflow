@@ -30,6 +30,7 @@ impl Plugin for AppsPlugin {
                 subtitle: "Application",
                 icon: entry.path.clone(),
                 file: Some(entry.path.clone()),
+                actions: Vec::new(),
             })
             .collect()
     }
@@ -40,5 +41,9 @@ impl Plugin for AppsPlugin {
 
     fn exists(&self, key: &str) -> bool {
         Path::new(key).exists()
+    }
+
+    fn open_title(&self) -> &'static str {
+        "Open application"
     }
 }

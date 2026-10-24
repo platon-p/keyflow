@@ -14,6 +14,7 @@ update it in the same commit as the code.
 | [window-drag.md](window-drag.md)     | Movable panel, guides, snapping + haptics, remembered position, drag apps out | merged  |
 | [usage-ranking.md](usage-ranking.md) | Frequently used apps ranked higher (frecency), run log                        | merged  |
 | [settings.md](settings.md)           | Settings window: hotkey recorder, app visibility                              | merged  |
+| [actions.md](actions.md)             | ⌘K actions popup: open / disable, shortcuts, filter                           | merged  |
 | [plugins.md](plugins.md)             | Plugin platform: Apps and System Settings plugins, Extensions settings        | merged  |
 
 Status values: `planned` (agreed, no code), `implemented — <branch>` (code done, manual check may be

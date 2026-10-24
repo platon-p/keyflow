@@ -75,3 +75,25 @@ export function record(e: KeyboardEvent): Recorded {
 }
 
 export const DEFAULT_HOTKEY = "alt+Space";
+
+// Shortcuts of command actions, in the same spec format (`Enter`, `control+KeyX`).
+
+function parse(spec: string): { mods: Set<string>; code: string } {
+  const parts = spec.split("+");
+  const code = parts.pop() ?? "";
+  return { mods: new Set(parts), code };
+}
+
+/** Display form, e.g. "⌃X", "↵". */
+export function formatShortcut(spec: string): string {
+  const { mods, code } = parse(spec);
+  const symbols = MODIFIERS.filter((m) => mods.has(m.spec)).map((m) => m.symbol);
+  return symbols.join("") + (code === "Enter" ? "↵" : keyLabel(code));
+}
+
+/** Whether the keydown is exactly this shortcut (physical key, so any layout works). */
+export function matchesShortcut(e: KeyboardEvent, spec: string): boolean {
+  const { mods, code } = parse(spec);
+  const keyMatches = code === "Enter" ? e.key === "Enter" : e.code === code;
+  return keyMatches && MODIFIERS.every((m) => m.held(e) === mods.has(m.spec));
+}

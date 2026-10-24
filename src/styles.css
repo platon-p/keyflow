@@ -5,7 +5,10 @@
   --text-muted: #86868b;
   --border: rgba(0, 0, 0, 0.1);
   --selection: rgba(0, 0, 0, 0.08);
+  --hover: rgba(0, 0, 0, 0.04);
   --error: #c4291c;
+  /* Popups over the results (actions panel). */
+  --popover-bg: rgba(246, 246, 248, 0.92);
 
   color-scheme: light dark;
   font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -21,7 +24,9 @@
     --text-muted: #8e8e93;
     --border: rgba(255, 255, 255, 0.1);
     --selection: rgba(255, 255, 255, 0.1);
+    --hover: rgba(255, 255, 255, 0.05);
     --error: #ff6b5e;
+    --popover-bg: rgba(40, 40, 42, 0.92);
   }
 }
 

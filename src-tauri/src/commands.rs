@@ -65,6 +65,24 @@ pub async fn run_command(
     Ok(())
 }
 
+/// Runs a non-default action of command `id` (the default one goes through [`run_command`]).
+#[tauri::command]
+pub async fn run_action(
+    app: AppHandle,
+    settings: State<'_, Settings>,
+    id: String,
+    action: String,
+) -> Result<(), String> {
+    match action.as_str() {
+        plugins::DISABLE => {
+            settings.update(|s| s.hidden_commands.insert(id));
+            let _ = app.emit("index-updated", ());
+            Ok(())
+        }
+        other => Err(format!("unknown action {other:?}")),
+    }
+}
+
 #[tauri::command]
 pub async fn app_icon(icons: State<'_, IconCache>, path: String) -> Result<String, String> {
     icons.get(&path)

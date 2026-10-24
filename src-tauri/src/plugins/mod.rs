@@ -29,7 +29,23 @@ pub struct Command {
     pub icon: String,
     /// A file the row can be dragged out as (apps only).
     pub file: Option<String>,
+    /// What the actions popup (⌘K) offers; the first one is the default (↵). Filled by [`Plugins`].
+    pub actions: Vec<Action>,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Action {
+    /// [`OPEN`], [`DISABLE`] or a plugin-specific id.
+    pub id: &'static str,
+    pub title: &'static str,
+    /// Key combo in global-hotkey format (`Enter`, `control+KeyX`).
+    pub shortcut: Option<&'static str>,
+}
+
+/// Runs the command (the default action).
+pub const OPEN: &str = "open";
+/// Hides the command from search results.
+pub const DISABLE: &str = "disable";
 
 pub trait Plugin: Send + Sync {
     fn id(&self) -> &'static str;
@@ -40,6 +56,27 @@ pub trait Plugin: Send + Sync {
     fn run(&self, app: &AppHandle, key: &str) -> Result<(), String>;
     /// Whether a command with this key may still exist; usage of gone commands is dropped.
     fn exists(&self, key: &str) -> bool;
+
+    /// Title of the default action of this plugin's commands.
+    fn open_title(&self) -> &'static str {
+        "Open command"
+    }
+
+    /// Actions offered for each of this plugin's commands, default first.
+    fn actions(&self) -> Vec<Action> {
+        vec![
+            Action {
+                id: OPEN,
+                title: self.open_title(),
+                shortcut: Some("Enter"),
+            },
+            Action {
+                id: DISABLE,
+                title: "Disable",
+                shortcut: Some("control+KeyX"),
+            },
+        ]
+    }
 }
 
 /// Builds the id of `plugin`'s command `key`.
@@ -91,7 +128,13 @@ impl Plugins {
         let mut all: Vec<Command> = self
             .iter()
             .filter(|p| include(p.id()))
-            .flat_map(|p| p.commands(app))
+            .flat_map(|p| {
+                let actions = p.actions();
+                p.commands(app).into_iter().map(move |mut c| {
+                    c.actions = actions.clone();
+                    c
+                })
+            })
             .collect();
         all.sort_by_cached_key(|c| c.title.to_lowercase());
         all

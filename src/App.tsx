@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { ActionPanel } from "./components/ActionPanel";
 import { ResultList, rowId } from "./components/ResultList";
 import { SearchField } from "./components/SearchField";
 import * as ipc from "./lib/ipc";
 import { moveSelection } from "./lib/navigation";
+import { matchesShortcut } from "./lib/shortcut";
 import styles from "./App.module.css";
 
 /** How long Cmd must be held before row numbers appear. */
@@ -30,6 +32,10 @@ export default function App() {
   // Topmost visible row: Cmd+1…9 and the number hints count from here.
   const [firstVisible, setFirstVisible] = useState(0);
   const [showHints, setShowHints] = useState(false);
+  // The result whose ⌘K actions popup is open.
+  const [actionsFor, setActionsFor] = useState<{ command: ipc.Command; index: number } | null>(
+    null,
+  );
   const hintTimer = useRef<number | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
   const dragging = useRef(false);
@@ -64,6 +70,24 @@ export default function App() {
     ipc.runCommand(command.id, resultsQuery, index).catch((e: unknown) => setError(String(e)));
   }
 
+  /**
+   * Runs `action` of `command` (the result at `index`); the default one opens it, which counts in
+   * usage and the run log.
+   */
+  function runAction(command: ipc.Command, index: number, action: ipc.Action) {
+    closeActions();
+    const run =
+      action.id === "open"
+        ? ipc.runCommand(command.id, resultsQuery, index)
+        : ipc.runAction(command.id, action.id);
+    run.catch((e: unknown) => setError(String(e)));
+  }
+
+  function closeActions() {
+    setActionsFor(null);
+    inputRef.current?.focus();
+  }
+
   function hideHints() {
     window.clearTimeout(hintTimer.current);
     hintTimer.current = undefined;
@@ -75,6 +99,7 @@ export default function App() {
     window.addEventListener("blur", hideHints);
     const shown = ipc.onPanelShown(() => {
       hideHints();
+      setActionsFor(null);
       changeQuery("");
       inputRef.current?.focus();
     });
@@ -111,7 +136,19 @@ export default function App() {
     }
     // Letter and digit shortcuts match the physical key, so they work in any keyboard layout.
     const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
-    if (e.metaKey && digit) {
+    // Shortcuts of the selected result's actions (↵ is handled below as "open").
+    const current = results[selected];
+    const action = current?.actions.find(
+      (a) => a.shortcut && a.shortcut !== "Enter" && matchesShortcut(e.nativeEvent, a.shortcut),
+    );
+    if (e.metaKey && e.code === "KeyK") {
+      if (current) {
+        hideHints();
+        setActionsFor({ command: current, index: selected });
+      }
+    } else if (current && action) {
+      runAction(current, selected, action);
+    } else if (e.metaKey && digit) {
       open(firstVisible + Number(digit) - 1);
     } else if (e.key === "ArrowDown" || (e.ctrlKey && e.code === "KeyN")) {
       setSelected(moveSelection(selected, 1, results.length));
@@ -148,6 +185,9 @@ export default function App() {
       onLostPointerCapture={endDrag}
       // Pressing the window surface must not take focus from the search field or select text.
       onMouseDown={(e) => {
+        if (actionsFor && e.target instanceof Element && !e.target.closest("[role=dialog]")) {
+          closeActions();
+        }
         if (isWindowSurface(e.target, e.clientX)) e.preventDefault();
       }}
       onDoubleClick={(e) => {
@@ -170,9 +210,19 @@ export default function App() {
         showEmpty={query.trim() !== ""}
         onOpen={open}
       />
+      {actionsFor && (
+        <ActionPanel
+          command={actionsFor.command}
+          onRun={(action) => runAction(actionsFor.command, actionsFor.index, action)}
+          onClose={closeActions}
+        />
+      )}
       <footer className={styles.footer}>
         <span>
           <kbd>↵</kbd> Open
+        </span>
+        <span>
+          <kbd>⌘K</kbd> Actions
         </span>
         <span>
           <kbd>esc</kbd> Close

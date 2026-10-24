@@ -143,6 +143,7 @@ impl Plugin for SystemSettingsPlugin {
                 subtitle: "System Settings",
                 icon: p.icon(),
                 file: None,
+                actions: Vec::new(),
             })
             .collect()
     }
