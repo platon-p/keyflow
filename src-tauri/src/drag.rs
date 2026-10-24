@@ -71,6 +71,10 @@ pub fn update(app: &AppHandle) -> tauri::Result<()> {
     };
     let (origin, snap) = geometry::snap(raw, state.size, screen.rect);
     let screen_changed = state.screen.as_ref() != Some(&screen);
+    // Tick the trackpad when an axis newly snaps to its guide.
+    if (snap.x && !state.snap.x) || (snap.y && !state.snap.y) {
+        macos::haptic_alignment();
+    }
 
     with_ns_window(&panel::window(app)?, |ns_window| {
         macos::set_top_left(ns_window, origin)

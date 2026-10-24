@@ -60,11 +60,16 @@ ends and SHALL NOT intercept mouse input.
 ### Requirement: Panel snaps to guides
 When the panel's horizontal position is within 8 pt of centered, it SHALL snap to centered; when its
 top edge is within 8 pt of the horizontal guide, it SHALL snap to it. A guide the panel is snapped to
-SHALL be visibly highlighted.
+SHALL be visibly highlighted, and snapping onto a guide SHALL give an alignment haptic tick on a Force
+Touch trackpad.
 
 #### Scenario: Snap to center
 - **WHEN** the user drags the panel so its left edge is 5 pt right of the left guide
 - **THEN** the panel's edges sit exactly on both vertical guides and those guides are highlighted
+
+#### Scenario: Haptic tick on snap
+- **WHEN** the user drags the panel with a Force Touch trackpad and it snaps onto the top guide
+- **THEN** the trackpad gives one alignment tick, and no further tick while it stays snapped
 
 #### Scenario: Free placement away from guides
 - **WHEN** the user drags the panel so its top edge is 40 pt below the horizontal guide

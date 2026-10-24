@@ -1,7 +1,10 @@
 //! The shared `unsafe` boundary between tauri windows and AppKit.
 
 use objc2::{MainThreadMarker, MainThreadOnly};
-use objc2_app_kit::{NSScreen, NSWindow};
+use objc2_app_kit::{
+    NSHapticFeedbackManager, NSHapticFeedbackPattern, NSHapticFeedbackPerformanceTime,
+    NSHapticFeedbackPerformer, NSScreen, NSWindow,
+};
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use tauri::WebviewWindow;
 
@@ -42,4 +45,13 @@ pub fn set_frame(ns_window: &NSWindow, r: Rect) {
     let height = primary_screen_height(ns_window.mtm());
     let frame = NSRect::new(NSPoint::new(r.x, height - r.y - r.h), NSSize::new(r.w, r.h));
     ns_window.setFrame_display(frame, true);
+}
+
+/// A Force Touch trackpad "alignment" tick, as when an object snaps to a guide in other apps.
+/// No-op without a Force Touch trackpad or when the user disabled haptics.
+pub fn haptic_alignment() {
+    NSHapticFeedbackManager::defaultPerformer().performFeedbackPattern_performanceTime(
+        NSHapticFeedbackPattern::Alignment,
+        NSHapticFeedbackPerformanceTime::Now,
+    );
 }

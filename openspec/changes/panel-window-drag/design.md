@@ -50,6 +50,10 @@ the fallback is coalescing in JS with `requestAnimationFrame`.
 centered x = `m.x + (m.w − w)/2`, guide y = `m.y + 0.2·m.h`; snap each axis independently when within
 8 pt. This is the only unit-tested piece (a few cases), per the minimal-tests policy.
 
+Snapping onto a guide (an axis going from free to snapped) plays
+`NSHapticFeedbackManager.defaultPerformer` with the `Alignment` pattern — the same tick Keynote/Figma
+give. It's a no-op on mice and trackpads without Force Touch; staying snapped doesn't repeat it.
+
 ### Guides: a second, click-through window
 
 Guides must be drawn *outside* the panel, so they live in a second window `guides` declared in
