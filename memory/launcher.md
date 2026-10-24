@@ -1,6 +1,6 @@
 # Launcher (panel, search, menu bar app)
 
-Status: merged (manual check pending)
+Status: implemented — change/hide-focus (focus return fix; the rest merged)
 
 ## Requirements
 
@@ -43,6 +43,14 @@ Status: merged (manual check pending)
 
 ## Decisions
 
+- **Returning focus on hide** — bug: «после cmd+w с непустым инпутом текст в другом окне не всегда
+  вводится… воспроизводится когда прошлое приложение - raycast». Ordering the key non-activating
+  panel out doesn't reliably give key status back. Fix in `panel.rs`: every hide first makes the
+  window resign first responder (ending the web view's text input session; `show` restores it), and
+  `dismiss` (Esc / ⌘W / ⌘Q via `hide_panel`, hotkey toggle) then re-activates the frontmost app so it
+  re-establishes its key window. Plain `hide` (after launching, on focus loss, opening Settings)
+  doesn't touch activation — it would race with the app being opened and could put it behind.
+
 - Rescan on every show instead of FSEvents/NSMetadataQuery: a few ms, no watcher complexity; meets
   "new/removed apps visible on next show".
 - Data-URL icons over a custom protocol: simplest; fine at ≤ 50 rows.
@@ -50,6 +58,10 @@ Status: merged (manual check pending)
 - Tray icon is the default app icon for now (not a template icon).
 
 ## Open
+
+- Manual: with Raycast (and another app) as the previous app, type in the panel, ⌘W / Esc / hotkey →
+  typing goes to the previous app; opening an app from the panel still brings that app to the front;
+  ⌘, still focuses Settings; reopening the panel, typing works.
 
 - Manual check by the user still pending for: Enter launches, Esc/Cmd+W/Cmd+Q, tray menu, icons, light
   and dark appearance, full-screen app, panel over other Spaces.

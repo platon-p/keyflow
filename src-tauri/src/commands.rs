@@ -88,9 +88,10 @@ pub async fn app_icon(icons: State<'_, IconCache>, path: String) -> Result<Strin
     icons.get(&path)
 }
 
+/// Esc / ⌘W in the panel.
 #[tauri::command]
 pub fn hide_panel(app: AppHandle) {
-    panel::hide(&app);
+    panel::dismiss(&app);
 }
 
 /// Runs `f` on the main thread (inline when already there, as sync commands are) and logs errors.
