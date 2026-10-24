@@ -25,9 +25,12 @@ export function search(query: string, requestId: number): Promise<SearchResponse
   return invoke<SearchResponse>("search", { query, requestId });
 }
 
-/** Runs the command (opens the app, the settings pane, …). Rust hides the panel on success. */
-export function runCommand(id: string): Promise<void> {
-  return invoke("run_command", { id });
+/**
+ * Runs the command (opens the app, the settings pane, …). Rust hides the panel on success and logs
+ * the run with the query the results came from and the command's 0-based position in them.
+ */
+export function runCommand(id: string, query: string, position: number): Promise<void> {
+  return invoke("run_command", { id, query, position });
 }
 
 const icons = new Map<string, Promise<string>>();

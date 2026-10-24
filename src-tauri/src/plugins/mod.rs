@@ -5,6 +5,7 @@
 //! the key means something only to its plugin (a bundle path, a pane name, …).
 
 pub mod apps;
+mod history;
 mod rank;
 mod system_settings;
 mod usage;
@@ -12,6 +13,7 @@ mod usage;
 use serde::Serialize;
 use tauri::AppHandle;
 
+pub use history::History;
 pub use rank::rank;
 pub use usage::{Usage, now_secs};
 

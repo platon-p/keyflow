@@ -7,7 +7,7 @@ use tauri::{AppHandle, Emitter, State};
 use crate::apps::IconCache;
 use crate::hotkey::{self, Hotkey, HotkeyInfo};
 use crate::macos::with_ns_window;
-use crate::plugins::{self, Command, Plugins, Usage};
+use crate::plugins::{self, Command, History, Plugins, Usage};
 use crate::settings::Settings;
 use crate::{drag, drag_out, panel, settings_window};
 
@@ -52,11 +52,15 @@ pub async fn run_command(
     app: AppHandle,
     plugins: State<'_, Plugins>,
     usage: State<'_, Usage>,
+    history: State<'_, History>,
     id: String,
+    query: String,
+    position: u32,
 ) -> Result<(), String> {
     plugins.run(&app, &id)?;
     // Only successful runs count.
     usage.record(&id);
+    history.append(&id, &query, position);
     panel::hide(&app);
     Ok(())
 }

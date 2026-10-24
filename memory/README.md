@@ -12,7 +12,7 @@ update it in the same commit as the code.
 | [launcher.md](launcher.md)           | Menu bar app, hotkey panel, app search & launch, keyboard navigation          | merged                                |
 | [quick-open.md](quick-open.md)       | Cmd+1…9 quick open, number hints with animation                               | merged                                |
 | [window-drag.md](window-drag.md)     | Movable panel, guides, snapping + haptics, remembered position, drag apps out | merged                                |
-| [usage-ranking.md](usage-ranking.md) | Frequently used apps ranked higher (frecency)                                 | merged                                |
+| [usage-ranking.md](usage-ranking.md) | Frequently used apps ranked higher (frecency), run log                        | merged                                |
 | [settings.md](settings.md)           | Settings window: hotkey recorder, app visibility                              | merged                                |
 | [plugins.md](plugins.md)             | Plugin platform: Apps and System Settings plugins, Extensions settings        | implemented — change/extensions-table |
 
