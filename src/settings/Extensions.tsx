@@ -126,7 +126,7 @@ export function Extensions({ shown }: Props) {
     });
   }
 
-  /** Keys shared by the filter field and the table: selection and toggling. */
+  /** Selection and toggling keys of the table. */
   function navigate(e: KeyboardEvent): boolean {
     if (e.key === "ArrowDown" || (e.ctrlKey && e.code === "KeyN")) {
       setSelectedId(rows[moveSelection(selectedIndex, 1, rows.length)]?.id ?? null);
@@ -141,14 +141,19 @@ export function Extensions({ shown }: Props) {
   }
 
   function onFilterKeyDown(e: KeyboardEvent) {
-    if (navigate(e)) {
-      e.preventDefault();
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      // ↑↓ leave the field for the table (⌘L comes back), keeping the selected row.
+      tableRef.current?.focus();
+    } else if (e.key === "Enter" && current) {
+      toggle(current.ext, current.kind === "command" ? current.command : undefined);
     } else if (e.key === "Escape") {
       // First Esc clears the filter, the next one goes back to the table.
       if (filter) setFilter("");
       else tableRef.current?.focus();
-      e.preventDefault();
+    } else {
+      return;
     }
+    e.preventDefault();
   }
 
   function onTableKeyDown(e: KeyboardEvent) {
@@ -204,7 +209,11 @@ export function Extensions({ shown }: Props) {
           aria-controls="settings-extensions"
           aria-activedescendant={current ? domId(current.id) : undefined}
           aria-keyshortcuts="Meta+L"
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => {
+            setFilter(e.target.value);
+            // New matches: start from the top.
+            setSelectedId(null);
+          }}
           onKeyDown={onFilterKeyDown}
         />
         {cmdHeld && <kbd className={styles.shortcut}>⌘L</kbd>}

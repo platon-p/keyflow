@@ -44,8 +44,9 @@ Status: implemented — change/extensions-table (Extensions table; the rest merg
   - **⌘L** focuses the filter field and selects its text; while Cmd is held a `⌘L` hint shows at the
     right edge of the field («cmd + l - фокус на строке поиска (и на cmd показывается подсказка с
     шорткатом, справа, в строке поиска)»).
-  - Filter field: ↑↓ select, ↵ toggles (Space types a space); Esc clears the text, a second Esc
-    returns to the table.
+  - Filter field: ↑/↓ move focus to the table, keeping the selected row (the first one after the
+    filter changes) — «на вверх/вниз при фокусе в поиске переводи фокус на элементы… возврат… на cmd
+    l»; ↵ toggles (Space types a space); Esc clears the text, a second Esc returns to the table.
   - Mouse: click selects (and focuses the table), chevron or double-click folds, checkbox toggles
     (the chevron/checkbox never take focus, so Space can't double-toggle).
 - Previously hidden apps and usage history carry over.
