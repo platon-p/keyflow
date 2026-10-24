@@ -259,7 +259,7 @@ export function Extensions({ shown }: Props) {
           }}
           onKeyDown={onFilterKeyDown}
         />
-        {cmdHeld && <kbd className={styles.shortcut}>⌘L</kbd>}
+        {cmdHeld && <kbd className={styles.filterHint}>⌘L</kbd>}
       </div>
       {recorder.recording && (
         <p className={settingsStyles.hint}>
@@ -425,7 +425,7 @@ function ExtensionRow({
       <td role="gridcell" className={styles.type}>
         {plugin ? "Plugin" : "Command"}
       </td>
-      <td role="gridcell" className={styles.shortcut}>
+      <td role="gridcell" className={styles.shortcutCell}>
         {command &&
           (recording ? (
             <span className={`${styles.shortcutButton} ${styles.recording}`}>

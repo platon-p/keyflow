@@ -28,7 +28,7 @@
   border-color: var(--accent);
 }
 
-.shortcut {
+.filterHint {
   position: absolute;
   top: 0;
   right: 8px;
@@ -168,7 +168,7 @@
   font-size: 12px;
 }
 
-.shortcut {
+.shortcutCell {
   font-weight: normal;
 }
 
