@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Git worktree helper: one worktree per OpenSpec change.
+# Git worktree helper: one worktree per feature (see memory/README.md).
 #   scripts/wt new <id> [base]   create .claude/worktrees/<id> on branch change/<id>
 #   scripts/wt ls                list worktrees
 #   scripts/wt path <id>         print worktree path

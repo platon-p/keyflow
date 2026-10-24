@@ -1,0 +1,50 @@
+# Project memory
+
+The source of truth for **what keyflow must do and why it is built the way it is**. One file per
+feature (a group of related user requirements). Read the relevant file before changing a feature;
+update it in the same commit as the code.
+
+## Index
+
+| File                                 | Feature                                                                       | Status                                   |
+| ------------------------------------ | ----------------------------------------------------------------------------- | ---------------------------------------- |
+| [architecture.md](architecture.md)   | Stack, module map, cross-cutting technical decisions, gotchas                 | current                                  |
+| [launcher.md](launcher.md)           | Menu bar app, hotkey panel, app search & launch, keyboard navigation          | implemented — `change/scaffold-launcher` |
+| [quick-open.md](quick-open.md)       | Cmd+1…9 quick open, number hints with animation                               | implemented — `change/scaffold-launcher` |
+| [window-drag.md](window-drag.md)     | Movable panel, guides, snapping + haptics, remembered position, drag apps out | implemented — `change/panel-window-drag` |
+| [usage-ranking.md](usage-ranking.md) | Frequently used apps ranked higher (frecency)                                 | implemented — `change/usage-ranking`     |
+| [settings.md](settings.md)           | Settings window: hotkey recorder, app visibility                              | planned — `change/settings-window`       |
+
+Status values: `planned` (agreed, no code), `implemented — <branch>` (code done, manual check may be
+pending, not merged into `main`), `merged` (in `main`).
+
+## How to write a memory file
+
+```markdown
+# <Feature>
+
+Status: planned | implemented — <branch> | merged
+
+## Requirements
+
+What the user asked for, in their words (quote), plus clarifications they gave.
+
+## Behavior
+
+The agreed, observable behavior — precise enough to verify by hand.
+
+## Implementation
+
+Where it lives (files/modules) and how it works, briefly.
+
+## Decisions
+
+Choices made and why (alternatives rejected). Include deviations discovered while implementing.
+
+## Open
+
+Manual checks not done yet, known limitations, ideas explicitly deferred.
+```
+
+Keep files short and factual. Don't restate code; record what the code can't tell you (intent, rejected
+options, constraints, what the user said).

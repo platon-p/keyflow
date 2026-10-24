@@ -23,6 +23,11 @@ Environment overrides for dev:
   or another worktree's instance is running).
 - `KEYFLOW_DEV_PORT=1430 pnpm dev` — different Vite port, for running several worktrees at once.
 
+## For contributors and agents
+
+Requirements, behavior and design decisions live in [`memory/`](memory/README.md) — one file per
+feature. Agent instructions: `CLAUDE.md` / `AGENTS.md` (generated from `.apm/instructions/`).
+
 ## Checks
 
 ```sh
