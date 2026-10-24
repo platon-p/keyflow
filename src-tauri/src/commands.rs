@@ -7,7 +7,7 @@ use tauri::{AppHandle, Emitter, State};
 use crate::apps::IconCache;
 use crate::hotkey::{self, Hotkey, HotkeyInfo};
 use crate::macos::with_ns_window;
-use crate::plugins::{self, Command, History, Plugins, Usage};
+use crate::plugins::{self, Command, Origin, Plugins, Usage};
 use crate::settings::Settings;
 use crate::{drag, drag_out, panel, settings_window};
 
@@ -51,16 +51,15 @@ pub async fn search(
 pub async fn run_command(
     app: AppHandle,
     plugins: State<'_, Plugins>,
-    usage: State<'_, Usage>,
-    history: State<'_, History>,
     id: String,
     query: String,
     position: u32,
 ) -> Result<(), String> {
-    plugins.run(&app, &id)?;
-    // Only successful runs count.
-    usage.record(&id);
-    history.append(&id, &query, position);
+    let origin = Origin::Panel {
+        query: &query,
+        position,
+    };
+    plugins::run(&app, &plugins, &id, origin)?;
     panel::hide(&app);
     Ok(())
 }
@@ -169,6 +168,16 @@ pub async fn set_hotkey(app: AppHandle, spec: String) -> Result<HotkeyInfo, Stri
     hotkey::set(&app, &spec)
 }
 
+/// Sets (`spec`) or removes (`null`) the global shortcut of command `id`; returns its new label.
+#[tauri::command]
+pub async fn set_command_shortcut(
+    app: AppHandle,
+    id: String,
+    spec: Option<String>,
+) -> Result<Option<String>, String> {
+    hotkey::set_command(&app, &id, spec.as_deref())
+}
+
 #[tauri::command]
 pub async fn pause_hotkey(app: AppHandle) {
     hotkey::pause(&app);
@@ -186,6 +195,8 @@ pub struct ExtensionCommand {
     title: String,
     icon: String,
     hidden: bool,
+    /// Global shortcut label, e.g. `⌃⌥T`.
+    shortcut: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -204,7 +215,9 @@ pub async fn extensions(
     app: AppHandle,
     plugins: State<'_, Plugins>,
     settings: State<'_, Settings>,
+    hotkey: State<'_, Hotkey>,
 ) -> Result<Vec<Extension>, String> {
+    let mut shortcuts = hotkey.command_labels();
     Ok(settings.with(|s| {
         plugins
             .iter()
@@ -217,6 +230,7 @@ pub async fn extensions(
                     .into_iter()
                     .map(|c| ExtensionCommand {
                         hidden: s.hidden_commands.contains(&c.id),
+                        shortcut: shortcuts.remove(&c.id),
                         id: c.id,
                         title: c.title,
                         icon: c.icon,

@@ -91,6 +91,7 @@ pub fn run() {
             commands::extensions,
             commands::set_plugin_enabled,
             commands::set_command_hidden,
+            commands::set_command_shortcut,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

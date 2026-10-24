@@ -11,9 +11,9 @@ mod system_settings;
 mod usage;
 
 use serde::Serialize;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
-pub use history::History;
+pub use history::{History, Origin};
 pub use rank::rank;
 pub use usage::{Usage, now_secs};
 
@@ -139,4 +139,13 @@ impl Plugins {
         all.sort_by_cached_key(|c| c.title.to_lowercase());
         all
     }
+}
+
+/// Runs command `id` and, on success, records it in usage and the run log.
+pub fn run(app: &AppHandle, plugins: &Plugins, id: &str, origin: Origin) -> Result<(), String> {
+    plugins.run(app, id)?;
+    // Only successful runs count.
+    app.state::<Usage>().record(id);
+    app.state::<History>().append(id, &origin);
+    Ok(())
 }

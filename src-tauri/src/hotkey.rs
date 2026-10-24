@@ -1,19 +1,25 @@
-//! The global hotkey that toggles the launcher panel.
+//! Global shortcuts: the launcher hotkey that toggles the panel, and per-command shortcuts that run a
+//! command from anywhere (Settings → Extensions).
 //!
-//! Option+Space by default; changed in Settings and saved in `settings.json`. `KEYFLOW_HOTKEY`
-//! (e.g. `ctrl+alt+space`) overrides both and locks the setting, so a dev build can run next to
-//! another launcher or another worktree's instance.
+//! The launcher hotkey is Option+Space by default; changed in Settings and saved in `settings.json`.
+//! `KEYFLOW_HOTKEY` (e.g. `ctrl+alt+space`) overrides it and locks the setting, so a dev build can
+//! run next to another launcher or another worktree's instance.
 //!
-//! Registering goes through the global-shortcut plugin, which blocks on the main thread: never call
-//! [`set`], [`pause`] or [`resume`] from the main thread while another thread may be in one of them.
+//! Every change goes through [`sync`], which re-registers all shortcuts. Registering goes through the
+//! global-shortcut plugin, which blocks on the main thread: never call [`set`], [`set_command`],
+//! [`pause`] or [`resume`] from the main thread while another thread may be in one of them. The
+//! plugin handler (main thread) only reads [`Hotkey::targets`], which is never held while
+//! registering.
 
-use std::sync::{Mutex, MutexGuard};
+use std::collections::HashMap;
+use std::sync::{Mutex, MutexGuard, RwLock};
 
 use serde::Serialize;
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
+use crate::plugins::{self, Origin, Plugins};
 use crate::settings::Settings;
 use crate::{panel, tray};
 
@@ -23,17 +29,28 @@ fn default_hotkey() -> Shortcut {
     Shortcut::new(Some(Modifiers::ALT), Code::Space)
 }
 
-/// Managed state: the current hotkey and whether it is registered right now.
+/// What a registered shortcut does.
+#[derive(Clone)]
+enum Target {
+    TogglePanel,
+    Run(String),
+}
+
+/// Managed state: all shortcuts and what is registered right now.
 pub struct Hotkey {
     state: Mutex<State>,
-    /// Set from `KEYFLOW_HOTKEY`; the hotkey can't be changed in Settings then.
+    /// Shortcut id → target, for the plugin handler. Rebuilt by [`sync`].
+    targets: RwLock<HashMap<u32, Target>>,
+    /// Set from `KEYFLOW_HOTKEY`; the launcher hotkey can't be changed in Settings then.
     overridden: bool,
 }
 
 struct State {
-    current: Shortcut,
-    registered: bool,
-    /// Unregistered on purpose while the Settings recorder listens for a new combo.
+    launcher: Shortcut,
+    launcher_registered: bool,
+    /// Command id → shortcut.
+    commands: HashMap<String, Shortcut>,
+    /// Everything unregistered on purpose while a Settings recorder listens for a new combo.
     paused: bool,
 }
 
@@ -47,27 +64,39 @@ pub struct HotkeyInfo {
     overridden: bool,
 }
 
+fn parse(what: &str, spec: &str) -> Option<Shortcut> {
+    match spec.parse::<Shortcut>() {
+        Ok(shortcut) => Some(shortcut),
+        Err(err) => {
+            log::warn!("ignoring {what} shortcut {spec:?}: {err}");
+            None
+        }
+    }
+}
+
 impl Hotkey {
-    /// `KEYFLOW_HOTKEY`, else the saved hotkey, else ⌥Space.
+    /// Launcher: `KEYFLOW_HOTKEY`, else the saved hotkey, else ⌥Space. Plus saved command shortcuts.
     pub fn load(settings: &Settings) -> Self {
-        let parse = |what: &str, spec: &str| match spec.parse::<Shortcut>() {
-            Ok(shortcut) => Some(shortcut),
-            Err(err) => {
-                log::warn!("ignoring {what} hotkey {spec:?}: {err}");
-                None
-            }
-        };
         let env = std::env::var(ENV).ok().and_then(|spec| parse(ENV, &spec));
-        let saved = settings.with(|s| s.hotkey.clone());
-        let current = env
+        let (saved, commands) = settings.with(|s| {
+            let commands = s
+                .command_shortcuts
+                .iter()
+                .filter_map(|(id, spec)| Some((id.clone(), parse(id, spec)?)))
+                .collect();
+            (s.hotkey.clone(), commands)
+        });
+        let launcher = env
             .or_else(|| saved.and_then(|spec| parse("saved", &spec)))
             .unwrap_or_else(default_hotkey);
         Self {
             state: Mutex::new(State {
-                current,
-                registered: false,
+                launcher,
+                launcher_registered: false,
+                commands,
                 paused: false,
             }),
+            targets: RwLock::new(HashMap::new()),
             overridden: env.is_some(),
         }
     }
@@ -79,29 +108,46 @@ impl Hotkey {
         }
     }
 
-    /// The hotkey as shown in menus, e.g. `⌥Space`.
-    pub fn label(&self) -> String {
-        label(self.lock().current)
+    fn target(&self, shortcut: &Shortcut) -> Option<Target> {
+        let targets = match self.targets.read() {
+            Ok(t) => t,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        targets.get(&shortcut.id()).cloned()
     }
 
-    /// True when the hotkey should work but couldn't be registered.
+    /// The launcher hotkey as shown in menus, e.g. `⌥Space`.
+    pub fn label(&self) -> String {
+        label(self.lock().launcher)
+    }
+
+    /// True when the launcher hotkey should work but couldn't be registered.
     pub fn unavailable(&self) -> bool {
         let state = self.lock();
-        !state.registered && !state.paused
+        !state.launcher_registered && !state.paused
     }
 
     pub fn info(&self) -> HotkeyInfo {
         let state = self.lock();
         HotkeyInfo {
-            label: label(state.current),
-            unavailable: !state.registered && !state.paused,
+            label: label(state.launcher),
+            unavailable: !state.launcher_registered && !state.paused,
             overridden: self.overridden,
         }
+    }
+
+    /// The shortcut label of each command that has one.
+    pub fn command_labels(&self) -> HashMap<String, String> {
+        self.lock()
+            .commands
+            .iter()
+            .map(|(id, shortcut)| (id.clone(), label(*shortcut)))
+            .collect()
     }
 }
 
 /// The shortcut as shown to the user, e.g. `⌃⌥Space`.
-fn label(shortcut: Shortcut) -> String {
+pub fn label(shortcut: Shortcut) -> String {
     let mut label = String::new();
     for (modifier, symbol) in [
         (Modifiers::CONTROL, "⌃"),
@@ -185,81 +231,209 @@ fn validate(shortcut: Shortcut) -> Result<(), String> {
 
 pub fn plugin() -> TauriPlugin<Wry> {
     tauri_plugin_global_shortcut::Builder::new()
-        // Only our hotkey is ever registered (two of them for a moment while it is changed).
-        .with_handler(|app, _shortcut, event| {
-            if event.state == ShortcutState::Pressed {
-                panel::toggle(app);
+        .with_handler(|app, shortcut, event| {
+            if event.state != ShortcutState::Pressed {
+                return;
+            }
+            let Some(target) = app.try_state::<Hotkey>().and_then(|h| h.target(shortcut)) else {
+                return;
+            };
+            match target {
+                Target::TogglePanel => panel::toggle(app),
+                Target::Run(id) => {
+                    // Off the main thread: launching and logging shouldn't block it.
+                    let app = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        let plugins = app.state::<Plugins>();
+                        match plugins::run(&app, &plugins, &id, Origin::Shortcut) {
+                            Ok(()) => panel::hide(&app),
+                            Err(err) => log::warn!("shortcut for {id} failed: {err}"),
+                        }
+                    });
+                }
             }
         })
         .build()
 }
 
-/// Registers the current hotkey at startup; failure shows up as "unavailable" in the menu.
+/// Unregisters everything, then (unless paused) registers the launcher hotkey and every command
+/// shortcut and rebuilds the handler's target map. Returns the commands whose shortcut failed.
+fn sync(app: &AppHandle, hotkey: &Hotkey, state: &mut State) -> Vec<String> {
+    let shortcuts = app.global_shortcut();
+    if let Err(err) = shortcuts.unregister_all() {
+        log::warn!("could not release shortcuts: {err}");
+    }
+    let mut targets = HashMap::new();
+    let mut failed = Vec::new();
+    state.launcher_registered = false;
+    if !state.paused {
+        match shortcuts.register(state.launcher) {
+            Ok(()) => {
+                state.launcher_registered = true;
+                targets.insert(state.launcher.id(), Target::TogglePanel);
+            }
+            Err(err) => log::warn!("hotkey {} unavailable: {err}", label(state.launcher)),
+        }
+        for (id, shortcut) in &state.commands {
+            match shortcuts.register(*shortcut) {
+                Ok(()) => {
+                    targets.insert(shortcut.id(), Target::Run(id.clone()));
+                }
+                Err(err) => {
+                    log::warn!("shortcut {} for {id} unavailable: {err}", label(*shortcut));
+                    failed.push(id.clone());
+                }
+            }
+        }
+    }
+    match hotkey.targets.write() {
+        Ok(mut t) => *t = targets,
+        Err(poisoned) => *poisoned.into_inner() = targets,
+    }
+    failed
+}
+
+/// Registers all shortcuts at startup; a launcher failure shows up as "unavailable" in the menu.
 pub fn register(app: &AppHandle) {
     let hotkey = app.state::<Hotkey>();
     let mut state = hotkey.lock();
-    match app.global_shortcut().register(state.current) {
-        Ok(()) => state.registered = true,
-        Err(err) => log::warn!("hotkey {} unavailable: {err}", label(state.current)),
-    }
+    sync(app, &hotkey, &mut state);
 }
 
-/// Changes the hotkey to `spec` (e.g. `alt+Space`) and saves it. The new one is registered before
-/// the old one is released, so on failure the old hotkey keeps working.
+/// Parses and validates a recorded `spec` and checks it isn't bound already (`except` = the command
+/// being changed, or `None` for the launcher).
+fn check(
+    app: &AppHandle,
+    state: &State,
+    spec: &str,
+    except: Option<&str>,
+) -> Result<Shortcut, String> {
+    let new: Shortcut = spec.parse().map_err(|err| format!("{err}"))?;
+    validate(new)?;
+    if except.is_some() && new.id() == state.launcher.id() {
+        return Err(format!("{} is the keyflow hotkey", label(new)));
+    }
+    let owner = state
+        .commands
+        .iter()
+        .find(|(id, s)| s.id() == new.id() && Some(id.as_str()) != except);
+    if let Some((id, _)) = owner {
+        let title = app
+            .state::<Plugins>()
+            .commands(app, |_| true)
+            .into_iter()
+            .find(|c| &c.id == id)
+            .map_or_else(|| id.clone(), |c| c.title);
+        return Err(format!("{} is already used by {title}", label(new)));
+    }
+    Ok(new)
+}
+
+/// Changes the launcher hotkey to `spec` (e.g. `alt+Space`) and saves it. If the system refuses the
+/// new one, the old one is restored.
 pub fn set(app: &AppHandle, spec: &str) -> Result<HotkeyInfo, String> {
     let hotkey = app.state::<Hotkey>();
     if hotkey.overridden {
         return Err(format!("The hotkey is set by {ENV}"));
     }
-    let new: Shortcut = spec.parse().map_err(|err| format!("{err}"))?;
-    validate(new)?;
-    {
+    let result = {
         let mut state = hotkey.lock();
-        if new.id() != state.current.id() {
-            if let Err(err) = app.global_shortcut().register(new) {
-                drop(state);
-                resume(app);
-                tray::refresh(app);
-                return Err(format!("{} is not available: {err}", label(new)));
+        match check(app, &state, spec, None) {
+            Err(err) => {
+                state.paused = false;
+                sync(app, &hotkey, &mut state);
+                Err(err)
             }
-            if state.registered
-                && let Err(err) = app.global_shortcut().unregister(state.current)
-            {
-                log::warn!("could not release hotkey {}: {err}", label(state.current));
+            Ok(new) => {
+                let old = std::mem::replace(&mut state.launcher, new);
+                state.paused = false;
+                sync(app, &hotkey, &mut state);
+                if state.launcher_registered {
+                    Ok(new)
+                } else {
+                    state.launcher = old;
+                    sync(app, &hotkey, &mut state);
+                    Err(format!("{} is not available", label(new)))
+                }
             }
-            state.current = new;
-            state.registered = true;
-            state.paused = false;
         }
-    }
-    resume(app);
+    };
+    tray::refresh(app);
+    let new = result?;
     let saved = (new.id() != default_hotkey().id()).then(|| new.to_string());
     app.state::<Settings>().update(|s| {
         let changed = s.hotkey != saved;
         s.hotkey = saved;
         changed
     });
-    tray::refresh(app);
     Ok(hotkey.info())
 }
 
-/// Releases the hotkey while the Settings recorder listens, so pressing it reaches the recorder.
+/// Sets (`Some(spec)`) or removes (`None`) the global shortcut of command `id` and saves it. If the
+/// system refuses the new one, the old one is restored. Returns the new label.
+pub fn set_command(
+    app: &AppHandle,
+    id: &str,
+    spec: Option<&str>,
+) -> Result<Option<String>, String> {
+    let hotkey = app.state::<Hotkey>();
+    let result = {
+        let mut state = hotkey.lock();
+        let new = match spec
+            .map(|spec| check(app, &state, spec, Some(id)))
+            .transpose()
+        {
+            Ok(new) => new,
+            Err(err) => {
+                state.paused = false;
+                sync(app, &hotkey, &mut state);
+                return Err(err);
+            }
+        };
+        let old = match new {
+            Some(new) => state.commands.insert(id.to_owned(), new),
+            None => state.commands.remove(id),
+        };
+        state.paused = false;
+        let failed = sync(app, &hotkey, &mut state);
+        if failed.iter().any(|f| f == id) {
+            match old {
+                Some(old) => state.commands.insert(id.to_owned(), old),
+                None => state.commands.remove(id),
+            };
+            sync(app, &hotkey, &mut state);
+            Err(format!(
+                "{} is not available",
+                new.map(label).unwrap_or_default()
+            ))
+        } else {
+            Ok(new)
+        }
+    };
+    tray::refresh(app);
+    let new = result?;
+    app.state::<Settings>().update(|s| match new {
+        Some(shortcut) => s
+            .command_shortcuts
+            .insert(id.to_owned(), shortcut.to_string())
+            .is_none_or(|old| old != shortcut.to_string()),
+        None => s.command_shortcuts.remove(id).is_some(),
+    });
+    Ok(new.map(label))
+}
+
+/// Releases every shortcut while a Settings recorder listens, so pressing one reaches the recorder.
 pub fn pause(app: &AppHandle) {
     let hotkey = app.state::<Hotkey>();
     let mut state = hotkey.lock();
-    if !state.registered {
+    if state.paused {
         return;
     }
-    match app.global_shortcut().unregister(state.current) {
-        Ok(()) => {
-            state.registered = false;
-            state.paused = true;
-        }
-        Err(err) => log::warn!("could not pause hotkey: {err}"),
-    }
+    state.paused = true;
+    sync(app, &hotkey, &mut state);
 }
 
-/// Re-registers the hotkey after [`pause`]. No-op when it isn't paused.
+/// Re-registers everything after [`pause`]. No-op when not paused.
 pub fn resume(app: &AppHandle) {
     let hotkey = app.state::<Hotkey>();
     let mut state = hotkey.lock();
@@ -267,8 +441,5 @@ pub fn resume(app: &AppHandle) {
         return;
     }
     state.paused = false;
-    match app.global_shortcut().register(state.current) {
-        Ok(()) => state.registered = true,
-        Err(err) => log::warn!("hotkey {} unavailable: {err}", label(state.current)),
-    }
+    sync(app, &hotkey, &mut state);
 }

@@ -176,6 +176,8 @@ export interface ExtensionCommand {
   icon: string;
   /** Excluded from search results. */
   hidden: boolean;
+  /** Global shortcut label, e.g. "⌃⌥T". */
+  shortcut: string | null;
 }
 
 export interface Extension {
@@ -194,6 +196,15 @@ export function extensions(): Promise<Extension[]> {
 
 export function setPluginEnabled(id: string, enabled: boolean): Promise<void> {
   return invoke("set_plugin_enabled", { id, enabled });
+}
+
+/**
+ * Sets (`spec`, see lib/shortcut.ts) or removes (`null`) the global shortcut of command `id`, and
+ * resumes paused global shortcuts. Resolves to the new label; rejects with a message if the combo is
+ * invalid, already bound, or refused by the system (the old shortcut then stays).
+ */
+export function setCommandShortcut(id: string, spec: string | null): Promise<string | null> {
+  return invoke<string | null>("set_command_shortcut", { id, spec });
 }
 
 export function setCommandHidden(id: string, hidden: boolean): Promise<void> {

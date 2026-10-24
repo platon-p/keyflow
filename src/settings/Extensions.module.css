@@ -82,6 +82,10 @@
   width: 90px;
 }
 
+.shortcutColumn {
+  width: 150px;
+}
+
 .enabledColumn {
   width: 70px;
 }
@@ -162,6 +166,60 @@
 .type {
   color: var(--text-muted);
   font-size: 12px;
+}
+
+.shortcut {
+  font-weight: normal;
+}
+
+.shortcutValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.shortcutButton {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--field-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.placeholder {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+/* Shown only on the hovered or selected row, to keep the column quiet. */
+.row:not(:hover):not(.selected) .placeholder {
+  visibility: hidden;
+}
+
+.recording {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.clear {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.clear:hover {
+  background: var(--selection);
+  color: var(--text);
 }
 
 .enabled {
