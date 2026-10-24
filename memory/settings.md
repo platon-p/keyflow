@@ -1,6 +1,6 @@
 # Settings window
 
-Status: implemented — change/settings
+Status: merged
 
 ## Requirements
 
