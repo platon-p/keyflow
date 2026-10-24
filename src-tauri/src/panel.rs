@@ -11,7 +11,7 @@ use objc2::runtime::AnyObject;
 use objc2::{ClassType, MainThreadOnly, define_class};
 use objc2_app_kit::{
     NSApplicationActivationOptions, NSPanel, NSPopUpMenuWindowLevel, NSResponder,
-    NSRunningApplication, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
+    NSRunningApplication, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
 };
 use objc2_foundation::NSObject;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
@@ -133,9 +133,9 @@ pub fn hide(app: &AppHandle) {
 /// Hides the panel on the user's request (Esc, ⌘W, the hotkey) and hands the keyboard back to the
 /// app they were in.
 ///
-/// Ordering a key non-activating panel out doesn't always give key status back (reproducible when
-/// the previous app is Raycast, itself a panel-based launcher): typing then goes nowhere. So the
-/// frontmost app is activated again, which makes it re-establish its key window.
+/// Ordering a key non-activating panel out gives key status back to the *active* app, which may have
+/// no window left (Raycast hides its panel when keyflow opens but stays active): typing then goes
+/// nowhere. So the owner of the frontmost on-screen window is activated explicitly.
 pub fn dismiss(app: &AppHandle) {
     hide_inner(app, true);
 }
@@ -155,21 +155,25 @@ fn hide_inner(app: &AppHandle, return_focus: bool) {
             SAVED_RESPONDER.with(|saved| *saved.borrow_mut() = responder);
             ns_window.orderOut(None);
             if return_focus {
-                reactivate_frontmost_app();
+                activate_front_window_owner();
             }
         });
     });
 }
 
-fn reactivate_frontmost_app() {
-    let Some(front) = NSWorkspace::sharedWorkspace().frontmostApplication() else {
+/// Activates the app whose window is frontmost on screen, so it becomes key and gets the typing.
+///
+/// Not `frontmostApplication`: a panel-based app like Raycast stays "frontmost" after hiding its
+/// panel (it hides when keyflow opens) and has no window to type into.
+fn activate_front_window_owner() {
+    let Some(pid) = macos::front_window_owner() else {
         return;
     };
-    if front.processIdentifier() == NSRunningApplication::currentApplication().processIdentifier() {
+    let Some(app) = NSRunningApplication::runningApplicationWithProcessIdentifier(pid) else {
         return;
-    }
+    };
     #[allow(deprecated)] // `activate` (macOS 14+) has no options; this one works on every version.
-    front.activateWithOptions(NSApplicationActivationOptions::empty());
+    app.activateWithOptions(NSApplicationActivationOptions::empty());
 }
 
 pub fn toggle(app: &AppHandle) {

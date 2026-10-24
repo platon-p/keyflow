@@ -44,12 +44,15 @@ Status: implemented — change/hide-focus (focus return fix; the rest merged)
 ## Decisions
 
 - **Returning focus on hide** — bug: «после cmd+w с непустым инпутом текст в другом окне не всегда
-  вводится… воспроизводится когда прошлое приложение - raycast». Ordering the key non-activating
-  panel out doesn't reliably give key status back. Fix in `panel.rs`: every hide first makes the
-  window resign first responder (ending the web view's text input session; `show` restores it), and
-  `dismiss` (Esc / ⌘W / ⌘Q via `hide_panel`, hotkey toggle) then re-activates the frontmost app so it
-  re-establishes its key window. Plain `hide` (after launching, on focus loss, opening Settings)
-  doesn't touch activation — it would race with the app being opened and could put it behind.
+  вводится… воспроизводится когда прошлое приложение - raycast… raycast закрывается при открытии
+  другого приложения. в том числе keyflow». Ordering the key non-activating panel out gives key
+  status back to the _active_ app — Raycast, which hid its panel when keyflow opened and has no
+  window, so typing went nowhere. Re-activating `frontmostApplication` didn't help (it is Raycast).
+  Fix in `panel.rs`: `dismiss` (Esc / ⌘W / ⌘Q via `hide_panel`, hotkey toggle) activates the owner of
+  the frontmost on-screen layer-0 window that isn't ours (`macos::front_window_owner`, via
+  `CGWindowListCopyWindowInfo` — owner pid and layer need no Screen Recording permission). Every hide
+  also makes the window resign first responder (restored on `show`). Plain `hide` (after launching,
+  on focus loss, opening Settings) doesn't touch activation — it would race with the app being opened.
 
 - Rescan on every show instead of FSEvents/NSMetadataQuery: a few ms, no watcher complexity; meets
   "new/removed apps visible on next show".

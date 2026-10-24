@@ -1,12 +1,13 @@
 //! The shared `unsafe` boundary between tauri windows and AppKit.
 
+use objc2::rc::Retained;
 use objc2::rc::autoreleasepool;
 use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSHapticFeedbackManager, NSHapticFeedbackPattern, NSHapticFeedbackPerformanceTime,
     NSHapticFeedbackPerformer, NSScreen, NSWindow, NSWorkspace,
 };
-use objc2_foundation::{NSPoint, NSRect, NSSize, NSString, NSURL};
+use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSPoint, NSRect, NSSize, NSString, NSURL};
 use tauri::WebviewWindow;
 
 use crate::geometry::{Point, Rect};
@@ -67,5 +68,40 @@ pub fn open_url(url: &str) -> Result<(), String> {
         } else {
             Err(format!("could not open {url}"))
         }
+    })
+}
+
+// CoreGraphics' window list. The returned CFArray of CFDictionary is toll-free bridged to
+// NSArray<NSDictionary>, so it is read through Foundation.
+#[link(name = "CoreGraphics", kind = "framework")]
+unsafe extern "C" {
+    fn CGWindowListCopyWindowInfo(option: u32, relative_to_window: u32) -> *mut NSArray;
+}
+
+const ON_SCREEN_ONLY: u32 = 1 << 0;
+const EXCLUDE_DESKTOP_ELEMENTS: u32 = 1 << 4;
+
+/// Process id of the app owning the frontmost on-screen regular window (window layer 0) that isn't
+/// ours — the window the user sees right under the panel. Needs no permission (only owner pid and
+/// layer are read, not titles).
+pub fn front_window_owner() -> Option<i32> {
+    autoreleasepool(|_| {
+        // SAFETY: plain C call; it returns a +1 CFArrayRef (Create rule) or null.
+        let raw =
+            unsafe { CGWindowListCopyWindowInfo(ON_SCREEN_ONLY | EXCLUDE_DESKTOP_ELEMENTS, 0) };
+        // SAFETY: non-null result is an owned CFArray, toll-free bridged to NSArray.
+        let windows: Retained<NSArray> = unsafe { Retained::from_raw(raw) }?;
+        let ours = std::process::id() as i32;
+        let number = |info: &NSDictionary, key: &str| -> Option<i64> {
+            let value = info.objectForKey(&NSString::from_str(key))?;
+            Some(value.downcast::<NSNumber>().ok()?.longLongValue())
+        };
+        // Front to back.
+        windows.iter().find_map(|item| {
+            let info = item.downcast::<NSDictionary>().ok()?;
+            let pid = number(&info, "kCGWindowOwnerPID")?;
+            let layer = number(&info, "kCGWindowLayer")?;
+            (layer == 0 && pid != i64::from(ours)).then_some(pid as i32)
+        })
     })
 }
