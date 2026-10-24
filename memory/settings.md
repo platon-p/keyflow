@@ -58,6 +58,11 @@ Status: merged
   button doesn't take focus, so its key events never fired (found in manual testing — clicking the
   recorder did nothing). Cancelled on Esc and on window blur (resumes the hotkey).
 - Regular titled window (not overlay title bar): no drag-region permission plumbing needed.
+- Same native vibrancy as the panel («Экран настроек тоже с таким background должен быть»):
+  `transparent`, `windowEffects: popover, state: active` (looks the same even when the window is
+  inactive, like the panel), `titleBarStyle: Transparent` so the material runs under the title bar.
+  `settings.css` tints with the panel's `--bg`; sidebar, fields and the sticky table header are
+  translucent tints (header ~85% + backdrop blur so rows don't read through).
 - `hotkey_info.unavailable` = not registered and not paused; shown as a red note in General and as
   the "Hotkey … unavailable" menu item, which disappears after a successful change.
 

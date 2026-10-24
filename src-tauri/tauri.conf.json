@@ -57,7 +57,13 @@
         "center": true,
         "skipTaskbar": true,
         "minimizable": false,
-        "maximizable": false
+        "maximizable": false,
+        "transparent": true,
+        "titleBarStyle": "Transparent",
+        "windowEffects": {
+          "effects": ["popover"],
+          "state": "active"
+        }
       }
     ],
     "security": {
