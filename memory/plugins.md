@@ -1,6 +1,6 @@
 # Plugins
 
-Status: implemented — change/extensions-table (Extensions table; the rest merged)
+Status: merged
 
 ## Requirements
 
