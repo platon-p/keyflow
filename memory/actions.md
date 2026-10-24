@@ -1,6 +1,6 @@
 # Command actions (⌘K)
 
-Status: merged
+Status: implemented — change/app-hide-action (Hide application; the rest merged)
 
 ## Requirements
 
@@ -21,6 +21,9 @@ Status: merged
 - Actions (every command): **Open command** (↵) — for apps the title is **Open application** — and
   **Disable** (⌃X), which hides the command from results (same as unchecking it in Settings →
   Extensions).
+- Apps also have **Hide application** (⌘H), second in the list — «добавь для приложений действие
+  hide в тултип, шорткат cmd+h»: hides every running instance of the app and closes the panel; error
+  "The app isn't running" otherwise.
 - Action shortcuts also work without the popup, on the selected result (↵ already opens; ⌃X disables).
 - Footer shows `⌘K Actions`.
 - Hover highlights an action (and a result row in the panel) with a lighter tint but doesn't move
@@ -43,6 +46,11 @@ Status: merged
   popup is reset on the next panel show.
 
 ## Decisions
+
+- Plugin-specific actions: `Plugin::actions()` (default `default_actions(open_title)`) +
+  `Plugin::run_action(key, action)`; `run_action` handles `disable` itself (panel stays open and
+  refreshes) and delegates the rest to the plugin, then hides the panel. Apps: `apps::hide` matches
+  running apps by canonical bundle path.
 
 - Actions come from Rust per command so plugins can add their own later.
 

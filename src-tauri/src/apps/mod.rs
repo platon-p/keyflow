@@ -11,7 +11,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 pub use icon::{IconCache, TYPE_PREFIX as ICON_TYPE_PREFIX};
-pub use launch::{hide_if_frontmost, launch};
+pub use launch::{hide, hide_if_frontmost, launch};
 
 use crate::plugins::{Plugins, Usage};
 

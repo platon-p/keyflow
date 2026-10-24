@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use objc2::rc::autoreleasepool;
-use objc2_app_kit::{NSWorkspace, NSWorkspaceOpenConfiguration};
+use objc2_app_kit::{NSRunningApplication, NSWorkspace, NSWorkspaceOpenConfiguration};
 use objc2_foundation::{NSString, NSURL};
 
 /// Opens the app at `path`, or brings it to the front if it is already running.
@@ -19,21 +19,48 @@ pub fn launch(path: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn same_path(a: &Path, b: &Path) -> bool {
+    // Canonical paths: e.g. Safari runs from a cryptex but is indexed under /Applications.
+    match (a.canonicalize(), b.canonicalize()) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => a == b,
+    }
+}
+
+fn bundle_path(app: &NSRunningApplication) -> Option<String> {
+    Some(app.bundleURL()?.path()?.to_string())
+}
+
+/// Hides every running instance of the app at `path` (like ⌘H). Errors if it isn't running.
+pub fn hide(path: &str) -> Result<(), String> {
+    autoreleasepool(|_| {
+        let running: Vec<_> = NSWorkspace::sharedWorkspace()
+            .runningApplications()
+            .iter()
+            .filter(|app| {
+                bundle_path(app).is_some_and(|p| same_path(Path::new(&p), Path::new(path)))
+            })
+            .collect();
+        if running.is_empty() {
+            return Err("The app isn't running".to_owned());
+        }
+        for app in running {
+            app.hide();
+        }
+        Ok(())
+    })
+}
+
 /// If the app at `path` is the frontmost app, asks it to hide (like ⌘H) and returns `true`.
 pub fn hide_if_frontmost(path: &str) -> bool {
     autoreleasepool(|_| {
         let Some(front) = NSWorkspace::sharedWorkspace().frontmostApplication() else {
             return false;
         };
-        let Some(front_path) = front.bundleURL().and_then(|url| url.path()) else {
+        let Some(front_path) = bundle_path(&front) else {
             return false;
         };
-        // Canonical paths: e.g. Safari runs from a cryptex but is indexed under /Applications.
-        let same = |a: &Path, b: &Path| match (a.canonicalize(), b.canonicalize()) {
-            (Ok(a), Ok(b)) => a == b,
-            _ => a == b,
-        };
-        if !same(Path::new(&front_path.to_string()), Path::new(path)) {
+        if !same_path(Path::new(&front_path), Path::new(path)) {
             return false;
         }
         // Not `hide()`'s result: it can report `false` although the app does hide (the request is

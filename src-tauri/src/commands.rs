@@ -68,18 +68,20 @@ pub async fn run_command(
 #[tauri::command]
 pub async fn run_action(
     app: AppHandle,
+    plugins: State<'_, Plugins>,
     settings: State<'_, Settings>,
     id: String,
     action: String,
 ) -> Result<(), String> {
-    match action.as_str() {
-        plugins::DISABLE => {
-            settings.update(|s| s.hidden_commands.insert(id));
-            let _ = app.emit("index-updated", ());
-            Ok(())
-        }
-        other => Err(format!("unknown action {other:?}")),
+    if action == plugins::DISABLE {
+        settings.update(|s| s.hidden_commands.insert(id));
+        // The panel stays open and re-runs its query without the command.
+        let _ = app.emit("index-updated", ());
+        return Ok(());
     }
+    plugins.run_action(&app, &id, &action)?;
+    panel::hide(&app);
+    Ok(())
 }
 
 #[tauri::command]
