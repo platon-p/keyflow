@@ -19,7 +19,7 @@ pub fn launch(path: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// If the app at `path` is the frontmost app, hides it (like ⌘H) and returns `true`.
+/// If the app at `path` is the frontmost app, asks it to hide (like ⌘H) and returns `true`.
 pub fn hide_if_frontmost(path: &str) -> bool {
     autoreleasepool(|_| {
         let Some(front) = NSWorkspace::sharedWorkspace().frontmostApplication() else {
@@ -36,6 +36,11 @@ pub fn hide_if_frontmost(path: &str) -> bool {
         if !same(Path::new(&front_path.to_string()), Path::new(path)) {
             return false;
         }
-        front.hide()
+        // Not `hide()`'s result: it can report `false` although the app does hide (the request is
+        // asynchronous), and falling back to launching would bring the app right back.
+        if !front.hide() {
+            log::warn!("hide request for {path} reported failure");
+        }
+        true
     })
 }

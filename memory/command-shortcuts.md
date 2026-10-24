@@ -37,7 +37,8 @@ Status: implemented — change/command-shortcuts
 - `plugins::run` (shared by `run_command` and the handler): run + usage + history.
   `Plugin::run_from_shortcut` (default = `run`) returns whether it counts as a run; Apps overrides it
   with `apps::hide_if_frontmost` (compares canonical bundle paths — Safari runs from a cryptex) →
-  `NSRunningApplication.hide()`.
+  `NSRunningApplication.hide()`. Its return value is ignored: it reported `false` while the app did
+  hide, and the fallback launch brought the app straight back («срабатывают оба действия»).
 - Commands: `set_command_shortcut(id, spec | null)`; `extensions` returns each command's shortcut
   label. UI: `src/settings/useShortcutRecorder.ts` (hook: pause/resume, window-level key capture,
   validation hint) shared by General and Extensions; the Shortcut cell shows the label (click →
