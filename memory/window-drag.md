@@ -1,6 +1,6 @@
 # Movable panel, guides, drag apps out
 
-Status: implemented — `change/panel-window-drag` (manual check pending; depends on scaffold-launcher)
+Status: merged (manual check pending)
 
 ## Requirements
 

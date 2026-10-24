@@ -1,6 +1,6 @@
 # Launcher (panel, search, menu bar app)
 
-Status: implemented — `change/scaffold-launcher` (manual check pending)
+Status: merged (manual check pending)
 
 ## Requirements
 

@@ -1,6 +1,6 @@
 # Settings window
 
-Status: planned — `change/settings-window` (no code yet)
+Status: planned (no code yet)
 
 ## Requirements
 
@@ -38,5 +38,5 @@ Status: planned — `change/settings-window` (no code yet)
 
 ## Open
 
-- Expect small merge conflicts with usage-ranking (`search`/`rank`) and panel-window-drag
-  (`vite.config.ts`, `lib.rs`).
+- Builds on `main`, which already has usage ranking (`search` passes usage into `rank`) and window
+  drag (`guides.html` is already a second Vite entry — add `settings.html` next to it).

@@ -1,6 +1,6 @@
 # Frequently used apps rank higher
 
-Status: implemented — `change/usage-ranking` (manual check pending; depends on scaffold-launcher)
+Status: merged (manual check pending)
 
 ## Requirements
 

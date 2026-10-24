@@ -31,11 +31,11 @@ Status: current
 | `apps/`       | `scan` (discover `.app`s), `rank` (nucleo fuzzy ranking), `launch` (NSWorkspace), `icon` (PNG data URLs, cached), `AppIndex` (background rescan) |
 | `commands.rs` | Thin `#[tauri::command]`s: `search`, `launch`, `app_icon`, `hide_panel`                                                                          |
 
-Branches add: `drag.rs`, `geometry.rs`, `screens.rs`, `macos.rs`, `guides.rs`, `positions.rs`,
-`drag_out.rs` (window-drag); `apps/usage.rs` (usage-ranking). See those memory files.
+Window drag (see window-drag.md): `drag.rs`, `geometry.rs`, `screens.rs`, `macos.rs` (shared AppKit
+helpers), `guides.rs`, `positions.rs`, `drag_out.rs`. Usage ranking: `apps/usage.rs`.
 
 UI: `src/App.tsx` (state + keyboard handling), `src/components/{SearchField,ResultList,ResultRow}`,
-`src/lib/{ipc,navigation}.ts`.
+`src/lib/{ipc,navigation}.ts`, `src/guides/` (second Vite entry `guides.html`).
 
 ## Decisions
 
