@@ -36,7 +36,9 @@ Status: implemented — change/actions
   `matchesShortcut`, physical keys). `App.tsx` keeps `{command, index}` of the open popup, so a
   results refresh while it's open can't retarget the action.
 - The popup stops propagation of every key, so the panel's own shortcuts (⌘1…9, Cmd-hold hints)
-  don't fire while it's open; opening it cancels the hint timer.
+  don't fire while it's open; opening it cancels the hint timer. Exception: window-level ⌘W / ⌘Q
+  (hide the panel) and ⌘, (Settings) pass through («cmd+w в том меню тоже должен работать»); the
+  popup is reset on the next panel show.
 
 ## Decisions
 

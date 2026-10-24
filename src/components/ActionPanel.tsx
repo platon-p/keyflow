@@ -42,6 +42,9 @@ export function ActionPanel({ command, onRun, onClose }: Props) {
       onClose();
     } else if (shortcut) {
       onRun(shortcut);
+    } else if (e.metaKey && ["KeyW", "KeyQ", "Comma"].includes(e.code)) {
+      // Window-level shortcuts (hide the panel, Settings) keep working: let the panel handle them.
+      return;
     } else {
       // Typing goes to the filter; nothing else reaches the panel's own shortcuts.
       e.stopPropagation();
