@@ -14,7 +14,7 @@ Status: merged (manual check pending)
   after scrolling, Cmd+1 is the new top row). No row for that number → nothing happens.
 - Holding Cmd ≥ 100 ms shows a small square badge with the number on the right of each of the first
   nine visible rows. Release Cmd, panel blur or panel show hides them. A quick Cmd+A shows nothing.
-- Badges pop in (160 ms, slight overshoot, scale + 4 px slide) staggered 18 ms per row from the top;
+- Badges pop in (100 ms, slight overshoot, scale + 4 px slide) staggered 10 ms per row from the top;
   no animation with "Reduce motion".
 - Badges sit over the row's subtitle ("Application" / "System Settings") instead of pushing it left;
   the subtitle dims (opacity 0.35, same stagger) while they're shown — «Пусть анимация номеров будет

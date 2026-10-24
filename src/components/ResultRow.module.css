@@ -31,13 +31,13 @@
   flex: none;
   color: var(--text-muted);
   font-size: 12px;
-  transition: opacity 160ms ease-out;
+  transition: opacity 100ms ease-out;
 }
 
 /* The number hint pops in over the subtitle instead of pushing it left. */
 .covered {
   opacity: 0.35;
-  transition-delay: calc(var(--hint-index, 0) * 18ms);
+  transition-delay: calc(var(--hint-index, 0) * 10ms);
 }
 
 .hint {
@@ -61,8 +61,8 @@
   font-size: 12px;
   line-height: 18px;
   text-align: center;
-  animation: hint-in 160ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
-  animation-delay: calc(var(--hint-index, 0) * 18ms);
+  animation: hint-in 100ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  animation-delay: calc(var(--hint-index, 0) * 10ms);
 }
 
 @keyframes hint-in {
