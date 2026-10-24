@@ -1,11 +1,12 @@
 //! The shared `unsafe` boundary between tauri windows and AppKit.
 
+use objc2::rc::autoreleasepool;
 use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSHapticFeedbackManager, NSHapticFeedbackPattern, NSHapticFeedbackPerformanceTime,
-    NSHapticFeedbackPerformer, NSScreen, NSWindow,
+    NSHapticFeedbackPerformer, NSScreen, NSWindow, NSWorkspace,
 };
-use objc2_foundation::{NSPoint, NSRect, NSSize};
+use objc2_foundation::{NSPoint, NSRect, NSSize, NSString, NSURL};
 use tauri::WebviewWindow;
 
 use crate::geometry::{Point, Rect};
@@ -54,4 +55,17 @@ pub fn haptic_alignment() {
         NSHapticFeedbackPattern::Alignment,
         NSHapticFeedbackPerformanceTime::Now,
     );
+}
+
+/// Opens `url` with its default handler (e.g. a System Settings pane URL).
+pub fn open_url(url: &str) -> Result<(), String> {
+    autoreleasepool(|_| {
+        let ns_url = NSURL::URLWithString(&NSString::from_str(url))
+            .ok_or_else(|| format!("invalid URL {url:?}"))?;
+        if NSWorkspace::sharedWorkspace().openURL(&ns_url) {
+            Ok(())
+        } else {
+            Err(format!("could not open {url}"))
+        }
+    })
 }

@@ -1,10 +1,8 @@
-//! Installed applications: discovery, ranking, launching and icons.
+//! Installed applications: discovery, launching and icons. Exposed to search by the Apps plugin.
 
 mod icon;
 mod launch;
-mod rank;
 mod scan;
-mod usage;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
@@ -12,10 +10,10 @@ use std::sync::{Arc, RwLock};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
-pub use icon::IconCache;
+pub use icon::{IconCache, TYPE_PREFIX as ICON_TYPE_PREFIX};
 pub use launch::launch;
-pub use rank::rank;
-pub use usage::{Usage, now_secs};
+
+use crate::plugins::{Plugins, Usage};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct AppEntry {
@@ -62,7 +60,8 @@ impl AppIndex {
                 changed
             };
             index.scanning.store(false, Ordering::Release);
-            tauri::Manager::state::<Usage>(&app).prune();
+            let plugins = tauri::Manager::state::<Plugins>(&app);
+            tauri::Manager::state::<Usage>(&app).prune(|id| plugins.exists(id));
             if changed {
                 let _ = app.emit("index-updated", ());
             }

@@ -1,5 +1,5 @@
-//! Per-app launch usage (zoxide-style frecency), persisted to `usage.json` in the app data dir.
-//! Nothing leaves the machine.
+//! Per-command run usage (zoxide-style frecency), persisted to `usage.json` in the app data dir.
+//! Keyed by command id (`apps:/Applications/Safari.app`). Nothing leaves the machine.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -35,6 +35,7 @@ pub struct Entry {
 /// Pure usage data: all logic that decides counts, decay and frecency lives here.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct UsageData {
+    /// By command id. (Named `apps` because that is the key in `usage.json`.)
     apps: HashMap<String, Entry>,
 }
 
@@ -64,7 +65,7 @@ impl UsageData {
             .map_or(0.0, |e| e.count * recency(now.saturating_sub(e.last_used)))
     }
 
-    /// Drops entries whose bundle no longer exists or that were not used for 90 days.
+    /// Drops entries whose command no longer exists or that were not used for 90 days.
     /// Returns whether anything was removed.
     pub fn prune(&mut self, now: u64, exists: impl Fn(&str) -> bool) -> bool {
         let before = self.apps.len();
@@ -90,6 +91,19 @@ pub fn now_secs() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
+/// Before plugins, usage was keyed by bundle path; those are now Apps plugin command ids.
+fn migrate(apps: HashMap<String, Entry>) -> HashMap<String, Entry> {
+    apps.into_iter()
+        .map(|(key, entry)| {
+            if key.starts_with('/') {
+                (format!("{}:{key}", super::apps::ID), entry)
+            } else {
+                (key, entry)
+            }
+        })
+        .collect()
+}
+
 #[derive(Serialize, Deserialize)]
 struct UsageFile {
     version: u32,
@@ -111,13 +125,14 @@ struct Inner {
 }
 
 impl Usage {
-    /// Loads `usage.json` from `dir`. A missing, unreadable or corrupt file yields empty usage.
-    pub fn load(dir: &Path) -> Self {
+    /// Loads `usage.json` from `dir`, dropping entries for which `exists(id)` is false.
+    /// A missing, unreadable or corrupt file yields empty usage.
+    pub fn load(dir: &Path, exists: impl Fn(&str) -> bool) -> Self {
         let file = dir.join(FILE_NAME);
         let mut data = UsageData::default();
         match std::fs::read(&file) {
             Ok(bytes) => match serde_json::from_slice::<UsageFile>(&bytes) {
-                Ok(parsed) if parsed.version == FILE_VERSION => data.apps = parsed.apps,
+                Ok(parsed) if parsed.version == FILE_VERSION => data.apps = migrate(parsed.apps),
                 Ok(parsed) => log::warn!(
                     "ignoring {}: unsupported version {}",
                     file.display(),
@@ -128,7 +143,7 @@ impl Usage {
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
             Err(err) => log::warn!("could not read {}: {err}", file.display()),
         }
-        data.prune(now_secs(), |p| Path::new(p).exists());
+        data.prune(now_secs(), exists);
         Self {
             inner: Arc::new(Inner {
                 data: RwLock::new(data),
@@ -153,18 +168,18 @@ impl Usage {
         }
     }
 
-    /// Records a successful launch and persists it in the background.
-    pub fn record(&self, path: &str) {
+    /// Records a successful run of command `id` and persists it in the background.
+    pub fn record(&self, id: &str) {
         self.update(|d| {
-            d.record(path, now_secs());
+            d.record(id, now_secs());
             true
         });
         self.save_in_background();
     }
 
-    /// Drops stale entries; persists if anything changed.
-    pub fn prune(&self) {
-        if self.update(|d| d.prune(now_secs(), |p| Path::new(p).exists())) {
+    /// Drops stale entries and those for which `exists(id)` is false; persists if anything changed.
+    pub fn prune(&self, exists: impl Fn(&str) -> bool) {
+        if self.update(|d| d.prune(now_secs(), exists)) {
             self.save_in_background();
         }
     }
@@ -270,5 +285,23 @@ mod tests {
         kept.sort_unstable();
         assert_eq!(kept, ["/Fresh.app"]);
         assert!(!u.prune(NOW, |_| true));
+    }
+
+    #[test]
+    fn migrates_bundle_paths_to_app_command_ids() {
+        let entry = Entry {
+            count: 1.0,
+            last_used: NOW,
+        };
+        let old = HashMap::from([
+            ("/Applications/Safari.app".to_owned(), entry),
+            ("system-settings:wifi".to_owned(), entry),
+        ]);
+        let mut keys: Vec<_> = migrate(old).into_keys().collect();
+        keys.sort_unstable();
+        assert_eq!(
+            keys,
+            ["apps:/Applications/Safari.app", "system-settings:wifi"]
+        );
     }
 }

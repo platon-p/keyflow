@@ -3,7 +3,7 @@ use std::cmp::Ordering;
 use nucleo_matcher::pattern::{CaseMatching, Normalization, Pattern};
 use nucleo_matcher::{Config, Matcher, Utf32Str};
 
-use super::AppEntry;
+use super::Command;
 
 pub const MAX_RESULTS: usize = 50;
 
@@ -20,27 +20,27 @@ fn boost(frecency: f64) -> f64 {
     1.0 + MAX_BOOST * frecency / (frecency + BOOST_HALF_FRECENCY)
 }
 
-fn by_name(a: &AppEntry, b: &AppEntry) -> Ordering {
-    a.name.to_lowercase().cmp(&b.name.to_lowercase())
+fn by_name(a: &Command, b: &Command) -> Ordering {
+    a.title.to_lowercase().cmp(&b.title.to_lowercase())
 }
 
-/// Fuzzy-ranks `entries` (expected sorted by name) against `query`, using `frecency(path)`
+/// Fuzzy-ranks `entries` (expected sorted by title) against `query`, using `frecency(id)`
 /// (0 when there is no history) to favor frequently and recently used apps.
 ///
 /// Query: match score × bounded usage boost desc, then shorter name, then name A–Z.
 /// Empty query: apps with usage by frecency desc (ties A–Z), then the rest A–Z.
 /// At most [`MAX_RESULTS`] entries.
 pub fn rank<'a>(
-    entries: &'a [AppEntry],
+    entries: &'a [Command],
     query: &str,
     frecency: impl Fn(&str) -> f64,
-) -> Vec<&'a AppEntry> {
+) -> Vec<&'a Command> {
     let query = query.trim();
     if query.is_empty() {
-        let mut used: Vec<(f64, &AppEntry)> = Vec::new();
-        let mut rest: Vec<&AppEntry> = Vec::new();
+        let mut used: Vec<(f64, &Command)> = Vec::new();
+        let mut rest: Vec<&Command> = Vec::new();
         for entry in entries {
-            let f = frecency(&entry.path);
+            let f = frecency(&entry.id);
             if f > 0.0 {
                 used.push((f, entry));
             } else {
@@ -59,17 +59,17 @@ pub fn rank<'a>(
     let pattern = Pattern::parse(query, CaseMatching::Ignore, Normalization::Smart);
     let mut matcher = Matcher::new(Config::DEFAULT);
     let mut buf = Vec::new();
-    let mut scored: Vec<(f64, &AppEntry)> = entries
+    let mut scored: Vec<(f64, &Command)> = entries
         .iter()
         .filter_map(|entry| {
-            let score = pattern.score(Utf32Str::new(&entry.name, &mut buf), &mut matcher)?;
-            Some((f64::from(score) * boost(frecency(&entry.path)), entry))
+            let score = pattern.score(Utf32Str::new(&entry.title, &mut buf), &mut matcher)?;
+            Some((f64::from(score) * boost(frecency(&entry.id)), entry))
         })
         .collect();
 
     scored.sort_by(|(sa, a), (sb, b)| {
         sb.total_cmp(sa)
-            .then_with(|| a.name.chars().count().cmp(&b.name.chars().count()))
+            .then_with(|| a.title.chars().count().cmp(&b.title.chars().count()))
             .then_with(|| by_name(a, b))
     });
     scored
@@ -83,27 +83,26 @@ pub fn rank<'a>(
 mod tests {
     use super::*;
 
-    fn entries(names: &[&str]) -> Vec<AppEntry> {
-        let mut v: Vec<AppEntry> = names
+    fn entries(names: &[&str]) -> Vec<Command> {
+        let mut v: Vec<Command> = names
             .iter()
-            .map(|n| AppEntry {
-                name: (*n).to_owned(),
-                path: format!("/Applications/{n}.app"),
+            .map(|n| Command {
+                id: format!("/Applications/{n}.app"),
+                title: (*n).to_owned(),
+                subtitle: "Application",
+                icon: String::new(),
+                file: None,
             })
             .collect();
-        v.sort_by_key(|a| a.name.to_lowercase());
+        v.sort_by_key(|a| a.title.to_lowercase());
         v
     }
 
-    fn rank_plain<'a>(apps: &'a [AppEntry], query: &str) -> Vec<&'a AppEntry> {
+    fn rank_plain<'a>(apps: &'a [Command], query: &str) -> Vec<&'a Command> {
         rank(apps, query, |_| 0.0)
     }
 
-    fn with_usage<'a>(
-        apps: &'a [AppEntry],
-        query: &str,
-        usage: &[(&str, f64)],
-    ) -> Vec<&'a AppEntry> {
+    fn with_usage<'a>(apps: &'a [Command], query: &str, usage: &[(&str, f64)]) -> Vec<&'a Command> {
         rank(apps, query, |path| {
             usage
                 .iter()
@@ -112,8 +111,8 @@ mod tests {
         })
     }
 
-    fn names<'a>(ranked: &[&'a AppEntry]) -> Vec<&'a str> {
-        ranked.iter().map(|e| e.name.as_str()).collect()
+    fn names<'a>(ranked: &[&'a Command]) -> Vec<&'a str> {
+        ranked.iter().map(|e| e.title.as_str()).collect()
     }
 
     #[test]

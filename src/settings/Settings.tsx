@@ -1,12 +1,12 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import * as ipc from "../lib/ipc";
-import { Apps } from "./Apps";
+import { Extensions } from "./Extensions";
 import { General } from "./General";
 import styles from "./Settings.module.css";
 
 const SECTIONS = [
   { id: "general", title: "General" },
-  { id: "apps", title: "Apps" },
+  { id: "extensions", title: "Extensions" },
 ] as const;
 
 type Section = (typeof SECTIONS)[number]["id"];
@@ -53,7 +53,7 @@ export function Settings() {
         ))}
       </nav>
       <main className={styles.content}>
-        {section === "general" ? <General shown={shown} /> : <Apps shown={shown} />}
+        {section === "general" ? <General shown={shown} /> : <Extensions shown={shown} />}
       </main>
     </div>
   );

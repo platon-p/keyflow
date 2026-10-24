@@ -10,8 +10,11 @@ use std::sync::{Mutex, MutexGuard};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
+use crate::plugins::{apps, command_id};
+
 const FILE_NAME: &str = "settings.json";
-const VERSION: u32 = 1;
+/// v1 stored hidden apps by bundle path (`hiddenApps`); v2 hides commands of any plugin.
+const VERSION: u32 = 2;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,9 +22,12 @@ pub struct Data {
     /// The launcher hotkey as `global-hotkey` parses it (e.g. `alt+Space`); `None` = default.
     #[serde(default)]
     pub hotkey: Option<String>,
-    /// Bundle paths of apps excluded from search results.
+    /// Ids of commands excluded from search results.
     #[serde(default)]
-    pub hidden_apps: BTreeSet<String>,
+    pub hidden_commands: BTreeSet<String>,
+    /// Ids of plugins whose commands are all excluded from search results.
+    #[serde(default)]
+    pub disabled_plugins: BTreeSet<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -29,6 +35,9 @@ struct File {
     version: u32,
     #[serde(flatten)]
     data: Data,
+    /// v1 only.
+    #[serde(default, skip_serializing)]
+    hidden_apps: BTreeSet<String>,
 }
 
 pub struct Settings {
@@ -72,6 +81,7 @@ impl Settings {
         let file = File {
             version: VERSION,
             data: data.clone(),
+            hidden_apps: BTreeSet::new(),
         };
         let result = serde_json::to_vec_pretty(&file)
             .map_err(std::io::Error::other)
@@ -107,6 +117,17 @@ fn read(path: &Path) -> Option<Data> {
     };
     match serde_json::from_slice::<File>(&bytes) {
         Ok(file) if file.version == VERSION => Some(file.data),
+        Ok(File {
+            version: 1,
+            mut data,
+            hidden_apps,
+        }) => {
+            data.hidden_commands = hidden_apps
+                .iter()
+                .map(|path| command_id(apps::ID, path))
+                .collect();
+            Some(data)
+        }
         Ok(file) => {
             log::warn!("ignoring {} with version {}", path.display(), file.version);
             None

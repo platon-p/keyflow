@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { appIcon, dragAppOut, type AppEntry } from "../lib/ipc";
+import { appIcon, dragAppOut, type Command } from "../lib/ipc";
 import styles from "./ResultRow.module.css";
 
 /** Pointer travel (CSS px) with the button down that turns a press into a file drag. */
@@ -7,14 +7,14 @@ const DRAG_THRESHOLD = 4;
 
 interface Props {
   id: string;
-  app: AppEntry;
+  command: Command;
   selected: boolean;
   /** Cmd+number shortcut to show, while Cmd is held. */
   hint: number | undefined;
   onOpen: () => void;
 }
 
-export function ResultRow({ id, app, selected, hint, onOpen }: Props) {
+export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
   const ref = useRef<HTMLLIElement>(null);
   const [icon, setIcon] = useState<string | null>(null);
   // Where the button went down, while a drag-out may still start.
@@ -24,7 +24,7 @@ export function ResultRow({ id, app, selected, hint, onOpen }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    appIcon(app.path)
+    appIcon(command.icon)
       .then((url) => {
         if (!cancelled) setIcon(url);
       })
@@ -32,11 +32,15 @@ export function ResultRow({ id, app, selected, hint, onOpen }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [app.path]);
+  }, [command.icon]);
 
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);
+
+  // Stagger the pop-in from the top row down.
+  const hintStyle =
+    hint === undefined ? undefined : ({ "--hint-index": hint - 1 } as CSSProperties);
 
   return (
     <li
@@ -49,7 +53,7 @@ export function ResultRow({ id, app, selected, hint, onOpen }: Props) {
       // Keep focus in the search field.
       onMouseDown={(e) => e.preventDefault()}
       onPointerDown={(e) => {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || !command.file) return;
         press.current = { x: e.screenX, y: e.screenY };
         draggedOut.current = false;
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -63,8 +67,9 @@ export function ResultRow({ id, app, selected, hint, onOpen }: Props) {
         }
         if (Math.hypot(e.screenX - start.x, e.screenY - start.y) < DRAG_THRESHOLD) return;
         press.current = null;
+        if (!command.file) return;
         draggedOut.current = true;
-        void dragAppOut(app.path);
+        void dragAppOut(command.file);
       }}
       onPointerUp={() => {
         press.current = null;
@@ -82,14 +87,15 @@ export function ResultRow({ id, app, selected, hint, onOpen }: Props) {
       ) : (
         <span className={styles.icon} />
       )}
-      <span className={styles.name}>{app.name}</span>
+      <span className={styles.name}>{command.title}</span>
+      <span
+        className={hint === undefined ? styles.subtitle : `${styles.subtitle} ${styles.covered}`}
+        style={hintStyle}
+      >
+        {command.subtitle}
+      </span>
       {hint !== undefined && (
-        <kbd
-          className={styles.hint}
-          aria-label={`Command ${hint}`}
-          // Stagger the pop-in from the top row down.
-          style={{ "--hint-index": hint - 1 } as CSSProperties}
-        >
+        <kbd className={styles.hint} aria-label={`Command ${hint}`} style={hintStyle}>
           {hint}
         </kbd>
       )}

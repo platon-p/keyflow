@@ -128,11 +128,11 @@
   font-size: 12px;
 }
 
-.appsSection {
+.listSection {
   gap: 10px;
 }
 
-.appsSection .title {
+.listSection .title {
   margin-bottom: 0;
 }
 
@@ -152,7 +152,7 @@
   border-color: var(--accent);
 }
 
-.apps {
+.list {
   flex: 1;
   margin: 0;
   padding: 0;
@@ -170,6 +170,26 @@
 
 .selected {
   background: var(--selection);
+}
+
+.plugin {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.plugin:first-child {
+  margin-top: 0;
+}
+
+.command {
+  padding-left: 28px;
+}
+
+.count {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: normal;
 }
 
 .checkbox {
