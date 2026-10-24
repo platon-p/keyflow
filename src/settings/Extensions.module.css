@@ -6,7 +6,13 @@
   margin-bottom: 0;
 }
 
+.filterField {
+  position: relative;
+}
+
 .filter {
+  width: 100%;
+  box-sizing: border-box;
   padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -22,11 +28,33 @@
   border-color: var(--accent);
 }
 
+.shortcut {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  bottom: 0;
+  height: 18px;
+  margin: auto 0;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--selection);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  pointer-events: none;
+}
+
 .scroller {
   flex: 1;
   overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: 6px;
+  outline: none;
+}
+
+.scroller:focus {
+  border-color: var(--accent);
 }
 
 .table {

@@ -36,11 +36,18 @@ Status: implemented — change/extensions-table (Extensions table; the rest merg
   state from before («после его включения стейт его команд должен быть как до выключения») — the
   plugin flag and per-command flags are stored separately; command checkboxes stay as they were
   (dimmed) while the plugin is off.
-- Keyboard (focus stays in the filter field): ↑↓ select; ← on a command → its plugin, ← on an
-  unfolded plugin → fold; → on a folded plugin → unfold, on an unfolded one → first command; ↵ toggles
-  Enabled. ←/→ fold only while the filter is empty (otherwise they move the caret); while filtering,
-  every plugin with matches is shown unfolded. Mouse: chevron or double-click folds, checkbox toggles,
-  click selects.
+- Keyboard — focus is either on the table (default when the section opens) or in the filter field:
+  - Table: ↑↓ select; ← on a command → its plugin, ← on an unfolded plugin → fold (not while
+    filtering — matches always show); → on a folded plugin → unfold, on an unfolded one → first
+    command; **Space** («Пробел делает toggle enabled») or ↵ toggles Enabled; typing a character jumps
+    into the filter; Esc clears the filter.
+  - **⌘L** focuses the filter field and selects its text; while Cmd is held a `⌘L` hint shows at the
+    right edge of the field («cmd + l - фокус на строке поиска (и на cmd показывается подсказка с
+    шорткатом, справа, в строке поиска)»).
+  - Filter field: ↑↓ select, ↵ toggles (Space types a space); Esc clears the text, a second Esc
+    returns to the table.
+  - Mouse: click selects (and focuses the table), chevron or double-click folds, checkbox toggles
+    (the chevron/checkbox never take focus, so Space can't double-toggle).
 - Previously hidden apps and usage history carry over.
 
 ## Implementation

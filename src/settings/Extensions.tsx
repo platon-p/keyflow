@@ -49,7 +49,10 @@ export function Extensions({ shown }: Props) {
   const [folded, setFoldedIds] = useState<Set<string>>(new Set());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Cmd is held: show the ⌘L hint in the filter field.
+  const [cmdHeld, setCmdHeld] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
 
   function load() {
     ipc
@@ -60,10 +63,26 @@ export function Extensions({ shown }: Props) {
 
   useEffect(() => {
     load();
-    inputRef.current?.focus();
+    tableRef.current?.focus();
     const unlisten = ipc.onIndexUpdated(load);
     return () => void unlisten.then((u) => u());
   }, [shown]);
+
+  // Window-level, so a Cmd released while focus is elsewhere (sidebar, another app) still clears it.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Meta") setCmdHeld(e.type === "keydown");
+    };
+    const release = () => setCmdHeld(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKey);
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKey);
+      window.removeEventListener("blur", release);
+    };
+  }, []);
 
   const needle = filter.trim().toLowerCase();
   const rows = visibleRows(extensions, needle, folded);
@@ -107,50 +126,97 @@ export function Extensions({ shown }: Props) {
     });
   }
 
-  function onKeyDown(e: KeyboardEvent) {
-    // ←/→ fold only while the filter is empty; otherwise they move the caret in the field.
-    const folding = !needle && current !== undefined;
+  /** Keys shared by the filter field and the table: selection and toggling. */
+  function navigate(e: KeyboardEvent): boolean {
     if (e.key === "ArrowDown" || (e.ctrlKey && e.code === "KeyN")) {
       setSelectedId(rows[moveSelection(selectedIndex, 1, rows.length)]?.id ?? null);
     } else if (e.key === "ArrowUp" || (e.ctrlKey && e.code === "KeyP")) {
       setSelectedId(rows[moveSelection(selectedIndex, -1, rows.length)]?.id ?? null);
-    } else if (folding && e.key === "ArrowRight") {
-      if (current.kind === "plugin" && !current.expanded) setFolded(current.ext, false);
-      else if (current.kind === "plugin") setSelectedId(rows[selectedIndex + 1]?.id ?? current.id);
-    } else if (folding && e.key === "ArrowLeft") {
-      if (current.kind === "command") setSelectedId(pluginRowId(current.ext));
-      else if (current.expanded) setFolded(current.ext, true);
     } else if (e.key === "Enter" && current) {
       toggle(current.ext, current.kind === "command" ? current.command : undefined);
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  function onFilterKeyDown(e: KeyboardEvent) {
+    if (navigate(e)) {
+      e.preventDefault();
+    } else if (e.key === "Escape") {
+      // First Esc clears the filter, the next one goes back to the table.
+      if (filter) setFilter("");
+      else tableRef.current?.focus();
+      e.preventDefault();
+    }
+  }
+
+  function onTableKeyDown(e: KeyboardEvent) {
+    if (navigate(e)) {
+      e.preventDefault();
+      return;
+    }
+    const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
+    if (e.key === " " && current) {
+      toggle(current.ext, current.kind === "command" ? current.command : undefined);
+    } else if (e.key === "ArrowRight" && current?.kind === "plugin") {
+      if (!current.expanded) setFolded(current.ext, false);
+      else setSelectedId(rows[selectedIndex + 1]?.id ?? current.id);
+    } else if (e.key === "ArrowLeft" && current) {
+      if (current.kind === "command") setSelectedId(pluginRowId(current.ext));
+      // While filtering, matches always show, so there's nothing to fold.
+      else if (current.expanded && !needle) setFolded(current.ext, true);
     } else if (e.key === "Escape" && filter) {
       setFilter("");
+    } else if (plain && e.key.length === 1) {
+      // Type to filter: the key lands in the field once it has focus.
+      inputRef.current?.focus();
+      return;
     } else {
       return;
     }
     e.preventDefault();
   }
 
+  function onSectionKeyDown(e: KeyboardEvent) {
+    if (e.metaKey && e.code === "KeyL") {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+      e.preventDefault();
+    }
+  }
+
   return (
-    <section className={`${settingsStyles.section} ${styles.section}`}>
+    <section className={`${settingsStyles.section} ${styles.section}`} onKeyDown={onSectionKeyDown}>
       <h1 className={settingsStyles.title}>Extensions</h1>
       <p className={settingsStyles.hint}>
         Disabled extensions and commands don&apos;t appear in search results.
       </p>
-      <input
-        ref={inputRef}
-        className={styles.filter}
-        type="search"
-        placeholder="Filter commands"
-        value={filter}
-        role="combobox"
-        aria-expanded
-        aria-controls="settings-extensions"
-        aria-activedescendant={current ? domId(current.id) : undefined}
-        onChange={(e) => setFilter(e.target.value)}
-        onKeyDown={onKeyDown}
-      />
+      <div className={styles.filterField}>
+        <input
+          ref={inputRef}
+          className={styles.filter}
+          type="search"
+          placeholder="Filter commands"
+          value={filter}
+          role="combobox"
+          aria-expanded
+          aria-controls="settings-extensions"
+          aria-activedescendant={current ? domId(current.id) : undefined}
+          aria-keyshortcuts="Meta+L"
+          onChange={(e) => setFilter(e.target.value)}
+          onKeyDown={onFilterKeyDown}
+        />
+        {cmdHeld && <kbd className={styles.shortcut}>⌘L</kbd>}
+      </div>
       {error && <p className={settingsStyles.error}>{error}</p>}
-      <div className={styles.scroller}>
+      <div
+        ref={tableRef}
+        className={styles.scroller}
+        tabIndex={0}
+        aria-activedescendant={current ? domId(current.id) : undefined}
+        onKeyDown={onTableKeyDown}
+      >
         <table id="settings-extensions" className={styles.table} role="treegrid">
           <thead>
             <tr>
@@ -188,7 +254,10 @@ export function Extensions({ shown }: Props) {
           <kbd className={settingsStyles.kbd}>←→</kbd> Fold
         </span>
         <span>
-          <kbd className={settingsStyles.kbd}>↵</kbd> Enable / disable
+          <kbd className={settingsStyles.kbd}>space</kbd> Enable / disable
+        </span>
+        <span>
+          <kbd className={settingsStyles.kbd}>⌘L</kbd> Filter
         </span>
       </footer>
     </section>
@@ -245,8 +314,6 @@ function ExtensionRow({
       aria-expanded={plugin ? expanded : undefined}
       aria-selected={selected}
       className={classes.join(" ")}
-      // Keep focus in the filter field.
-      onMouseDown={(e) => e.preventDefault()}
       onClick={() => onSelect(id)}
       onDoubleClick={plugin && foldable ? () => onFold(ext, expanded) : undefined}
     >
@@ -259,6 +326,8 @@ function ExtensionRow({
               className={expanded ? `${styles.chevron} ${styles.open}` : styles.chevron}
               aria-label={expanded ? `Fold ${title}` : `Unfold ${title}`}
               disabled={!foldable}
+              // Don't take focus: keys stay with the table (Space must not also press the button).
+              onMouseDown={(e) => e.preventDefault()}
               onClick={(e) => {
                 e.stopPropagation();
                 onSelect(id);
@@ -286,6 +355,8 @@ function ExtensionRow({
           checked={enabled}
           readOnly
           aria-label={plugin ? `Enable ${title}` : `Show ${title} in results`}
+          // Don't take focus: Space on a focused checkbox would toggle it a second time.
+          onMouseDown={(e) => e.preventDefault()}
           onClick={(e) => {
             e.stopPropagation();
             onSelect(id);
