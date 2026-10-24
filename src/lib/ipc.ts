@@ -87,3 +87,65 @@ export interface GuidesUpdate {
 export function onGuidesUpdate(handler: (guides: GuidesUpdate) => void): Promise<UnlistenFn> {
   return listen<GuidesUpdate>("guides-update", (e) => handler(e.payload));
 }
+
+// Settings window.
+
+/** Opens the Settings window (or brings it forward) and hides the panel. */
+export function openSettings(): Promise<void> {
+  return invoke("open_settings");
+}
+
+/** Hides the Settings window. */
+export function closeSettings(): Promise<void> {
+  return invoke("close_settings");
+}
+
+/** The Settings window was just shown: refresh what it displays. */
+export function onSettingsShown(handler: () => void): Promise<UnlistenFn> {
+  return listen("settings-shown", handler);
+}
+
+export interface HotkeyInfo {
+  /** As shown to the user, e.g. "⌥Space". */
+  label: string;
+  /** The hotkey could not be registered (taken by another app or the system). */
+  unavailable: boolean;
+  /** Set by the KEYFLOW_HOTKEY env var; can't be changed. */
+  overridden: boolean;
+}
+
+export function hotkeyInfo(): Promise<HotkeyInfo> {
+  return invoke<HotkeyInfo>("hotkey_info");
+}
+
+/**
+ * Changes the global hotkey (`spec` like "alt+Space", see lib/shortcut.ts) and saves it.
+ * Rejects with a message if it is invalid or taken; the old hotkey then stays.
+ */
+export function setHotkey(spec: string): Promise<HotkeyInfo> {
+  return invoke<HotkeyInfo>("set_hotkey", { spec });
+}
+
+/** Releases the global hotkey while a new one is recorded, so pressing it reaches the page. */
+export function pauseHotkey(): Promise<void> {
+  return invoke("pause_hotkey");
+}
+
+/** Re-registers the hotkey after `pauseHotkey`. */
+export function resumeHotkey(): Promise<void> {
+  return invoke("resume_hotkey");
+}
+
+export interface SettingsApp extends AppEntry {
+  /** Excluded from search results. */
+  hidden: boolean;
+}
+
+/** All installed apps A–Z with their visibility. */
+export function settingsApps(): Promise<SettingsApp[]> {
+  return invoke<SettingsApp[]>("settings_apps");
+}
+
+export function setAppHidden(path: string, hidden: boolean): Promise<void> {
+  return invoke("set_app_hidden", { path, hidden });
+}

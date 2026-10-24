@@ -1,6 +1,6 @@
 # Settings window
 
-Status: planned (no code yet)
+Status: merged
 
 ## Requirements
 
@@ -22,21 +22,55 @@ Status: planned (no code yet)
   apps disappear from results (query and empty list) immediately; new apps visible by default.
 - Persisted in `settings.json` (app config dir); corrupt/missing → defaults.
 
-## Implementation (planned)
+## Implementation
 
-- `settings.rs` (store), `hotkey.rs` runtime `set` (register new first, then unregister old) +
-  `pause/resume`, `tray::refresh`, commands `open_settings`, `set_hotkey`, `settings_apps`,
-  `set_app_hidden`; `search` filters hidden apps before ranking (so the 50 cap counts visible apps).
-- `settings` window in `tauri.conf.json` (normal activating window; close → hide), `settings.html`
-  second Vite entry, `src/settings/{Settings,General,Apps}.tsx`, `src/lib/shortcut.ts`.
+- Rust: `settings.rs` (store: `hotkey: Option<String>` in global-hotkey spec format, `hiddenApps`
+  set of bundle paths; atomic write via tmp + rename), `settings_window.rs` (`open` hides the panel,
+  shows + focuses the window, emits `settings-shown`; `close` hides and resumes the hotkey).
+  `hotkey.rs` is now managed state `Hotkey` (current shortcut, registered, paused, overridden) with
+  `set` (validate → register new → unregister old → save → `tray::refresh`), `pause`, `resume`.
+  `tray.rs` builds the menu from that state and has `refresh` + a "Settings…" item.
+- Commands: `open_settings`, `close_settings`, `hotkey_info`, `set_hotkey`, `pause_hotkey`,
+  `resume_hotkey`, `settings_apps`, `set_app_hidden` (emits `index-updated`, so an open panel re-runs
+  its query). `search` drops hidden apps before `rank`.
+- Window `settings` in `tauri.conf.json` (titled, 680×480, hidden at start, no min/max buttons),
+  capability `capabilities/settings.json`, Vite entry `settings.html`.
+- UI: `src/settings/{Settings,General,Apps}.tsx`, `src/lib/shortcut.ts` (KeyboardEvent → spec + label
+  - client-side validation), panel `Cmd+,` in `App.tsx`.
+- Keyboard: Settings `⌘1`/`⌘2` sections, `⌘W` close. General: the recorder button is focused on open;
+  `↵`/click starts recording. Apps: filter field focused; `↑↓`/`⌃N⌃P` select, `↵` (or click) toggles,
+  `esc` clears the filter.
 
 ## Decisions
 
 - Instant apply, no Save button.
 - Hidden apps keyed by bundle path (a moved app reappears — acceptable).
 - No tests (policy).
+- Validation lives in both places: TS rejects plain keys without leaving recording mode (hint);
+  Rust validates again and is authoritative. Saved hotkey is `None` when it equals ⌥Space.
+- The plugin's global handler toggles the panel for any registered shortcut (only ours is ever
+  registered) instead of comparing ids — avoids taking the `Hotkey` lock on the main thread, which
+  would deadlock with `set` (plugin `register` blocks on the main thread). For the same reason hotkey
+  commands are `async` and `settings_window::close` resumes the hotkey on a spawned thread.
+- Recording listens on `window` (capture phase), not on the recorder button: in WebKit a clicked
+  button doesn't take focus, so its key events never fired (found in manual testing — clicking the
+  recorder did nothing). Cancelled on Esc and on window blur (resumes the hotkey).
+- Regular titled window (not overlay title bar): no drag-region permission plumbing needed.
+- `hotkey_info.unavailable` = not registered and not paused; shown as a red note in General and as
+  the "Hotkey … unavailable" menu item, which disappears after a successful change.
 
 ## Open
 
-- Builds on `main`, which already has usage ranking (`search` passes usage into `rank`) and window
-  drag (`guides.html` is already a second Vite entry — add `settings.html` next to it).
+Manual checks (not done — run `pnpm dev` **without** `KEYFLOW_HOTKEY` to test the recorder; with it
+the field is disabled):
+
+- Menu bar "Settings…" and `Cmd+,` in the panel open the window; panel hides; no Dock icon; reopening
+  brings the same window forward; `⌘W` / red button hide it.
+- Recorder: ⌃⌥Space applies immediately and the menu bar label updates; old combo stops working;
+  plain `A` shows the hint and keeps recording; Esc cancels; "Reset to ⌥Space" works; the new hotkey
+  survives a restart.
+- `KEYFLOW_HOTKEY=ctrl+alt+space pnpm dev` → field disabled with the note.
+- Apps: unchecking an app removes it from results (query and empty list), survives restart; filter,
+  ↑↓ and ↵ work.
+- After closing Settings, focus returns to the previous app (not verified; an accessory app hiding its
+  last window may leave nothing focused — if so, call `NSApp.hide` after hiding).

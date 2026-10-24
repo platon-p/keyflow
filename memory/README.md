@@ -13,7 +13,7 @@ update it in the same commit as the code.
 | [quick-open.md](quick-open.md)       | Cmd+1…9 quick open, number hints with animation                               | merged  |
 | [window-drag.md](window-drag.md)     | Movable panel, guides, snapping + haptics, remembered position, drag apps out | merged  |
 | [usage-ranking.md](usage-ranking.md) | Frequently used apps ranked higher (frecency)                                 | merged  |
-| [settings.md](settings.md)           | Settings window: hotkey recorder, app visibility                              | planned |
+| [settings.md](settings.md)           | Settings window: hotkey recorder, app visibility                              | merged  |
 
 Status values: `planned` (agreed, no code), `implemented — <branch>` (code done, manual check may be
 pending, not merged into `main`), `merged` (in `main`).
