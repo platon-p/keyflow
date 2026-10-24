@@ -92,7 +92,7 @@ export default function App() {
     } else if (e.key === "Escape") {
       if (query) changeQuery("");
       else void ipc.hidePanel();
-    } else if (e.metaKey && e.code === "KeyQ") {
+    } else if (e.metaKey && (e.code === "KeyW" || e.code === "KeyQ")) {
       void ipc.hidePanel();
     } else {
       return;
