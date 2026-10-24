@@ -10,7 +10,7 @@ use std::sync::{Arc, RwLock};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
-pub use icon::IconCache;
+pub use icon::{IconCache, TYPE_PREFIX as ICON_TYPE_PREFIX};
 pub use launch::launch;
 
 use crate::plugins::{Plugins, Usage};

@@ -10,7 +10,7 @@ export interface Command {
   title: string;
   /** The kind of command, e.g. "Application". */
   subtitle: string;
-  /** Path of the bundle whose icon the row shows (see `appIcon`). */
+  /** Icon key for `appIcon`: a bundle path or `type:<uniform type id>`. */
   icon: string;
   /** A file the row can be dragged out as (apps only). */
   file: string | null;
@@ -32,7 +32,7 @@ export function runCommand(id: string): Promise<void> {
 
 const icons = new Map<string, Promise<string>>();
 
-/** PNG data URL of the icon of the bundle at `path`, memoized per path. */
+/** PNG data URL of the icon for `path` (a file path or `type:<uniform type id>`), memoized. */
 export function appIcon(path: string): Promise<string> {
   let icon = icons.get(path);
   if (!icon) {

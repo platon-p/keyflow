@@ -3,19 +3,19 @@
 //!
 //! The pane list is curated: the extensions' own display names are unreliable (`WiFiSettings`,
 //! empty, internal names). Panes whose extension isn't installed on this Mac are left out.
+//! Icons are the extension bundles' own (what the System Settings sidebar shows).
 
 use std::path::Path;
 
 use tauri::AppHandle;
 
 use super::{Command, Plugin, command_id};
+use crate::apps::ICON_TYPE_PREFIX;
 use crate::macos;
 
 pub const ID: &str = "system-settings";
 
 const EXTENSIONS_DIR: &str = "/System/Library/ExtensionKit/Extensions";
-const ICON: &str = "/System/Applications/System Settings.app";
-
 struct Pane {
     key: &'static str,
     title: &'static str,
@@ -23,6 +23,8 @@ struct Pane {
     bundle: &'static str,
     /// Extension bundle id, the target of the URL.
     extension: &'static str,
+    /// Uniform type whose icon to show, for extensions without a bundle icon of their own.
+    icon_type: Option<&'static str>,
 }
 
 const fn pane(
@@ -36,8 +38,12 @@ const fn pane(
         title,
         bundle,
         extension,
+        icon_type: None,
     }
 }
+
+/// Battery's extension has no icon; the sidebar shows this type's.
+const BATTERY_ICON: &str = "com.apple.graphic-icon.battery";
 
 #[rustfmt::skip]
 const PANES: &[Pane] = &[
@@ -47,7 +53,7 @@ const PANES: &[Pane] = &[
     pane("bluetooth", "Bluetooth", "Bluetooth.appex", "com.apple.BluetoothSettings"),
     pane("network", "Network", "Network.appex", "com.apple.Network-Settings.extension"),
     pane("vpn", "VPN", "VPN.appex", "com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension"),
-    pane("battery", "Battery", "PowerPreferences.appex", "com.apple.Battery-Settings.extension"),
+    Pane { icon_type: Some(BATTERY_ICON), ..pane("battery", "Battery", "PowerPreferences.appex", "com.apple.Battery-Settings.extension") },
     pane("general", "General", "GeneralSettings.appex", "com.apple.systempreferences.GeneralSettings"),
     pane("about", "About", "AboutExtension.appex", "com.apple.SystemProfiler.AboutExtension"),
     pane("software-update", "Software Update", "SoftwareUpdateSettingsExtension.appex", "com.apple.Software-Update-Settings.extension"),
@@ -86,6 +92,19 @@ const PANES: &[Pane] = &[
     pane("printers-scanners", "Printers & Scanners", "PrinterScannerSettings.appex", "com.apple.Print-Scan-Settings.extension"),
 ];
 
+impl Pane {
+    fn bundle_path(&self) -> String {
+        format!("{EXTENSIONS_DIR}/{}", self.bundle)
+    }
+
+    fn icon(&self) -> String {
+        match self.icon_type {
+            Some(uti) => format!("{ICON_TYPE_PREFIX}{uti}"),
+            None => self.bundle_path(),
+        }
+    }
+}
+
 pub struct SystemSettingsPlugin {
     /// The panes installed on this Mac, sorted by title.
     panes: Vec<&'static Pane>,
@@ -93,10 +112,9 @@ pub struct SystemSettingsPlugin {
 
 impl SystemSettingsPlugin {
     pub fn new() -> Self {
-        let dir = Path::new(EXTENSIONS_DIR);
         let mut panes: Vec<&Pane> = PANES
             .iter()
-            .filter(|p| dir.join(p.bundle).exists())
+            .filter(|p| Path::new(&p.bundle_path()).exists())
             .collect();
         panes.sort_by_key(|p| p.title.to_lowercase());
         Self { panes }
@@ -123,7 +141,7 @@ impl Plugin for SystemSettingsPlugin {
                 id: command_id(ID, p.key),
                 title: p.title.to_owned(),
                 subtitle: "System Settings",
-                icon: ICON.to_owned(),
+                icon: p.icon(),
                 file: None,
             })
             .collect()

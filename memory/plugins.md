@@ -24,7 +24,9 @@ Status: implemented — change/plugins
   Only app rows can be dragged out as files.
 - **System Settings** plugin: one command per System Settings pane (Wi-Fi, Bluetooth, Network,
   Displays, Wallpaper, Sound, Keyboard, …); runs = open System Settings on that pane. Panes whose
-  extension is not installed on this Mac are left out. Icon: System Settings' icon.
+  extension is not installed on this Mac are left out. Icons are the ones the System Settings sidebar
+  shows (user request: «у них всех одинаковые иконки… можно ли достать иконку которая отображается в
+  разделе настроек?»).
 - Settings → Extensions (replaces Apps, `⌘2`): plugin rows (checkbox = plugin enabled) followed by their
   commands (checkbox = shown in results). Disabling a plugin removes all its commands from results but
   keeps their individual checkboxes. Filter field, ↑↓ select, ↵ toggles the selected row.
@@ -55,6 +57,10 @@ Status: implemented — change/plugins
   (e.g. TS) plugins later — not designed yet.
 - Pane list is curated (title + extension bundle id), not discovered: the extensions' own display
   names are unreliable (`WiFiSettings`, empty, internal names).
+- Pane icons: `NSWorkspace iconForFile` on the extension bundle (`….appex`) returns the sidebar icon
+  (IconServices renders `ISGraphicIconConfiguration`). Battery's extension has none, so its icon is
+  the `com.apple.graphic-icon.battery` type's (`iconForFileType`, deprecated but avoids the UTType
+  bindings). Icon keys are a path or `type:<uti>` (`IconCache`).
 - Plugin rows in Settings have no icon yet (plugins don't declare one).
 - Usage migration has a unit test (it silently loses history if broken); the rest is OS glue.
 

@@ -23,7 +23,7 @@ pub struct Command {
     pub title: String,
     /// The kind of command, shown next to the title (e.g. "Application").
     pub subtitle: &'static str,
-    /// Path of the bundle whose icon the row shows.
+    /// Icon key for `app_icon`: a bundle path or `type:<uniform type id>`.
     pub icon: String,
     /// A file the row can be dragged out as (apps only).
     pub file: Option<String>,

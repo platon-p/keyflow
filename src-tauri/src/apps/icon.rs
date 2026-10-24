@@ -10,7 +10,11 @@ use objc2_foundation::{NSDictionary, NSPoint, NSRect, NSSize, NSString};
 /// Icon edge in pixels: 64pt at 2x.
 const ICON_PX: f64 = 128.0;
 
-/// App icons as PNG data URLs, cached for the lifetime of the process.
+/// Prefix of an icon key that names a uniform type instead of a file path.
+pub const TYPE_PREFIX: &str = "type:";
+
+/// Icons as PNG data URLs, cached for the lifetime of the process. A key is a file path (the
+/// file's icon, e.g. an app's) or `type:<uniform type id>` (that type's icon).
 #[derive(Default)]
 pub struct IconCache(Mutex<HashMap<String, String>>);
 
@@ -32,9 +36,16 @@ impl IconCache {
     }
 }
 
-fn render(path: &str) -> Option<String> {
+fn render(key: &str) -> Option<String> {
     autoreleasepool(|_| {
-        let image = NSWorkspace::sharedWorkspace().iconForFile(&NSString::from_str(path));
+        let workspace = NSWorkspace::sharedWorkspace();
+        let image = match key.strip_prefix(TYPE_PREFIX) {
+            // Deprecated in favor of `iconForContentType`, which would pull in the
+            // UniformTypeIdentifiers bindings for this one call; it still accepts type ids.
+            #[allow(deprecated)]
+            Some(uti) => workspace.iconForFileType(&NSString::from_str(uti)),
+            None => workspace.iconForFile(&NSString::from_str(key)),
+        };
         let mut rect = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(ICON_PX, ICON_PX));
         // SAFETY: `rect` is a valid pointer for the duration of the call; no hints are passed.
         let cg_image =
