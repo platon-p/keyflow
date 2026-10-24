@@ -1,6 +1,6 @@
 # Command actions (⌘K)
 
-Status: implemented — change/actions
+Status: merged
 
 ## Requirements
 
