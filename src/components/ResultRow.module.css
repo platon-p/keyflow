@@ -10,7 +10,13 @@
   -webkit-user-drag: none;
 }
 
-.selected {
+/* Hover only highlights; the keyboard selection stays where it is. */
+.row:hover {
+  background: var(--hover);
+}
+
+.selected,
+.selected:hover {
   background: var(--selection);
 }
 

@@ -23,6 +23,8 @@ Status: implemented — change/actions
   Extensions).
 - Action shortcuts also work without the popup, on the selected result (↵ already opens; ⌃X disables).
 - Footer shows `⌘K Actions`.
+- Hover highlights an action (and a result row in the panel) with a lighter tint but doesn't move
+  the selection («на hover элемент должен подсвечиваться (но не выделяться)»).
 
 ## Implementation
 

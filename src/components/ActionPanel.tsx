@@ -72,7 +72,6 @@ export function ActionPanel({ command, onRun, onClose }: Props) {
             className={action === current ? `${styles.action} ${styles.selected}` : styles.action}
             // Keep focus in the filter field.
             onMouseDown={(e) => e.preventDefault()}
-            onMouseMove={() => setSelected(actions.indexOf(action))}
             onClick={() => onRun(action)}
           >
             <span className={styles.name}>{action.title}</span>

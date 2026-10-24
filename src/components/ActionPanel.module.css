@@ -50,7 +50,13 @@
   border-radius: 6px;
 }
 
-.selected {
+/* Hover only highlights; the keyboard selection stays where it is. */
+.action:hover {
+  background: var(--hover);
+}
+
+.selected,
+.selected:hover {
   background: var(--selection);
 }
 
