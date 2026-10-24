@@ -4,14 +4,11 @@
 //! its class to `KeyflowPanel`, an `NSPanel` subclass, so it can take keyboard focus without
 //! activating keyflow. All `unsafe` AppKit interop for the window lives in this module.
 
-use std::cell::RefCell;
-
-use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{ClassType, MainThreadOnly, define_class};
 use objc2_app_kit::{
-    NSApplicationActivationOptions, NSPanel, NSPopUpMenuWindowLevel, NSResponder,
-    NSRunningApplication, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSPanel, NSPopUpMenuWindowLevel, NSResponder, NSWindow, NSWindowCollectionBehavior,
+    NSWindowStyleMask,
 };
 use objc2_foundation::NSObject;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
@@ -107,10 +104,6 @@ pub fn show(app: &AppHandle) {
             }
             ns_window.orderFrontRegardless();
             ns_window.makeKeyWindow();
-            // Give the web view back the first responder it resigned in `hide`.
-            if let Some(responder) = SAVED_RESPONDER.with(|saved| saved.borrow_mut().take()) {
-                ns_window.makeFirstResponder(Some(&responder));
-            }
         });
     });
     if shown.is_ok() {
@@ -119,66 +112,18 @@ pub fn show(app: &AppHandle) {
     }
 }
 
-thread_local! {
-    /// The panel's first responder (the web view) while hidden; main thread only.
-    static SAVED_RESPONDER: RefCell<Option<Retained<NSResponder>>> = const { RefCell::new(None) };
-}
-
-/// Hides the panel because something else takes over (an app or pane was opened, another window got
-/// focus, Settings opens). Doesn't touch activation: that would race with the app being opened.
 pub fn hide(app: &AppHandle) {
-    hide_inner(app, false);
-}
-
-/// Hides the panel on the user's request (Esc, ⌘W, the hotkey) and hands the keyboard back to the
-/// app they were in.
-///
-/// Ordering a key non-activating panel out gives key status back to the *active* app, which may have
-/// no window left (Raycast hides its panel when keyflow opens but stays active): typing then goes
-/// nowhere. So the owner of the frontmost on-screen window is activated explicitly.
-pub fn dismiss(app: &AppHandle) {
-    hide_inner(app, true);
-}
-
-fn hide_inner(app: &AppHandle, return_focus: bool) {
     let Ok(window) = window(app) else {
         return;
     };
     let _ = app.run_on_main_thread(move || {
-        let _ = with_ns_window(&window, |ns_window| {
-            if !ns_window.isVisible() {
-                return;
-            }
-            // End the web view's text input session before the window goes away; `show` restores it.
-            let responder = ns_window.firstResponder();
-            ns_window.makeFirstResponder(None);
-            SAVED_RESPONDER.with(|saved| *saved.borrow_mut() = responder);
-            ns_window.orderOut(None);
-            if return_focus {
-                activate_front_window_owner();
-            }
-        });
+        let _ = with_ns_window(&window, |ns_window| ns_window.orderOut(None));
     });
-}
-
-/// Activates the app whose window is frontmost on screen, so it becomes key and gets the typing.
-///
-/// Not `frontmostApplication`: a panel-based app like Raycast stays "frontmost" after hiding its
-/// panel (it hides when keyflow opens) and has no window to type into.
-fn activate_front_window_owner() {
-    let Some(pid) = macos::front_window_owner() else {
-        return;
-    };
-    let Some(app) = NSRunningApplication::runningApplicationWithProcessIdentifier(pid) else {
-        return;
-    };
-    #[allow(deprecated)] // `activate` (macOS 14+) has no options; this one works on every version.
-    app.activateWithOptions(NSApplicationActivationOptions::empty());
 }
 
 pub fn toggle(app: &AppHandle) {
     if is_visible(app) {
-        dismiss(app);
+        hide(app);
     } else {
         show(app);
     }

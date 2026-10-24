@@ -1,6 +1,6 @@
 # Launcher (panel, search, menu bar app)
 
-Status: implemented — change/hide-focus (focus return fix; the rest merged)
+Status: merged (manual check pending)
 
 ## Requirements
 
@@ -43,17 +43,6 @@ Status: implemented — change/hide-focus (focus return fix; the rest merged)
 
 ## Decisions
 
-- **Returning focus on hide** — bug: «после cmd+w с непустым инпутом текст в другом окне не всегда
-  вводится… воспроизводится когда прошлое приложение - raycast… raycast закрывается при открытии
-  другого приложения. в том числе keyflow». Ordering the key non-activating panel out gives key
-  status back to the _active_ app — Raycast, which hid its panel when keyflow opened and has no
-  window, so typing went nowhere. Re-activating `frontmostApplication` didn't help (it is Raycast).
-  Fix in `panel.rs`: `dismiss` (Esc / ⌘W / ⌘Q via `hide_panel`, hotkey toggle) activates the owner of
-  the frontmost on-screen layer-0 window that isn't ours (`macos::front_window_owner`, via
-  `CGWindowListCopyWindowInfo` — owner pid and layer need no Screen Recording permission). Every hide
-  also makes the window resign first responder (restored on `show`). Plain `hide` (after launching,
-  on focus loss, opening Settings) doesn't touch activation — it would race with the app being opened.
-
 - Rescan on every show instead of FSEvents/NSMetadataQuery: a few ms, no watcher complexity; meets
   "new/removed apps visible on next show".
 - Data-URL icons over a custom protocol: simplest; fine at ≤ 50 rows.
@@ -62,9 +51,13 @@ Status: implemented — change/hide-focus (focus return fix; the rest merged)
 
 ## Open
 
-- Manual: with Raycast (and another app) as the previous app, type in the panel, ⌘W / Esc / hotkey →
-  typing goes to the previous app; opening an app from the panel still brings that app to the front;
-  ⌘, still focuses Settings; reopening the panel, typing works.
+- **Known issue, won't fix (for now):** after the panel is dismissed (⌘W / Esc / hotkey), typing
+  sometimes goes nowhere when the previous app was Raycast (it hides its panel when keyflow opens but
+  stays the active app, with no window). Tried (branch `change/hide-focus`, dropped): resigning first
+  responder on hide, re-activating `frontmostApplication`, activating the owner of the front on-screen
+  window (`CGWindowListCopyWindowInfo`) incl. self-activate + `yieldActivationToApplication` (macOS 14
+  cooperative activation) — the user still reproduced it. User: «у raycast такая же проблема. думаю
+  не стоит тратить на это время».
 
 - Manual check by the user still pending for: Enter launches, Esc/Cmd+W/Cmd+Q, tray menu, icons, light
   and dark appearance, full-screen app, panel over other Spaces.
