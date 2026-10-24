@@ -1,6 +1,6 @@
 # Plugins
 
-Status: implemented — change/plugins
+Status: merged
 
 ## Requirements
 
