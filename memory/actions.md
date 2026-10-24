@@ -1,6 +1,6 @@
 # Command actions (⌘K)
 
-Status: implemented — change/app-hide-action (Hide application; the rest merged)
+Status: merged
 
 ## Requirements
 
