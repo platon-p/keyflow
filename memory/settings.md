@@ -10,6 +10,8 @@ Status: merged
 
 ## Behavior (agreed plan)
 
+> The Apps section was replaced by **Extensions** (plugins and their commands) — see plugins.md.
+
 - One Settings window, separate from the panel; opened from a "Settings…" menu bar item or Cmd+, in the
   panel (panel hides). Reopening brings the same window forward; Cmd+W / red button closes (hides).
   No Dock icon even while it's open.

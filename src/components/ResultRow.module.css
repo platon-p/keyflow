@@ -26,6 +26,12 @@
   text-overflow: ellipsis;
 }
 
+.subtitle {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 .hint {
   flex: none;
   min-width: 20px;

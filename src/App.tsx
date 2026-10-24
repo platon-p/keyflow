@@ -22,7 +22,7 @@ function isWindowSurface(target: EventTarget, clientX: number): boolean {
 
 export default function App() {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<ipc.AppEntry[]>([]);
+  const [results, setResults] = useState<ipc.Command[]>([]);
   const [selected, setSelected] = useState(0);
   const [error, setError] = useState<string | null>(null);
   // Topmost visible row: Cmd+1…9 and the number hints count from here.
@@ -56,9 +56,9 @@ export default function App() {
   }
 
   function open(index: number) {
-    const app = results[index];
-    if (!app) return;
-    ipc.launch(app.path).catch((e: unknown) => setError(String(e)));
+    const command = results[index];
+    if (!command) return;
+    ipc.runCommand(command.id).catch((e: unknown) => setError(String(e)));
   }
 
   function hideHints() {

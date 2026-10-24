@@ -7,6 +7,7 @@ mod guides;
 mod hotkey;
 mod macos;
 mod panel;
+mod plugins;
 mod positions;
 mod screens;
 mod settings;
@@ -25,6 +26,7 @@ pub fn run() {
         }))
         .plugin(hotkey::plugin())
         .manage(apps::AppIndex::default())
+        .manage(plugins::Plugins::builtin())
         .manage(apps::IconCache::default())
         .manage(drag::Drag::default())
         // No Quit item (Cmd+Q must not kill the launcher), but keep Edit shortcuts working in
@@ -39,10 +41,13 @@ pub fn run() {
             app.manage(settings);
             // Usage must be managed before the first index refresh (which prunes it).
             let usage = match app.path().app_data_dir() {
-                Ok(dir) => apps::Usage::load(&dir),
+                Ok(dir) => {
+                    let plugins = app.state::<plugins::Plugins>();
+                    plugins::Usage::load(&dir, |id| plugins.exists(id))
+                }
                 Err(err) => {
                     log::warn!("no app data dir, usage will not persist: {err}");
-                    apps::Usage::default()
+                    plugins::Usage::default()
                 }
             };
             app.manage(usage);
@@ -64,7 +69,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::search,
-            commands::launch,
+            commands::run_command,
             commands::app_icon,
             commands::hide_panel,
             commands::drag_start,
@@ -78,8 +83,9 @@ pub fn run() {
             commands::set_hotkey,
             commands::pause_hotkey,
             commands::resume_hotkey,
-            commands::settings_apps,
-            commands::set_app_hidden,
+            commands::extensions,
+            commands::set_plugin_enabled,
+            commands::set_command_hidden,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,5 +1,5 @@
 import type { UIEvent } from "react";
-import type { AppEntry } from "../lib/ipc";
+import type { Command } from "../lib/ipc";
 import { ResultRow } from "./ResultRow";
 import styles from "./ResultList.module.css";
 
@@ -7,7 +7,7 @@ import styles from "./ResultList.module.css";
 export const NUMBERED_ROWS = 9;
 
 interface Props {
-  results: AppEntry[];
+  results: Command[];
   selected: number;
   firstVisible: number;
   showHints: boolean;
@@ -41,13 +41,13 @@ export function ResultList({
 
   return (
     <ul id="results" role="listbox" className={styles.list} onScroll={onScroll}>
-      {results.map((app, i) => {
+      {results.map((command, i) => {
         const number = i - firstVisible + 1;
         return (
           <ResultRow
-            key={app.path}
+            key={command.id}
             id={rowId(i)}
-            app={app}
+            command={command}
             selected={i === selected}
             hint={showHints && number >= 1 && number <= NUMBERED_ROWS ? number : undefined}
             onOpen={() => onOpen(i)}

@@ -1,14 +1,13 @@
 //! Tauri commands. Keep them thin: delegate to the modules that own the behavior.
 //! Typed wrappers live in `src/lib/ipc.ts`.
 
-use std::borrow::Cow;
-
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
-use crate::apps::{self, AppEntry, AppIndex, IconCache, Usage};
+use crate::apps::IconCache;
 use crate::hotkey::{self, Hotkey, HotkeyInfo};
 use crate::macos::with_ns_window;
+use crate::plugins::{self, Command, Plugins, Usage};
 use crate::settings::Settings;
 use crate::{drag, drag_out, panel, settings_window};
 
@@ -16,34 +15,28 @@ use crate::{drag, drag_out, panel, settings_window};
 #[serde(rename_all = "camelCase")]
 pub struct SearchResponse {
     request_id: u32,
-    results: Vec<AppEntry>,
+    results: Vec<Command>,
 }
 
 #[tauri::command]
 pub async fn search(
-    index: State<'_, AppIndex>,
+    app: AppHandle,
+    plugins: State<'_, Plugins>,
     usage: State<'_, Usage>,
     settings: State<'_, Settings>,
     query: String,
     request_id: u32,
 ) -> Result<SearchResponse, String> {
-    let all = index.snapshot();
-    // Hidden apps go before ranking, so the result cap counts visible apps only.
-    let entries = settings.with(|s| {
-        if s.hidden_apps.is_empty() {
-            Cow::Borrowed(all.as_slice())
-        } else {
-            Cow::Owned(
-                all.iter()
-                    .filter(|e| !s.hidden_apps.contains(&e.path))
-                    .cloned()
-                    .collect(),
-            )
-        }
+    // Disabled plugins and hidden commands go before ranking, so the result cap counts visible
+    // commands only.
+    let commands = settings.with(|s| {
+        let mut commands = plugins.commands(&app, |p| !s.disabled_plugins.contains(p));
+        commands.retain(|c| !s.hidden_commands.contains(&c.id));
+        commands
     });
-    let now = apps::now_secs();
+    let now = plugins::now_secs();
     let results = usage.with(|u| {
-        apps::rank(&entries, &query, |path| u.frecency(path, now))
+        plugins::rank(&commands, &query, |id| u.frecency(id, now))
             .into_iter()
             .cloned()
             .collect()
@@ -55,10 +48,15 @@ pub async fn search(
 }
 
 #[tauri::command]
-pub async fn launch(app: AppHandle, usage: State<'_, Usage>, path: String) -> Result<(), String> {
-    apps::launch(&path)?;
-    // Only successful launches count.
-    usage.record(&path);
+pub async fn run_command(
+    app: AppHandle,
+    plugins: State<'_, Plugins>,
+    usage: State<'_, Usage>,
+    id: String,
+) -> Result<(), String> {
+    plugins.run(&app, &id)?;
+    // Only successful runs count.
+    usage.record(&id);
     panel::hide(&app);
     Ok(())
 }
@@ -161,46 +159,85 @@ pub async fn resume_hotkey(app: AppHandle) {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SettingsApp {
-    name: String,
-    path: String,
+pub struct ExtensionCommand {
+    id: String,
+    title: String,
+    icon: String,
     hidden: bool,
 }
 
-/// All installed apps A–Z with their visibility in results.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Extension {
+    id: &'static str,
+    title: &'static str,
+    enabled: bool,
+    /// A–Z.
+    commands: Vec<ExtensionCommand>,
+}
+
+/// Every plugin with its commands and their visibility in results, for the Settings window.
 #[tauri::command]
-pub async fn settings_apps(
-    index: State<'_, AppIndex>,
+pub async fn extensions(
+    app: AppHandle,
+    plugins: State<'_, Plugins>,
     settings: State<'_, Settings>,
-) -> Result<Vec<SettingsApp>, String> {
-    let entries = index.snapshot();
+) -> Result<Vec<Extension>, String> {
     Ok(settings.with(|s| {
-        entries
+        plugins
             .iter()
-            .map(|e| SettingsApp {
-                name: e.name.clone(),
-                path: e.path.clone(),
-                hidden: s.hidden_apps.contains(&e.path),
+            .map(|p| Extension {
+                id: p.id(),
+                title: p.title(),
+                enabled: !s.disabled_plugins.contains(p.id()),
+                commands: p
+                    .commands(&app)
+                    .into_iter()
+                    .map(|c| ExtensionCommand {
+                        hidden: s.hidden_commands.contains(&c.id),
+                        id: c.id,
+                        title: c.title,
+                        icon: c.icon,
+                    })
+                    .collect(),
             })
             .collect()
     }))
 }
 
 #[tauri::command]
-pub async fn set_app_hidden(
+pub async fn set_plugin_enabled(
     app: AppHandle,
     settings: State<'_, Settings>,
-    path: String,
+    id: String,
+    enabled: bool,
+) -> Result<(), String> {
+    settings.update(|s| {
+        if enabled {
+            s.disabled_plugins.remove(&id)
+        } else {
+            s.disabled_plugins.insert(id)
+        }
+    });
+    // The panel re-runs its query, so the change shows right away.
+    let _ = app.emit("index-updated", ());
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_command_hidden(
+    app: AppHandle,
+    settings: State<'_, Settings>,
+    id: String,
     hidden: bool,
 ) -> Result<(), String> {
     settings.update(|s| {
         if hidden {
-            s.hidden_apps.insert(path)
+            s.hidden_commands.insert(id)
         } else {
-            s.hidden_apps.remove(&path)
+            s.hidden_commands.remove(&id)
         }
     });
-    // The panel re-runs its query, so the app disappears (or comes back) right away.
     let _ = app.emit("index-updated", ());
     Ok(())
 }

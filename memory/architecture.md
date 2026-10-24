@@ -22,17 +22,18 @@ Status: current
 
 ## Module map (Rust, `src-tauri/src/`)
 
-| Module        | Role                                                                                                                                             |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `lib.rs`      | Builder: plugins (single-instance first), managed state, Edit-only app menu, setup, window events, command registration                          |
-| `panel.rs`    | Launcher window as a non-activating `NSPanel` (class swap), show/hide/toggle, positioning                                                        |
-| `hotkey.rs`   | Global hotkey (default ⌥Space, saved in settings, `KEYFLOW_HOTKEY` override) via `tauri-plugin-global-shortcut`; runtime change/pause/resume     |
-| `tray.rs`     | Menu bar item: Show / (Hotkey unavailable) / Settings… / Quit; rebuilt on hotkey change                                                          |
-| `apps/`       | `scan` (discover `.app`s), `rank` (nucleo fuzzy ranking), `launch` (NSWorkspace), `icon` (PNG data URLs, cached), `AppIndex` (background rescan) |
-| `commands.rs` | Thin `#[tauri::command]`s: `search`, `launch`, `app_icon`, `hide_panel`                                                                          |
+| Module        | Role                                                                                                                                         |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib.rs`      | Builder: plugins (single-instance first), managed state, Edit-only app menu, setup, window events, command registration                      |
+| `panel.rs`    | Launcher window as a non-activating `NSPanel` (class swap), show/hide/toggle, positioning                                                    |
+| `hotkey.rs`   | Global hotkey (default ⌥Space, saved in settings, `KEYFLOW_HOTKEY` override) via `tauri-plugin-global-shortcut`; runtime change/pause/resume |
+| `tray.rs`     | Menu bar item: Show / (Hotkey unavailable) / Settings… / Quit; rebuilt on hotkey change                                                      |
+| `apps/`       | `scan` (discover `.app`s), `launch` (NSWorkspace), `icon` (PNG data URLs, cached), `AppIndex` (background rescan)                            |
+| `plugins/`    | Plugin platform: `Command`, `Plugin` trait, `Plugins` registry, `rank` (nucleo), `usage` (frecency); plugins `apps`, `system_settings`       |
+| `commands.rs` | Thin `#[tauri::command]`s: `search`, `run_command`, `app_icon`, `hide_panel`, settings/extensions commands                                   |
 
 Window drag (see window-drag.md): `drag.rs`, `geometry.rs`, `screens.rs`, `macos.rs` (shared AppKit
-helpers), `guides.rs`, `positions.rs`, `drag_out.rs`. Usage ranking: `apps/usage.rs`.
+helpers), `guides.rs`, `positions.rs`, `drag_out.rs`. Usage ranking: `plugins/usage.rs`.
 Settings (see settings.md): `settings.rs` (store, `settings.json`), `settings_window.rs`.
 
 UI: `src/App.tsx` (state + keyboard handling), `src/components/{SearchField,ResultList,ResultRow}`,

@@ -3,29 +3,36 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
-export interface AppEntry {
-  name: string;
-  /** Absolute path to the .app bundle; unique, used as id. */
-  path: string;
+/** A plugin command, as search returns it (src-tauri/src/plugins/mod.rs). */
+export interface Command {
+  /** `<plugin>:<key>`, unique. */
+  id: string;
+  title: string;
+  /** The kind of command, e.g. "Application". */
+  subtitle: string;
+  /** Path of the bundle whose icon the row shows (see `appIcon`). */
+  icon: string;
+  /** A file the row can be dragged out as (apps only). */
+  file: string | null;
 }
 
 export interface SearchResponse {
   requestId: number;
-  results: AppEntry[];
+  results: Command[];
 }
 
 export function search(query: string, requestId: number): Promise<SearchResponse> {
   return invoke<SearchResponse>("search", { query, requestId });
 }
 
-/** Opens the app (or focuses it if running). Rust hides the panel on success. */
-export function launch(path: string): Promise<void> {
-  return invoke("launch", { path });
+/** Runs the command (opens the app, the settings pane, …). Rust hides the panel on success. */
+export function runCommand(id: string): Promise<void> {
+  return invoke("run_command", { id });
 }
 
 const icons = new Map<string, Promise<string>>();
 
-/** PNG data URL of the app's icon, memoized per path. */
+/** PNG data URL of the icon of the bundle at `path`, memoized per path. */
 export function appIcon(path: string): Promise<string> {
   let icon = icons.get(path);
   if (!icon) {
@@ -45,7 +52,7 @@ export function onPanelShown(handler: () => void): Promise<UnlistenFn> {
   return listen("panel-shown", handler);
 }
 
-/** The set of installed apps changed: re-run the current query. */
+/** The set of commands (or their visibility) changed: re-run the current query. */
 export function onIndexUpdated(handler: () => void): Promise<UnlistenFn> {
   return listen("index-updated", handler);
 }
@@ -136,16 +143,32 @@ export function resumeHotkey(): Promise<void> {
   return invoke("resume_hotkey");
 }
 
-export interface SettingsApp extends AppEntry {
+export interface ExtensionCommand {
+  id: string;
+  title: string;
+  icon: string;
   /** Excluded from search results. */
   hidden: boolean;
 }
 
-/** All installed apps A–Z with their visibility. */
-export function settingsApps(): Promise<SettingsApp[]> {
-  return invoke<SettingsApp[]>("settings_apps");
+export interface Extension {
+  id: string;
+  title: string;
+  /** When false, none of its commands appear in search results. */
+  enabled: boolean;
+  /** A–Z. */
+  commands: ExtensionCommand[];
 }
 
-export function setAppHidden(path: string, hidden: boolean): Promise<void> {
-  return invoke("set_app_hidden", { path, hidden });
+/** Every plugin with its commands, for the Settings window. */
+export function extensions(): Promise<Extension[]> {
+  return invoke<Extension[]>("extensions");
+}
+
+export function setPluginEnabled(id: string, enabled: boolean): Promise<void> {
+  return invoke("set_plugin_enabled", { id, enabled });
+}
+
+export function setCommandHidden(id: string, hidden: boolean): Promise<void> {
+  return invoke("set_command_hidden", { id, hidden });
 }
