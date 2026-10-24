@@ -35,7 +35,7 @@ Status: merged
 - Commands: `open_settings`, `close_settings`, `hotkey_info`, `set_hotkey`, `pause_hotkey`,
   `resume_hotkey`, `settings_apps`, `set_app_hidden` (emits `index-updated`, so an open panel re-runs
   its query). `search` drops hidden apps before `rank`.
-- Window `settings` in `tauri.conf.json` (titled, 680×480, hidden at start, no min/max buttons),
+- Window `settings` in `tauri.conf.json` (titled, 1020×720 — «сделай окно настроек в 1.5 раза больше» —, min 840×540, hidden at start, no min/max buttons),
   capability `capabilities/settings.json`, Vite entry `settings.html`.
 - UI: `src/settings/{Settings,General,Apps}.tsx`, `src/lib/shortcut.ts` (KeyboardEvent → spec, label and
   client-side validation), panel `Cmd+,` in `App.tsx`.
