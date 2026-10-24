@@ -51,6 +51,14 @@ Status: merged (manual check pending)
 
 ## Open
 
+- **Known issue, won't fix (for now):** after the panel is dismissed (⌘W / Esc / hotkey), typing
+  sometimes goes nowhere when the previous app was Raycast (it hides its panel when keyflow opens but
+  stays the active app, with no window). Tried (branch `change/hide-focus`, dropped): resigning first
+  responder on hide, re-activating `frontmostApplication`, activating the owner of the front on-screen
+  window (`CGWindowListCopyWindowInfo`) incl. self-activate + `yieldActivationToApplication` (macOS 14
+  cooperative activation) — the user still reproduced it. User: «у raycast такая же проблема. думаю
+  не стоит тратить на это время».
+
 - Manual check by the user still pending for: Enter launches, Esc/Cmd+W/Cmd+Q, tray menu, icons, light
   and dark appearance, full-screen app, panel over other Spaces.
 - Typing with a non-Latin layout finds nothing for Latin app names (e.g. «сафари»); layout-aware search
