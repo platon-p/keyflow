@@ -40,17 +40,21 @@ pub fn run() {
             app.manage(hotkey::Hotkey::load(&settings));
             app.manage(settings);
             // Usage must be managed before the first index refresh (which prunes it).
-            let usage = match app.path().app_data_dir() {
+            let (usage, history) = match app.path().app_data_dir() {
                 Ok(dir) => {
                     let plugins = app.state::<plugins::Plugins>();
-                    plugins::Usage::load(&dir, |id| plugins.exists(id))
+                    (
+                        plugins::Usage::load(&dir, |id| plugins.exists(id)),
+                        plugins::History::new(&dir),
+                    )
                 }
                 Err(err) => {
-                    log::warn!("no app data dir, usage will not persist: {err}");
-                    plugins::Usage::default()
+                    log::warn!("no app data dir, usage and history will not persist: {err}");
+                    (plugins::Usage::default(), plugins::History::default())
                 }
             };
             app.manage(usage);
+            app.manage(history);
             panel::init(handle)?;
             guides::init(handle)?;
             hotkey::register(handle);
