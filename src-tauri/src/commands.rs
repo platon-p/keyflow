@@ -1,12 +1,16 @@
 //! Tauri commands. Keep them thin: delegate to the modules that own the behavior.
 //! Typed wrappers live in `src/lib/ipc.ts`.
 
+use std::borrow::Cow;
+
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 
 use crate::apps::{self, AppEntry, AppIndex, IconCache, Usage};
+use crate::hotkey::{self, Hotkey, HotkeyInfo};
 use crate::macos::with_ns_window;
-use crate::{drag, drag_out, panel};
+use crate::settings::Settings;
+use crate::{drag, drag_out, panel, settings_window};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,10 +23,24 @@ pub struct SearchResponse {
 pub async fn search(
     index: State<'_, AppIndex>,
     usage: State<'_, Usage>,
+    settings: State<'_, Settings>,
     query: String,
     request_id: u32,
 ) -> Result<SearchResponse, String> {
-    let entries = index.snapshot();
+    let all = index.snapshot();
+    // Hidden apps go before ranking, so the result cap counts visible apps only.
+    let entries = settings.with(|s| {
+        if s.hidden_apps.is_empty() {
+            Cow::Borrowed(all.as_slice())
+        } else {
+            Cow::Owned(
+                all.iter()
+                    .filter(|e| !s.hidden_apps.contains(&e.path))
+                    .cloned()
+                    .collect(),
+            )
+        }
+    });
     let now = apps::now_secs();
     let results = usage.with(|u| {
         apps::rank(&entries, &query, |path| u.frecency(path, now))
@@ -107,4 +125,82 @@ pub fn drag_app_out(app: AppHandle, path: String) {
         with_ns_window(&window, |ns_window| drag_out::begin(ns_window, &path))
             .map_err(|e| e.to_string())?
     });
+}
+
+#[tauri::command]
+pub fn open_settings(app: AppHandle) {
+    settings_window::open(&app);
+}
+
+#[tauri::command]
+pub fn close_settings(app: AppHandle) {
+    settings_window::close(&app);
+}
+
+#[tauri::command]
+pub fn hotkey_info(hotkey: State<'_, Hotkey>) -> HotkeyInfo {
+    hotkey.info()
+}
+
+// The hotkey commands are async so they run off the main thread: registering blocks on it.
+
+#[tauri::command]
+pub async fn set_hotkey(app: AppHandle, spec: String) -> Result<HotkeyInfo, String> {
+    hotkey::set(&app, &spec)
+}
+
+#[tauri::command]
+pub async fn pause_hotkey(app: AppHandle) {
+    hotkey::pause(&app);
+}
+
+#[tauri::command]
+pub async fn resume_hotkey(app: AppHandle) {
+    hotkey::resume(&app);
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsApp {
+    name: String,
+    path: String,
+    hidden: bool,
+}
+
+/// All installed apps A–Z with their visibility in results.
+#[tauri::command]
+pub async fn settings_apps(
+    index: State<'_, AppIndex>,
+    settings: State<'_, Settings>,
+) -> Result<Vec<SettingsApp>, String> {
+    let entries = index.snapshot();
+    Ok(settings.with(|s| {
+        entries
+            .iter()
+            .map(|e| SettingsApp {
+                name: e.name.clone(),
+                path: e.path.clone(),
+                hidden: s.hidden_apps.contains(&e.path),
+            })
+            .collect()
+    }))
+}
+
+#[tauri::command]
+pub async fn set_app_hidden(
+    app: AppHandle,
+    settings: State<'_, Settings>,
+    path: String,
+    hidden: bool,
+) -> Result<(), String> {
+    settings.update(|s| {
+        if hidden {
+            s.hidden_apps.insert(path)
+        } else {
+            s.hidden_apps.remove(&path)
+        }
+    });
+    // The panel re-runs its query, so the app disappears (or comes back) right away.
+    let _ = app.emit("index-updated", ());
+    Ok(())
 }

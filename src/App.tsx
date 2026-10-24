@@ -121,6 +121,8 @@ export default function App() {
       else void ipc.hidePanel();
     } else if (e.metaKey && (e.code === "KeyW" || e.code === "KeyQ")) {
       void ipc.hidePanel();
+    } else if (e.metaKey && e.code === "Comma") {
+      void ipc.openSettings();
     } else {
       return;
     }

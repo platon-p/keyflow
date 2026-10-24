@@ -20,12 +20,13 @@ export default defineConfig(() => ({
     hmr: host ? { protocol: "ws", host, port: port + 1 } : undefined,
     watch: { ignored: ["**/src-tauri/**"] },
   },
-  // Two pages: the launcher panel and the drag alignment guides window.
+  // Pages: the launcher panel, the drag alignment guides window and the Settings window.
   build: {
     rolldownOptions: {
       input: {
         main: fileURLToPath(new URL("index.html", import.meta.url)),
         guides: fileURLToPath(new URL("guides.html", import.meta.url)),
+        settings: fileURLToPath(new URL("settings.html", import.meta.url)),
       },
     },
   },

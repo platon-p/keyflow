@@ -44,6 +44,20 @@
         "shadow": false,
         "focus": false,
         "focusable": false
+      },
+      {
+        "label": "settings",
+        "title": "keyflow Settings",
+        "url": "settings.html",
+        "width": 680,
+        "height": 480,
+        "minWidth": 560,
+        "minHeight": 360,
+        "visible": false,
+        "center": true,
+        "skipTaskbar": true,
+        "minimizable": false,
+        "maximizable": false
       }
     ],
     "security": {

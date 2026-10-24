@@ -26,16 +26,18 @@ Status: current
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `lib.rs`      | Builder: plugins (single-instance first), managed state, Edit-only app menu, setup, window events, command registration                          |
 | `panel.rs`    | Launcher window as a non-activating `NSPanel` (class swap), show/hide/toggle, positioning                                                        |
-| `hotkey.rs`   | Global hotkey (default ⌥Space, `KEYFLOW_HOTKEY` override) via `tauri-plugin-global-shortcut`                                                     |
-| `tray.rs`     | Menu bar item: Show / (Hotkey unavailable) / Quit                                                                                                |
+| `hotkey.rs`   | Global hotkey (default ⌥Space, saved in settings, `KEYFLOW_HOTKEY` override) via `tauri-plugin-global-shortcut`; runtime change/pause/resume     |
+| `tray.rs`     | Menu bar item: Show / (Hotkey unavailable) / Settings… / Quit; rebuilt on hotkey change                                                          |
 | `apps/`       | `scan` (discover `.app`s), `rank` (nucleo fuzzy ranking), `launch` (NSWorkspace), `icon` (PNG data URLs, cached), `AppIndex` (background rescan) |
 | `commands.rs` | Thin `#[tauri::command]`s: `search`, `launch`, `app_icon`, `hide_panel`                                                                          |
 
 Window drag (see window-drag.md): `drag.rs`, `geometry.rs`, `screens.rs`, `macos.rs` (shared AppKit
 helpers), `guides.rs`, `positions.rs`, `drag_out.rs`. Usage ranking: `apps/usage.rs`.
+Settings (see settings.md): `settings.rs` (store, `settings.json`), `settings_window.rs`.
 
 UI: `src/App.tsx` (state + keyboard handling), `src/components/{SearchField,ResultList,ResultRow}`,
-`src/lib/{ipc,navigation}.ts`, `src/guides/` (second Vite entry `guides.html`).
+`src/lib/{ipc,navigation,shortcut}.ts`, `src/guides/` (Vite entry `guides.html`), `src/settings/`
+(Vite entry `settings.html`).
 
 ## Decisions
 
@@ -77,4 +79,7 @@ UI: `src/App.tsx` (state + keyboard handling), `src/components/{SearchField,Resu
 - **Node:** the user's nvm default (22.2) is too old for Vite 8; Homebrew Node is newer — prefix
   commands with `export PATH=/opt/homebrew/bin:$PATH` if `node -v` < 22.12. `scripts/bootstrap` checks.
 - **Linker warning** "object file was built for newer macOS version" comes from Homebrew's Rust; harmless.
+- **Global-shortcut `register`/`unregister` block on the main thread.** Never hold a lock the main
+  thread may need while calling them from another thread; don't call them from the main thread while
+  another thread might be inside them (see `hotkey.rs`).
 - **No git remote yet** — PRs can't be opened until one is added.

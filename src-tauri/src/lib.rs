@@ -9,6 +9,8 @@ mod macos;
 mod panel;
 mod positions;
 mod screens;
+mod settings;
+mod settings_window;
 mod tray;
 
 use tauri::menu::{Menu, PredefinedMenuItem, Submenu};
@@ -32,6 +34,9 @@ pub fn run() {
             app.set_activation_policy(ActivationPolicy::Accessory);
             let handle = app.handle();
             app.manage(positions::Positions::load(handle));
+            let settings = settings::Settings::load(handle);
+            app.manage(hotkey::Hotkey::load(&settings));
+            app.manage(settings);
             // Usage must be managed before the first index refresh (which prunes it).
             let usage = match app.path().app_data_dir() {
                 Ok(dir) => apps::Usage::load(&dir),
@@ -43,15 +48,19 @@ pub fn run() {
             app.manage(usage);
             panel::init(handle)?;
             guides::init(handle)?;
-            let hotkey_registered = hotkey::register(handle);
-            tray::init(handle, hotkey_registered)?;
+            hotkey::register(handle);
+            tray::init(handle)?;
             app.state::<apps::AppIndex>().refresh(handle);
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if window.label() == panel::LABEL && matches!(event, WindowEvent::Focused(false)) {
-                panel::hide(window.app_handle());
+        .on_window_event(|window, event| match (window.label(), event) {
+            (panel::LABEL, WindowEvent::Focused(false)) => panel::hide(window.app_handle()),
+            // The Settings window lives for the whole session: closing only hides it.
+            (settings_window::LABEL, WindowEvent::CloseRequested { api, .. }) => {
+                api.prevent_close();
+                settings_window::close(window.app_handle());
             }
+            _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             commands::search,
@@ -63,6 +72,14 @@ pub fn run() {
             commands::drag_end,
             commands::reset_position,
             commands::drag_app_out,
+            commands::open_settings,
+            commands::close_settings,
+            commands::hotkey_info,
+            commands::set_hotkey,
+            commands::pause_hotkey,
+            commands::resume_hotkey,
+            commands::settings_apps,
+            commands::set_app_hidden,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
