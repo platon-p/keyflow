@@ -74,6 +74,10 @@ Status: implemented — change/extensions-table (Extensions table; the rest merg
   (IconServices renders `ISGraphicIconConfiguration`). Battery's extension has none, so its icon is
   the `com.apple.graphic-icon.battery` type's (`iconForFileType`, deprecated but avoids the UTType
   bindings). Icon keys are a path or `type:<uti>` (`IconCache`).
+- Folding Apps (~300 rows) felt slow: rows now get only stable props (state objects + setters) so the
+  compiler's cached output lets unchanged rows bail out, and `useIcon` (`src/lib/useIcon.ts`) renders
+  already loaded icons on mount instead of one extra state update per row (also used by the panel).
+  No virtualization yet — revisit if still slow in a release build.
 - Plugin rows in Settings have no icon yet (plugins don't declare one).
 - Usage migration has a unit test (it silently loses history if broken); the rest is OS glue.
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import * as ipc from "../lib/ipc";
 import { moveSelection } from "../lib/navigation";
+import { useIcon } from "../lib/useIcon";
 import settingsStyles from "./Settings.module.css";
 import styles from "./Extensions.module.css";
 
@@ -85,19 +86,20 @@ export function Extensions({ shown }: Props) {
     setExtensions((list) => list.map((ext) => (ext.id === id ? change(ext) : ext)));
   }
 
-  function toggle(row: Row) {
+  /** Flips the Enabled checkbox of the plugin `of`, or of its `command`. */
+  function toggle(of: ipc.Extension, command?: ipc.ExtensionCommand) {
     let saved: Promise<void>;
-    if (row.kind === "plugin") {
-      const enabled = !row.ext.enabled;
-      update(row.ext.id, (ext) => ({ ...ext, enabled }));
-      saved = ipc.setPluginEnabled(row.ext.id, enabled);
+    if (!command) {
+      const enabled = !of.enabled;
+      update(of.id, (ext) => ({ ...ext, enabled }));
+      saved = ipc.setPluginEnabled(of.id, enabled);
     } else {
-      const hidden = !row.command.hidden;
-      update(row.ext.id, (ext) => ({
+      const hidden = !command.hidden;
+      update(of.id, (ext) => ({
         ...ext,
-        commands: ext.commands.map((c) => (c.id === row.command.id ? { ...c, hidden } : c)),
+        commands: ext.commands.map((c) => (c.id === command.id ? { ...c, hidden } : c)),
       }));
-      saved = ipc.setCommandHidden(row.command.id, hidden);
+      saved = ipc.setCommandHidden(command.id, hidden);
     }
     saved.catch((e: unknown) => {
       setError(String(e));
@@ -119,7 +121,7 @@ export function Extensions({ shown }: Props) {
       if (current.kind === "command") setSelectedId(pluginRowId(current.ext));
       else if (current.expanded) setFolded(current.ext, true);
     } else if (e.key === "Enter" && current) {
-      toggle(current);
+      toggle(current.ext, current.kind === "command" ? current.command : undefined);
     } else if (e.key === "Escape" && filter) {
       setFilter("");
     } else {
@@ -158,20 +160,20 @@ export function Extensions({ shown }: Props) {
             </tr>
           </thead>
           <tbody>
+            {/* Rows get only stable values (state objects, setters), so the compiler can skip
+                re-rendering the ~hundreds of rows that didn't change on fold/select/toggle. */}
             {rows.map((row) => (
               <ExtensionRow
                 key={row.id}
-                row={row}
+                id={row.id}
+                ext={row.ext}
+                command={row.kind === "command" ? row.command : undefined}
+                expanded={row.kind === "plugin" && row.expanded}
                 selected={row === current}
                 foldable={!needle}
-                onSelect={() => setSelectedId(row.id)}
-                onToggle={() => {
-                  setSelectedId(row.id);
-                  toggle(row);
-                }}
-                onFold={() => {
-                  if (row.kind === "plugin") setFolded(row.ext, row.expanded);
-                }}
+                onSelect={setSelectedId}
+                onToggle={toggle}
+                onFold={setFolded}
               />
             ))}
           </tbody>
@@ -194,59 +196,59 @@ export function Extensions({ shown }: Props) {
 }
 
 interface RowProps {
-  row: Row;
+  id: string;
+  ext: ipc.Extension;
+  /** Set for a command row; a plugin row otherwise. */
+  command: ipc.ExtensionCommand | undefined;
+  /** Plugin rows: unfolded. */
+  expanded: boolean;
   selected: boolean;
   /** Plugins can be folded (not while filtering: matches always show). */
   foldable: boolean;
-  onSelect: () => void;
-  onToggle: () => void;
-  onFold: () => void;
+  onSelect: (id: string) => void;
+  onToggle: (ext: ipc.Extension, command?: ipc.ExtensionCommand) => void;
+  onFold: (ext: ipc.Extension, fold: boolean) => void;
 }
 
-function ExtensionRow({ row, selected, foldable, onSelect, onToggle, onFold }: RowProps) {
+function ExtensionRow({
+  id,
+  ext,
+  command,
+  expanded,
+  selected,
+  foldable,
+  onSelect,
+  onToggle,
+  onFold,
+}: RowProps) {
   const ref = useRef<HTMLTableRowElement>(null);
-  const [icon, setIcon] = useState<string | null>(null);
-  const iconPath = row.kind === "command" ? row.command.icon : undefined;
-
-  useEffect(() => {
-    if (!iconPath) return;
-    let cancelled = false;
-    ipc
-      .appIcon(iconPath)
-      .then((url) => {
-        if (!cancelled) setIcon(url);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [iconPath]);
+  const icon = useIcon(command?.icon);
 
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);
 
-  const plugin = row.kind === "plugin";
-  const enabled = plugin ? row.ext.enabled : !row.command.hidden;
-  const title = plugin ? row.ext.title : row.command.title;
+  const plugin = command === undefined;
+  const enabled = plugin ? ext.enabled : !command.hidden;
+  const title = plugin ? ext.title : command.title;
   // A command of a disabled plugin keeps its own checkbox but is out of results anyway.
-  const dimmed = !enabled || !row.ext.enabled;
+  const dimmed = !enabled || !ext.enabled;
   const classes = [styles.row, plugin ? styles.pluginRow : styles.commandRow];
   if (selected) classes.push(styles.selected);
 
   return (
     <tr
       ref={ref}
-      id={domId(row.id)}
+      id={domId(id)}
       role="row"
       aria-level={plugin ? 1 : 2}
-      aria-expanded={plugin ? row.expanded : undefined}
+      aria-expanded={plugin ? expanded : undefined}
       aria-selected={selected}
       className={classes.join(" ")}
       // Keep focus in the filter field.
       onMouseDown={(e) => e.preventDefault()}
-      onClick={onSelect}
-      onDoubleClick={plugin && foldable ? onFold : undefined}
+      onClick={() => onSelect(id)}
+      onDoubleClick={plugin && foldable ? () => onFold(ext, expanded) : undefined}
     >
       <td role="gridcell">
         <div className={styles.nameCell}>
@@ -254,24 +256,24 @@ function ExtensionRow({ row, selected, foldable, onSelect, onToggle, onFold }: R
             <button
               type="button"
               tabIndex={-1}
-              className={row.expanded ? `${styles.chevron} ${styles.open}` : styles.chevron}
-              aria-label={row.expanded ? `Fold ${title}` : `Unfold ${title}`}
+              className={expanded ? `${styles.chevron} ${styles.open}` : styles.chevron}
+              aria-label={expanded ? `Fold ${title}` : `Unfold ${title}`}
               disabled={!foldable}
               onClick={(e) => {
                 e.stopPropagation();
-                onSelect();
-                onFold();
+                onSelect(id);
+                onFold(ext, expanded);
               }}
             >
               ›
             </button>
           ) : icon ? (
-            <img className={styles.icon} src={icon} alt="" draggable={false} />
+            <img className={styles.icon} src={icon} alt="" draggable={false} decoding="async" />
           ) : (
             <span className={styles.icon} />
           )}
           <span className={dimmed ? `${styles.name} ${styles.dimmed}` : styles.name}>{title}</span>
-          {plugin && <span className={styles.count}>{row.ext.commands.length}</span>}
+          {plugin && <span className={styles.count}>{ext.commands.length}</span>}
         </div>
       </td>
       <td role="gridcell" className={styles.type}>
@@ -286,7 +288,8 @@ function ExtensionRow({ row, selected, foldable, onSelect, onToggle, onFold }: R
           aria-label={plugin ? `Enable ${title}` : `Show ${title} in results`}
           onClick={(e) => {
             e.stopPropagation();
-            onToggle();
+            onSelect(id);
+            onToggle(ext, command);
           }}
         />
       </td>
