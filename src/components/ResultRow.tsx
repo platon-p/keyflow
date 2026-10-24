@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { appIcon, dragAppOut, type Command } from "../lib/ipc";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { dragAppOut, type Command } from "../lib/ipc";
+import { useIcon } from "../lib/useIcon";
 import styles from "./ResultRow.module.css";
 
 /** Pointer travel (CSS px) with the button down that turns a press into a file drag. */
@@ -16,23 +17,11 @@ interface Props {
 
 export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
   const ref = useRef<HTMLLIElement>(null);
-  const [icon, setIcon] = useState<string | null>(null);
+  const icon = useIcon(command.icon);
   // Where the button went down, while a drag-out may still start.
   const press = useRef<{ x: number; y: number } | null>(null);
   // Set once a drag-out started, so the press doesn't also count as a click.
   const draggedOut = useRef(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    appIcon(command.icon)
-      .then((url) => {
-        if (!cancelled) setIcon(url);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [command.icon]);
 
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: "nearest" });

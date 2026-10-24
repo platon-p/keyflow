@@ -1,30 +1,42 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import * as ipc from "../lib/ipc";
 import { moveSelection } from "../lib/navigation";
-import styles from "./Settings.module.css";
+import { useIcon } from "../lib/useIcon";
+import settingsStyles from "./Settings.module.css";
+import styles from "./Extensions.module.css";
 
 interface Props {
   /** Changes every time the window is shown. */
   shown: number;
 }
 
-/** One line of the list: a plugin, or one of its commands. */
+/** One table row: a plugin, or one of its commands (a child row of the plugin). */
 type Row =
-  | { kind: "plugin"; id: string; ext: ipc.Extension }
+  | { kind: "plugin"; id: string; ext: ipc.Extension; expanded: boolean }
   | { kind: "command"; id: string; ext: ipc.Extension; command: ipc.ExtensionCommand };
 
-const rowId = (id: string) => `ext-${id}`;
+const pluginRowId = (ext: ipc.Extension) => `plugin:${ext.id}`;
+const domId = (id: string) => `ext-${id}`;
 
-/** Plugins with the commands matching `needle`; a plugin whose title matches keeps all of them. */
-function visibleRows(extensions: ipc.Extension[], needle: string): Row[] {
+/**
+ * Plugins with their visible commands. Without a filter, a plugin's commands show unless it is
+ * folded. With one, every plugin with a match is shown expanded, with the matching commands (all
+ * of them when the plugin's own name matches).
+ */
+function visibleRows(extensions: ipc.Extension[], needle: string, folded: Set<string>): Row[] {
   const rows: Row[] = [];
   for (const ext of extensions) {
-    const all = !needle || ext.title.toLowerCase().includes(needle);
-    const commands = all
-      ? ext.commands
-      : ext.commands.filter((c) => c.title.toLowerCase().includes(needle));
-    if (!all && commands.length === 0) continue;
-    rows.push({ kind: "plugin", id: `plugin:${ext.id}`, ext });
+    let commands = ext.commands;
+    let open = !folded.has(ext.id);
+    if (needle) {
+      if (!ext.title.toLowerCase().includes(needle)) {
+        commands = commands.filter((c) => c.title.toLowerCase().includes(needle));
+        if (commands.length === 0) continue;
+      }
+      open = true;
+    }
+    rows.push({ kind: "plugin", id: pluginRowId(ext), ext, expanded: open });
+    if (!open) continue;
     for (const command of commands) rows.push({ kind: "command", id: command.id, ext, command });
   }
   return rows;
@@ -33,9 +45,14 @@ function visibleRows(extensions: ipc.Extension[], needle: string): Row[] {
 export function Extensions({ shown }: Props) {
   const [extensions, setExtensions] = useState<ipc.Extension[]>([]);
   const [filter, setFilter] = useState("");
-  const [selected, setSelected] = useState(0);
+  // Plugin ids whose commands are folded away; plugins start unfolded.
+  const [folded, setFoldedIds] = useState<Set<string>>(new Set());
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Cmd is held: show the ⌘L hint in the filter field.
+  const [cmdHeld, setCmdHeld] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
 
   function load() {
     ipc
@@ -46,31 +63,62 @@ export function Extensions({ shown }: Props) {
 
   useEffect(() => {
     load();
-    inputRef.current?.focus();
+    tableRef.current?.focus();
     const unlisten = ipc.onIndexUpdated(load);
     return () => void unlisten.then((u) => u());
   }, [shown]);
 
-  const rows = visibleRows(extensions, filter.trim().toLowerCase());
-  const current = rows[Math.min(selected, rows.length - 1)];
+  // Window-level, so a Cmd released while focus is elsewhere (sidebar, another app) still clears it.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Meta") setCmdHeld(e.type === "keydown");
+    };
+    const release = () => setCmdHeld(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKey);
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKey);
+      window.removeEventListener("blur", release);
+    };
+  }, []);
+
+  const needle = filter.trim().toLowerCase();
+  const rows = visibleRows(extensions, needle, folded);
+  const selectedIndex = Math.max(
+    rows.findIndex((r) => r.id === selectedId),
+    0,
+  );
+  const current = rows[selectedIndex];
+
+  function setFolded(ext: ipc.Extension, fold: boolean) {
+    setFoldedIds((set) => {
+      const next = new Set(set);
+      if (fold) next.add(ext.id);
+      else next.delete(ext.id);
+      return next;
+    });
+  }
 
   function update(id: string, change: (ext: ipc.Extension) => ipc.Extension) {
     setExtensions((list) => list.map((ext) => (ext.id === id ? change(ext) : ext)));
   }
 
-  function toggle(row: Row) {
+  /** Flips the Enabled checkbox of the plugin `of`, or of its `command`. */
+  function toggle(of: ipc.Extension, command?: ipc.ExtensionCommand) {
     let saved: Promise<void>;
-    if (row.kind === "plugin") {
-      const enabled = !row.ext.enabled;
-      update(row.ext.id, (ext) => ({ ...ext, enabled }));
-      saved = ipc.setPluginEnabled(row.ext.id, enabled);
+    if (!command) {
+      const enabled = !of.enabled;
+      update(of.id, (ext) => ({ ...ext, enabled }));
+      saved = ipc.setPluginEnabled(of.id, enabled);
     } else {
-      const hidden = !row.command.hidden;
-      update(row.ext.id, (ext) => ({
+      const hidden = !command.hidden;
+      update(of.id, (ext) => ({
         ...ext,
-        commands: ext.commands.map((c) => (c.id === row.command.id ? { ...c, hidden } : c)),
+        commands: ext.commands.map((c) => (c.id === command.id ? { ...c, hidden } : c)),
       }));
-      saved = ipc.setCommandHidden(row.command.id, hidden);
+      saved = ipc.setCommandHidden(command.id, hidden);
     }
     saved.catch((e: unknown) => {
       setError(String(e));
@@ -78,67 +126,147 @@ export function Extensions({ shown }: Props) {
     });
   }
 
-  function onKeyDown(e: KeyboardEvent) {
+  /** Selection and toggling keys of the table. */
+  function navigate(e: KeyboardEvent): boolean {
     if (e.key === "ArrowDown" || (e.ctrlKey && e.code === "KeyN")) {
-      setSelected(moveSelection(selected, 1, rows.length));
+      setSelectedId(rows[moveSelection(selectedIndex, 1, rows.length)]?.id ?? null);
     } else if (e.key === "ArrowUp" || (e.ctrlKey && e.code === "KeyP")) {
-      setSelected(moveSelection(selected, -1, rows.length));
+      setSelectedId(rows[moveSelection(selectedIndex, -1, rows.length)]?.id ?? null);
     } else if (e.key === "Enter" && current) {
-      toggle(current);
-    } else if (e.key === "Escape" && filter) {
-      setFilter("");
-      setSelected(0);
+      toggle(current.ext, current.kind === "command" ? current.command : undefined);
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  function onFilterKeyDown(e: KeyboardEvent) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      // ↑↓ leave the field for the table (⌘L comes back), keeping the selected row.
+      tableRef.current?.focus();
+    } else if (e.key === "Enter" && current) {
+      toggle(current.ext, current.kind === "command" ? current.command : undefined);
+    } else if (e.key === "Escape") {
+      // First Esc clears the filter, the next one goes back to the table.
+      if (filter) setFilter("");
+      else tableRef.current?.focus();
     } else {
       return;
     }
     e.preventDefault();
   }
 
+  function onTableKeyDown(e: KeyboardEvent) {
+    if (navigate(e)) {
+      e.preventDefault();
+      return;
+    }
+    const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
+    if (e.key === " " && current) {
+      toggle(current.ext, current.kind === "command" ? current.command : undefined);
+    } else if (e.key === "ArrowRight" && current?.kind === "plugin") {
+      if (!current.expanded) setFolded(current.ext, false);
+      else setSelectedId(rows[selectedIndex + 1]?.id ?? current.id);
+    } else if (e.key === "ArrowLeft" && current) {
+      if (current.kind === "command") setSelectedId(pluginRowId(current.ext));
+      // While filtering, matches always show, so there's nothing to fold.
+      else if (current.expanded && !needle) setFolded(current.ext, true);
+    } else if (e.key === "Escape" && filter) {
+      setFilter("");
+    } else if (plain && e.key.length === 1) {
+      // Type to filter: the key lands in the field once it has focus.
+      inputRef.current?.focus();
+      return;
+    } else {
+      return;
+    }
+    e.preventDefault();
+  }
+
+  function onSectionKeyDown(e: KeyboardEvent) {
+    if (e.metaKey && e.code === "KeyL") {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+      e.preventDefault();
+    }
+  }
+
   return (
-    <section className={`${styles.section} ${styles.listSection}`}>
-      <h1 className={styles.title}>Extensions</h1>
-      <p className={styles.hint}>
-        Unchecked extensions and commands don&apos;t appear in search results.
+    <section className={`${settingsStyles.section} ${styles.section}`} onKeyDown={onSectionKeyDown}>
+      <h1 className={settingsStyles.title}>Extensions</h1>
+      <p className={settingsStyles.hint}>
+        Disabled extensions and commands don&apos;t appear in search results.
       </p>
-      <input
-        ref={inputRef}
-        className={styles.filter}
-        type="search"
-        placeholder="Filter commands"
-        value={filter}
-        role="combobox"
-        aria-expanded
-        aria-controls="settings-extensions"
-        aria-activedescendant={current ? rowId(current.id) : undefined}
-        onChange={(e) => {
-          setFilter(e.target.value);
-          setSelected(0);
-        }}
-        onKeyDown={onKeyDown}
-      />
-      {error && <p className={styles.error}>{error}</p>}
-      <ul id="settings-extensions" className={styles.list} role="listbox" aria-label="Extensions">
-        {rows.map((row, i) => (
-          <ExtensionRow
-            key={row.id}
-            row={row}
-            selected={row === current}
-            onToggle={() => {
-              setSelected(i);
-              toggle(row);
-            }}
-          />
-        ))}
-        {rows.length === 0 && extensions.length > 0 && (
-          <li className={styles.empty}>No commands</li>
-        )}
-      </ul>
-      <footer className={styles.footer}>
+      <div className={styles.filterField}>
+        <input
+          ref={inputRef}
+          className={styles.filter}
+          type="search"
+          placeholder="Filter commands"
+          value={filter}
+          role="combobox"
+          aria-expanded
+          aria-controls="settings-extensions"
+          aria-activedescendant={current ? domId(current.id) : undefined}
+          aria-keyshortcuts="Meta+L"
+          onChange={(e) => {
+            setFilter(e.target.value);
+            // New matches: start from the top.
+            setSelectedId(null);
+          }}
+          onKeyDown={onFilterKeyDown}
+        />
+        {cmdHeld && <kbd className={styles.shortcut}>⌘L</kbd>}
+      </div>
+      {error && <p className={settingsStyles.error}>{error}</p>}
+      <div
+        ref={tableRef}
+        className={styles.scroller}
+        tabIndex={0}
+        aria-activedescendant={current ? domId(current.id) : undefined}
+        onKeyDown={onTableKeyDown}
+      >
+        <table id="settings-extensions" className={styles.table} role="treegrid">
+          <thead>
+            <tr>
+              <th className={styles.nameColumn}>Name</th>
+              <th className={styles.typeColumn}>Type</th>
+              <th className={styles.enabledColumn}>Enabled</th>
+            </tr>
+          </thead>
+          <tbody>
+            {/* Rows get only stable values (state objects, setters), so the compiler can skip
+                re-rendering the ~hundreds of rows that didn't change on fold/select/toggle. */}
+            {rows.map((row) => (
+              <ExtensionRow
+                key={row.id}
+                id={row.id}
+                ext={row.ext}
+                command={row.kind === "command" ? row.command : undefined}
+                expanded={row.kind === "plugin" && row.expanded}
+                selected={row === current}
+                foldable={!needle}
+                onSelect={setSelectedId}
+                onToggle={toggle}
+                onFold={setFolded}
+              />
+            ))}
+          </tbody>
+        </table>
+        {rows.length === 0 && extensions.length > 0 && <p className={styles.empty}>No commands</p>}
+      </div>
+      <footer className={settingsStyles.footer}>
         <span>
-          <kbd className={styles.kbd}>↑↓</kbd> Select
+          <kbd className={settingsStyles.kbd}>↑↓</kbd> Select
         </span>
         <span>
-          <kbd className={styles.kbd}>↵</kbd> Enable / disable
+          <kbd className={settingsStyles.kbd}>←→</kbd> Fold
+        </span>
+        <span>
+          <kbd className={settingsStyles.kbd}>space</kbd> Enable / disable
+        </span>
+        <span>
+          <kbd className={settingsStyles.kbd}>⌘L</kbd> Filter
         </span>
       </footer>
     </section>
@@ -146,69 +274,105 @@ export function Extensions({ shown }: Props) {
 }
 
 interface RowProps {
-  row: Row;
+  id: string;
+  ext: ipc.Extension;
+  /** Set for a command row; a plugin row otherwise. */
+  command: ipc.ExtensionCommand | undefined;
+  /** Plugin rows: unfolded. */
+  expanded: boolean;
   selected: boolean;
-  onToggle: () => void;
+  /** Plugins can be folded (not while filtering: matches always show). */
+  foldable: boolean;
+  onSelect: (id: string) => void;
+  onToggle: (ext: ipc.Extension, command?: ipc.ExtensionCommand) => void;
+  onFold: (ext: ipc.Extension, fold: boolean) => void;
 }
 
-function ExtensionRow({ row, selected, onToggle }: RowProps) {
-  const ref = useRef<HTMLLIElement>(null);
-  const [icon, setIcon] = useState<string | null>(null);
-  const iconPath = row.kind === "command" ? row.command.icon : undefined;
-
-  useEffect(() => {
-    if (!iconPath) return;
-    let cancelled = false;
-    ipc
-      .appIcon(iconPath)
-      .then((url) => {
-        if (!cancelled) setIcon(url);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [iconPath]);
+function ExtensionRow({
+  id,
+  ext,
+  command,
+  expanded,
+  selected,
+  foldable,
+  onSelect,
+  onToggle,
+  onFold,
+}: RowProps) {
+  const ref = useRef<HTMLTableRowElement>(null);
+  const icon = useIcon(command?.icon);
 
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);
 
-  const plugin = row.kind === "plugin";
-  const checked = plugin ? row.ext.enabled : !row.command.hidden;
-  const title = plugin ? row.ext.title : row.command.title;
-  const dimmed = !checked || !row.ext.enabled;
-  const classes = [styles.app, plugin ? styles.plugin : styles.command];
+  const plugin = command === undefined;
+  const enabled = plugin ? ext.enabled : !command.hidden;
+  const title = plugin ? ext.title : command.title;
+  // A command of a disabled plugin keeps its own checkbox but is out of results anyway.
+  const dimmed = !enabled || !ext.enabled;
+  const classes = [styles.row, plugin ? styles.pluginRow : styles.commandRow];
   if (selected) classes.push(styles.selected);
 
   return (
-    <li
+    <tr
       ref={ref}
-      id={rowId(row.id)}
-      role="option"
+      id={domId(id)}
+      role="row"
+      aria-level={plugin ? 1 : 2}
+      aria-expanded={plugin ? expanded : undefined}
       aria-selected={selected}
-      aria-checked={checked}
       className={classes.join(" ")}
-      // Keep focus in the filter field.
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onToggle}
+      onClick={() => onSelect(id)}
+      onDoubleClick={plugin && foldable ? () => onFold(ext, expanded) : undefined}
     >
-      <input
-        className={styles.checkbox}
-        type="checkbox"
-        checked={checked}
-        tabIndex={-1}
-        readOnly
-        aria-label={plugin ? `Enable ${title}` : `Show ${title} in results`}
-      />
-      {/* Plugins have no icons of their own yet. */}
-      {icon ? (
-        <img className={styles.icon} src={icon} alt="" draggable={false} />
-      ) : (
-        !plugin && <span className={styles.icon} />
-      )}
-      <span className={dimmed ? `${styles.name} ${styles.dimmed}` : styles.name}>{title}</span>
-      {plugin && <span className={styles.count}>{row.ext.commands.length} commands</span>}
-    </li>
+      <td role="gridcell">
+        <div className={styles.nameCell}>
+          {plugin ? (
+            <button
+              type="button"
+              tabIndex={-1}
+              className={expanded ? `${styles.chevron} ${styles.open}` : styles.chevron}
+              aria-label={expanded ? `Fold ${title}` : `Unfold ${title}`}
+              disabled={!foldable}
+              // Don't take focus: keys stay with the table (Space must not also press the button).
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(id);
+                onFold(ext, expanded);
+              }}
+            >
+              ›
+            </button>
+          ) : icon ? (
+            <img className={styles.icon} src={icon} alt="" draggable={false} decoding="async" />
+          ) : (
+            <span className={styles.icon} />
+          )}
+          <span className={dimmed ? `${styles.name} ${styles.dimmed}` : styles.name}>{title}</span>
+          {plugin && <span className={styles.count}>{ext.commands.length}</span>}
+        </div>
+      </td>
+      <td role="gridcell" className={styles.type}>
+        {plugin ? "Plugin" : "Command"}
+      </td>
+      <td role="gridcell" className={styles.enabled}>
+        <input
+          type="checkbox"
+          tabIndex={-1}
+          checked={enabled}
+          readOnly
+          aria-label={plugin ? `Enable ${title}` : `Show ${title} in results`}
+          // Don't take focus: Space on a focused checkbox would toggle it a second time.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect(id);
+            onToggle(ext, command);
+          }}
+        />
+      </td>
+    </tr>
   );
 }

@@ -34,16 +34,25 @@ export function runCommand(id: string, query: string, position: number): Promise
 }
 
 const icons = new Map<string, Promise<string>>();
+const loadedIcons = new Map<string, string>();
 
 /** PNG data URL of the icon for `path` (a file path or `type:<uniform type id>`), memoized. */
 export function appIcon(path: string): Promise<string> {
   let icon = icons.get(path);
   if (!icon) {
     icon = invoke<string>("app_icon", { path });
-    icon.catch(() => icons.delete(path));
+    icon.then(
+      (url) => loadedIcons.set(path, url),
+      () => icons.delete(path),
+    );
     icons.set(path, icon);
   }
   return icon;
+}
+
+/** The icon for `path` if it has already been loaded, so rows can render it on mount. */
+export function loadedIcon(path: string): string | undefined {
+  return loadedIcons.get(path);
 }
 
 export function hidePanel(): Promise<void> {
