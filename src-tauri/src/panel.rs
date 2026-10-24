@@ -11,14 +11,15 @@ use objc2_app_kit::{
     NSWindowStyleMask,
 };
 use objc2_foundation::NSObject;
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::apps::AppIndex;
+use crate::geometry::Point;
+use crate::macos::{self, with_ns_window};
+use crate::positions::Positions;
+use crate::screens;
 
 pub const LABEL: &str = "panel";
-
-/// Fraction of the monitor height between its top edge and the panel's top edge.
-const TOP_OFFSET: f64 = 0.2;
 
 define_class!(
     // SAFETY (class swap in `init`): NSPanel adds no instance variables to NSWindow (both are
@@ -45,17 +46,9 @@ define_class!(
     }
 );
 
-/// Runs `f` with the window's `NSWindow`. Must be called on the main thread.
-fn with_ns_window<R>(window: &WebviewWindow, f: impl FnOnce(&NSWindow) -> R) -> tauri::Result<R> {
-    let ptr = window.ns_window()?.cast::<NSWindow>();
-    // SAFETY: tauri returns a valid NSWindow pointer that lives as long as `window`.
-    let ns_window = unsafe { &*ptr };
-    Ok(f(ns_window))
-}
-
 /// Converts the `panel` window into a non-activating panel. Call once from `setup`.
 pub fn init(app: &AppHandle) -> tauri::Result<()> {
-    let window = panel_window(app)?;
+    let window = window(app)?;
     with_ns_window(&window, |ns_window| {
         let object = (ns_window as *const NSWindow)
             .cast_mut()
@@ -81,29 +74,34 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
     })
 }
 
-fn panel_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
+pub fn window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     app.get_webview_window(LABEL)
         .ok_or(tauri::Error::WindowNotFound)
 }
 
 pub fn is_visible(app: &AppHandle) -> bool {
-    panel_window(app)
-        .and_then(|w| w.is_visible())
-        .unwrap_or(false)
+    window(app).and_then(|w| w.is_visible()).unwrap_or(false)
 }
 
-/// Shows the panel on the monitor under the cursor and gives it keyboard focus, without
-/// activating keyflow.
+/// Shows the panel on the monitor under the cursor, at the position saved for that monitor or the
+/// default one, and gives it keyboard focus without activating keyflow.
 pub fn show(app: &AppHandle) {
-    let Ok(window) = panel_window(app) else {
+    let Ok(window) = window(app) else {
         return;
     };
-    if let Err(err) = position_on_cursor_monitor(app, &window) {
-        log::warn!("could not position panel: {err}");
-    }
+    let origin = match target_origin(app, &window) {
+        Ok(origin) => origin,
+        Err(err) => {
+            log::warn!("could not position panel: {err}");
+            None
+        }
+    };
     let w = window.clone();
     let shown = app.run_on_main_thread(move || {
         let _ = with_ns_window(&w, |ns_window| {
+            if let Some(origin) = origin {
+                macos::set_top_left(ns_window, origin);
+            }
             ns_window.orderFrontRegardless();
             ns_window.makeKeyWindow();
         });
@@ -115,7 +113,7 @@ pub fn show(app: &AppHandle) {
 }
 
 pub fn hide(app: &AppHandle) {
-    let Ok(window) = panel_window(app) else {
+    let Ok(window) = window(app) else {
         return;
     };
     let _ = app.run_on_main_thread(move || {
@@ -131,18 +129,10 @@ pub fn toggle(app: &AppHandle) {
     }
 }
 
-fn position_on_cursor_monitor(app: &AppHandle, window: &WebviewWindow) -> tauri::Result<()> {
-    let cursor = app.cursor_position()?;
-    let monitor = match app.monitor_from_point(cursor.x, cursor.y)? {
-        Some(m) => m,
-        None => match window.primary_monitor()? {
-            Some(m) => m,
-            None => return Ok(()),
-        },
+fn target_origin(app: &AppHandle, window: &WebviewWindow) -> tauri::Result<Option<Point>> {
+    let Some(screen) = screens::screen_at_cursor(app)? else {
+        return Ok(None);
     };
-    let size = window.outer_size()?;
-    let (m_pos, m_size) = (monitor.position(), monitor.size());
-    let x = m_pos.x + (m_size.width as i32 - size.width as i32) / 2;
-    let y = m_pos.y + (m_size.height as f64 * TOP_OFFSET) as i32;
-    window.set_position(PhysicalPosition::new(x, y))
+    let (_, size) = screens::window_frame(window)?;
+    Ok(Some(app.state::<Positions>().origin_for(&screen, size)))
 }

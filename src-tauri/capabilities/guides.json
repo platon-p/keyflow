@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "guides",
+  "description": "Capability for the drag alignment guides window: listens to guides-update only",
+  "windows": ["guides"],
+  "permissions": ["core:event:default"]
+}

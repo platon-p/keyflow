@@ -5,6 +5,8 @@
   padding: 7px 10px;
   border-radius: 8px;
   cursor: default;
+  /* Rows are dragged out natively (drag_app_out), never as HTML5 drags. */
+  -webkit-user-drag: none;
 }
 
 .selected {

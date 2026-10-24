@@ -28,6 +28,22 @@
           "state": "active",
           "radius": 12
         }
+      },
+      {
+        "label": "guides",
+        "title": "keyflow guides",
+        "url": "guides.html",
+        "width": 800,
+        "height": 600,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "resizable": false,
+        "skipTaskbar": true,
+        "alwaysOnTop": true,
+        "shadow": false,
+        "focus": false,
+        "focusable": false
       }
     ],
     "security": {

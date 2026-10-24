@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { appIcon, type AppEntry } from "../lib/ipc";
+import { appIcon, dragAppOut, type AppEntry } from "../lib/ipc";
 import styles from "./ResultRow.module.css";
+
+/** Pointer travel (CSS px) with the button down that turns a press into a file drag. */
+const DRAG_THRESHOLD = 4;
 
 interface Props {
   id: string;
@@ -14,6 +17,10 @@ interface Props {
 export function ResultRow({ id, app, selected, hint, onOpen }: Props) {
   const ref = useRef<HTMLLIElement>(null);
   const [icon, setIcon] = useState<string | null>(null);
+  // Where the button went down, while a drag-out may still start.
+  const press = useRef<{ x: number; y: number } | null>(null);
+  // Set once a drag-out started, so the press doesn't also count as a click.
+  const draggedOut = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,11 +45,43 @@ export function ResultRow({ id, app, selected, hint, onOpen }: Props) {
       role="option"
       aria-selected={selected}
       className={selected ? `${styles.row} ${styles.selected}` : styles.row}
+      draggable={false}
       // Keep focus in the search field.
       onMouseDown={(e) => e.preventDefault()}
-      onClick={onOpen}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        press.current = { x: e.screenX, y: e.screenY };
+        draggedOut.current = false;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const start = press.current;
+        if (!start) return;
+        if ((e.buttons & 1) === 0) {
+          press.current = null;
+          return;
+        }
+        if (Math.hypot(e.screenX - start.x, e.screenY - start.y) < DRAG_THRESHOLD) return;
+        press.current = null;
+        draggedOut.current = true;
+        void dragAppOut(app.path);
+      }}
+      onPointerUp={() => {
+        press.current = null;
+      }}
+      onClick={() => {
+        if (draggedOut.current) {
+          draggedOut.current = false;
+          return;
+        }
+        onOpen();
+      }}
     >
-      {icon ? <img className={styles.icon} src={icon} alt="" /> : <span className={styles.icon} />}
+      {icon ? (
+        <img className={styles.icon} src={icon} alt="" draggable={false} />
+      ) : (
+        <span className={styles.icon} />
+      )}
       <span className={styles.name}>{app.name}</span>
       {hint !== undefined && (
         <kbd className={styles.hint} aria-label={`Command ${hint}`}>

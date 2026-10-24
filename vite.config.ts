@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 const host = process.env.TAURI_DEV_HOST;
 // Per-worktree dev port, see scripts/dev.
@@ -18,5 +19,14 @@ export default defineConfig(() => ({
     host: host || false,
     hmr: host ? { protocol: "ws", host, port: port + 1 } : undefined,
     watch: { ignored: ["**/src-tauri/**"] },
+  },
+  // Two pages: the launcher panel and the drag alignment guides window.
+  build: {
+    rolldownOptions: {
+      input: {
+        main: fileURLToPath(new URL("index.html", import.meta.url)),
+        guides: fileURLToPath(new URL("guides.html", import.meta.url)),
+      },
+    },
   },
 }));

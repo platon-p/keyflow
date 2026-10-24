@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ResultList, rowId } from "./components/ResultList";
 import { SearchField } from "./components/SearchField";
 import * as ipc from "./lib/ipc";
@@ -7,6 +7,18 @@ import styles from "./App.module.css";
 
 /** How long Cmd must be held before row numbers appear. */
 const HINT_DELAY_MS = 100;
+
+/**
+ * Whether a press on `target` at `clientX` grabs the window: everything except the search field,
+ * result rows and the result list's scrollbar.
+ */
+function isWindowSurface(target: EventTarget, clientX: number): boolean {
+  if (!(target instanceof Element) || target.closest("input, [role=option]")) return false;
+  if (target.matches("[role=listbox]")) {
+    return clientX < target.getBoundingClientRect().left + target.clientWidth;
+  }
+  return true;
+}
 
 export default function App() {
   const [query, setQuery] = useState("");
@@ -18,6 +30,7 @@ export default function App() {
   const [showHints, setShowHints] = useState(false);
   const hintTimer = useRef<number | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dragging = useRef(false);
   const queryRef = useRef("");
   // Responses for anything but the latest request are dropped.
   const lastRequest = useRef(0);
@@ -72,6 +85,20 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (e.button !== 0 || !isWindowSurface(e.target, e.clientX)) return;
+    // Keeps pointer events coming while the cursor is outside the (moving) window.
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragging.current = true;
+    void ipc.dragStart();
+  }
+
+  function endDrag() {
+    if (!dragging.current) return;
+    dragging.current = false;
+    void ipc.dragEnd();
+  }
+
   function onKeyDown(e: KeyboardEvent) {
     if (e.key === "Meta") {
       if (hintTimer.current === undefined) {
@@ -106,6 +133,20 @@ export default function App() {
       onKeyDown={onKeyDown}
       onKeyUp={(e) => {
         if (e.key === "Meta") hideHints();
+      }}
+      onPointerDown={onPointerDown}
+      onPointerMove={() => {
+        if (dragging.current) void ipc.dragMove();
+      }}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onLostPointerCapture={endDrag}
+      // Pressing the window surface must not take focus from the search field or select text.
+      onMouseDown={(e) => {
+        if (isWindowSurface(e.target, e.clientX)) e.preventDefault();
+      }}
+      onDoubleClick={(e) => {
+        if (isWindowSurface(e.target, e.clientX)) void ipc.resetPosition();
       }}
     >
       <SearchField

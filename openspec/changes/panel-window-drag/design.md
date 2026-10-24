@@ -100,6 +100,28 @@ The HTML row is `draggable={false}` (and the icon `img` too) so WebKit's own HTM
 *Alternative:* `tauri-plugin-drag` (CrabNebula) does the same; owning ~100 lines keeps AppKit interop in
 one style and avoids another plugin.
 
+## Implementation notes (decisions made while applying)
+
+- **Positioning goes through AppKit, not `set_position`.** tao's `set_outer_position` dispatches
+  `setFrameTopLeftPoint:` asynchronously, so a move would land a runloop turn late (and `panel::show`
+  would order the panel in before it moved). `macos.rs` gets `set_top_left`/`set_frame`, which take
+  tauri's top-left logical coordinates and apply them synchronously; drag, reset, show and the
+  guides window all use them.
+- **Own logical-point conversion instead of `monitor_from_point`.** tao scales each monitor by its own
+  factor and the cursor by the primary monitor's, so physical values aren't comparable on mixed-DPI
+  setups. `screens.rs` converts each back with the factor it was scaled by and finds the monitor
+  itself.
+- **Pure geometry in `geometry.rs`.** `snap()` (with its tests), the default origin and clamping live
+  there; `drag.rs` keeps the drag state and the command logic.
+- **Guides appear on the first real movement, not on `drag_start`.** Otherwise every click or
+  double-click on the surface would flash the guides. A press without movement also saves nothing.
+- **The result list's scrollbar is not window surface** (a press there scrolls), though the list's
+  padding between rows is.
+- **Vite 8:** the second entry uses `build.rolldownOptions.input` (`rollupOptions` is a deprecated
+  alias).
+- Drag commands are sync (run on the main thread) and still wrap AppKit work in
+  `run_on_main_thread`, which runs inline there.
+
 ## Risks / Trade-offs
 
 - [The panel hides on focus loss; a drag-out to the Dock/Finder doesn't move key status, but dropping

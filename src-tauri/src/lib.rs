@@ -1,7 +1,14 @@
 mod apps;
 mod commands;
+mod drag;
+mod drag_out;
+mod geometry;
+mod guides;
 mod hotkey;
+mod macos;
 mod panel;
+mod positions;
+mod screens;
 mod tray;
 
 use tauri::menu::{Menu, PredefinedMenuItem, Submenu};
@@ -17,13 +24,16 @@ pub fn run() {
         .plugin(hotkey::plugin())
         .manage(apps::AppIndex::default())
         .manage(apps::IconCache::default())
+        .manage(drag::Drag::default())
         // No Quit item (Cmd+Q must not kill the launcher), but keep Edit shortcuts working in
         // the search field.
         .menu(edit_only_menu)
         .setup(|app| {
             app.set_activation_policy(ActivationPolicy::Accessory);
             let handle = app.handle();
+            app.manage(positions::Positions::load(handle));
             panel::init(handle)?;
+            guides::init(handle)?;
             let hotkey_registered = hotkey::register(handle);
             tray::init(handle, hotkey_registered)?;
             app.state::<apps::AppIndex>().refresh(handle);
@@ -39,6 +49,11 @@ pub fn run() {
             commands::launch,
             commands::app_icon,
             commands::hide_panel,
+            commands::drag_start,
+            commands::drag_move,
+            commands::drag_end,
+            commands::reset_position,
+            commands::drag_app_out,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -9,6 +9,9 @@
   color: var(--text);
   font: inherit;
   font-size: 20px;
+  /* body disables selection for the window surface; the query stays selectable and copyable. */
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .input::placeholder {

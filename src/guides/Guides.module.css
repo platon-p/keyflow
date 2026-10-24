@@ -1,0 +1,19 @@
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Keeps the lines visible over both light and dark content. */
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6));
+}
+
+.guide {
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 1;
+  stroke-dasharray: 6 4;
+}
+
+.snapped {
+  stroke: #0a84ff;
+  stroke-width: 2;
+  stroke-dasharray: none;
+}

@@ -1,0 +1,45 @@
+//! The shared `unsafe` boundary between tauri windows and AppKit.
+
+use objc2::{MainThreadMarker, MainThreadOnly};
+use objc2_app_kit::{NSScreen, NSWindow};
+use objc2_foundation::{NSPoint, NSRect, NSSize};
+use tauri::WebviewWindow;
+
+use crate::geometry::{Point, Rect};
+
+/// Runs `f` with the window's `NSWindow`. Must be called on the main thread.
+pub fn with_ns_window<R>(
+    window: &WebviewWindow,
+    f: impl FnOnce(&NSWindow) -> R,
+) -> tauri::Result<R> {
+    debug_assert!(
+        MainThreadMarker::new().is_some(),
+        "with_ns_window called off the main thread"
+    );
+    let ptr = window.ns_window()?.cast::<NSWindow>();
+    // SAFETY: tauri returns a valid NSWindow pointer that lives as long as `window`.
+    let ns_window = unsafe { &*ptr };
+    Ok(f(ns_window))
+}
+
+/// Height of the primary screen, which anchors AppKit's bottom-left global coordinates.
+fn primary_screen_height(mtm: MainThreadMarker) -> f64 {
+    NSScreen::screens(mtm)
+        .firstObject()
+        .map(|screen| screen.frame().size.height)
+        .unwrap_or(0.0)
+}
+
+/// Moves the window so its top-left corner is at `p` (top-left-origin global logical points).
+/// Unlike tauri's `set_position`, this takes effect immediately.
+pub fn set_top_left(ns_window: &NSWindow, p: Point) {
+    let height = primary_screen_height(ns_window.mtm());
+    ns_window.setFrameTopLeftPoint(NSPoint::new(p.x, height - p.y));
+}
+
+/// Sets the window's frame to `r` (top-left-origin global logical points).
+pub fn set_frame(ns_window: &NSWindow, r: Rect) {
+    let height = primary_screen_height(ns_window.mtm());
+    let frame = NSRect::new(NSPoint::new(r.x, height - r.y - r.h), NSSize::new(r.w, r.h));
+    ns_window.setFrame_display(frame, true);
+}

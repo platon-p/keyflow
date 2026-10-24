@@ -49,3 +49,41 @@ export function onPanelShown(handler: () => void): Promise<UnlistenFn> {
 export function onIndexUpdated(handler: () => void): Promise<UnlistenFn> {
   return listen("index-updated", handler);
 }
+
+// Moving the panel: the UI only reports pointer down/move/up; Rust reads the cursor and positions
+// the panel (with snapping and guides).
+
+export function dragStart(): Promise<void> {
+  return invoke("drag_start");
+}
+
+export function dragMove(): Promise<void> {
+  return invoke("drag_move");
+}
+
+export function dragEnd(): Promise<void> {
+  return invoke("drag_end");
+}
+
+/** Moves the panel to the default position on its screen and forgets the saved one. */
+export function resetPosition(): Promise<void> {
+  return invoke("reset_position");
+}
+
+/** Starts a system file drag of the app bundle. Call while the mouse button is down. */
+export function dragAppOut(path: string): Promise<void> {
+  return invoke("drag_app_out", { path });
+}
+
+/** Guide positions in guides-window points; `snapX`/`snapY` mark the guides the panel sits on. */
+export interface GuidesUpdate {
+  left: number;
+  right: number;
+  top: number;
+  snapX: boolean;
+  snapY: boolean;
+}
+
+export function onGuidesUpdate(handler: (guides: GuidesUpdate) => void): Promise<UnlistenFn> {
+  return listen<GuidesUpdate>("guides-update", (e) => handler(e.payload));
+}
