@@ -3,10 +3,10 @@
 ## 1. Project scaffold and tooling
 
 - [x] 1.1 Record the stack in `.apm/instructions/stack.instructions.md`, fill the Checks section, run `apm compile`; verify `CLAUDE.md` contains the Stack section and the check commands
-- [ ] 1.2 Scaffold Tauri 2 + React + TS with `pnpm create tauri-app`, trim to the layout in design.md (`src-tauri/src/{lib,main,commands}.rs`, `src/{main,App}.tsx`, `src/lib/`); verify `pnpm tauri dev` opens a window
-- [ ] 1.3 Enable strict TS, add Prettier and ESLint flat config (typescript-eslint strict, react-hooks); verify `pnpm format:check` and `pnpm lint` exit 0 on the scaffold
-- [ ] 1.4 Add `pnpm check` running the JS checks plus `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` via `--manifest-path src-tauri/Cargo.toml`; verify it exits 0 (no JS test runner yet — add Vitest with the first TS test)
-- [ ] 1.5 Make the dev port configurable via `KEYFLOW_DEV_PORT` (Vite + `tauri dev --config` devUrl) behind `pnpm dev`; verify `KEYFLOW_DEV_PORT=1430 pnpm dev` serves on 1430
+- [x] 1.2 Scaffold Tauri 2 + React + TS with `pnpm create tauri-app`, trim to the layout in design.md (`src-tauri/src/{lib,main,commands}.rs`, `src/{main,App}.tsx`, `src/lib/`); verify `pnpm tauri dev` opens a window
+- [x] 1.3 Enable strict TS, add Prettier and ESLint flat config (typescript-eslint strict, react-hooks); verify `pnpm format:check` and `pnpm lint` exit 0 on the scaffold
+- [x] 1.4 Add `pnpm check` running the JS checks plus `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` via `--manifest-path src-tauri/Cargo.toml`; verify it exits 0 (no JS test runner yet — add Vitest with the first TS test)
+- [x] 1.5 Make the dev port configurable via `KEYFLOW_DEV_PORT` (Vite + `tauri dev --config` devUrl) behind `pnpm dev`; verify `KEYFLOW_DEV_PORT=1430 pnpm dev` serves on 1430
 - [ ] 1.6 Add executable `scripts/bootstrap` running `pnpm install`; verify `scripts/wt new tmp-check` installs deps in the new worktree, then `scripts/wt rm tmp-check --force`
 
 ## 2. App shell (menu bar utility)

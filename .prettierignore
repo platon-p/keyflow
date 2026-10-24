@@ -1,0 +1,16 @@
+dist
+src-tauri/target
+src-tauri/gen
+openspec
+.claude
+.codegraph
+pnpm-lock.yaml
+AGENTS.md
+CLAUDE.md
+# agent tooling (generated / managed by apm, openspec)
+.agents
+.apm
+.codex
+.mcp.json
+apm.yml
+apm.lock.yaml

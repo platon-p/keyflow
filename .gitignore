@@ -14,3 +14,10 @@
 .claude/settings.local.json
 .codegraph/
 apm_modules/
+
+# Node / build
+node_modules/
+dist/
+*.log
+*.local
+*.tsbuildinfo

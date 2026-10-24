@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Install project dependencies. Run by `scripts/wt new` in every fresh worktree.
+set -euo pipefail
+
+required="22.12.0"
+current="$(node -p 'process.versions.node' 2>/dev/null || echo 0)"
+if [[ "$(printf '%s\n%s\n' "$required" "$current" | sort -V | head -1)" != "$required" ]]; then
+  echo "bootstrap: Node >= $required required (found $current)" >&2
+  exit 1
+fi
+
+pnpm install --frozen-lockfile

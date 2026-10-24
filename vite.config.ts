@@ -1,0 +1,22 @@
+import { defineConfig } from "vite";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import babel from "@rolldown/plugin-babel";
+import process from "node:process";
+
+const host = process.env.TAURI_DEV_HOST;
+// Per-worktree dev port, see scripts/dev.
+const port = Number(process.env.KEYFLOW_DEV_PORT ?? 1420);
+
+export default defineConfig(() => ({
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+
+  // Keep Rust errors visible in `tauri dev`.
+  clearScreen: false,
+  server: {
+    port,
+    strictPort: true,
+    host: host || false,
+    hmr: host ? { protocol: "ws", host, port: port + 1 } : undefined,
+    watch: { ignored: ["**/src-tauri/**"] },
+  },
+}));
