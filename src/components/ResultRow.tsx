@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { appIcon, dragAppOut, type AppEntry } from "../lib/ipc";
 import styles from "./ResultRow.module.css";
 
@@ -84,7 +84,12 @@ export function ResultRow({ id, app, selected, hint, onOpen }: Props) {
       )}
       <span className={styles.name}>{app.name}</span>
       {hint !== undefined && (
-        <kbd className={styles.hint} aria-label={`Command ${hint}`}>
+        <kbd
+          className={styles.hint}
+          aria-label={`Command ${hint}`}
+          // Stagger the pop-in from the top row down.
+          style={{ "--hint-index": hint - 1 } as CSSProperties}
+        >
           {hint}
         </kbd>
       )}

@@ -55,7 +55,7 @@
 
 - [x] 8.1 Run `openspec validate scaffold-launcher --strict`; verify it passes
 - [x] 8.2 Run `pnpm check`; verify format, lint, TS, cargo fmt, clippy and cargo test all pass
-- [ ] 8.3 Manual checklist against the specs in `pnpm tauri dev`: hotkey from another app shows panel with focus in the field; editor stays the active app and receives keys after hide; panel appears over a full-screen app; warm show feels instant (< 100 ms, check with a log timestamp); reopen shows empty query; Esc clears then hides; Enter launches; click outside hides; no Dock icon; second launch reuses the instance; Cmd+Q hides instead of quitting; Cmd+C/V work in the field; Quit from the tray exits; Cmd+1…9 opens visible rows and hints appear after a 100 ms Cmd hold; app icons render; light and dark appearance look right
+- [ ] 8.3 Manual checklist against the specs in `pnpm tauri dev`: hotkey from another app shows panel with focus in the field; editor stays the active app and receives keys after hide; panel appears over a full-screen app; warm show feels instant (< 100 ms, check with a log timestamp); reopen shows empty query; Esc clears then hides; Enter launches; click outside hides; no Dock icon; second launch reuses the instance; Cmd+Q and Cmd+W hide instead of quitting; Cmd+C/V work in the field; Quit from the tray exits; Cmd+1…9 opens visible rows and hints appear after a 100 ms Cmd hold; app icons render; light and dark appearance look right
 - [x] 8.4 Update `README.md` with how to run (`pnpm install`, `pnpm dev`) and the checks; verify the commands run as written
 
 ## Workflow follow-up

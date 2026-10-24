@@ -137,3 +137,10 @@ square on its right edge. Hints SHALL disappear as soon as Cmd is released or th
 #### Scenario: Release hides hints
 - **WHEN** hints are shown and the user releases Cmd
 - **THEN** the hints disappear
+
+### Requirement: Cmd+W hides the panel
+Pressing Cmd+W while the panel is visible SHALL hide it, like closing a window.
+
+#### Scenario: Close with Cmd+W
+- **WHEN** the panel is visible and the user presses Cmd+W
+- **THEN** the panel hides and keyflow keeps running
