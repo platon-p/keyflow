@@ -1,0 +1,34 @@
+# Quick open by number
+
+Status: implemented — `change/scaffold-launcher` (manual check pending)
+
+## Requirements
+
+- «Сделай взаимодействие с элементом списка по cmd+<1..9>.»
+- «По cmd через задержку 100ms справа у элементов появляются их номера (в квадратике).»
+- «Добавь анимацию на возникновение этих чиселок.»
+
+## Behavior
+
+- Cmd+1…9 opens the 1st…9th **visible** row, counted from the topmost visible row (Alfred-style:
+  after scrolling, Cmd+1 is the new top row). No row for that number → nothing happens.
+- Holding Cmd ≥ 100 ms shows a small square badge with the number on the right of each of the first
+  nine visible rows. Release Cmd, panel blur or panel show hides them. A quick Cmd+A shows nothing.
+- Badges pop in (160 ms, slight overshoot, scale + 4 px slide) staggered 18 ms per row from the top;
+  no animation with "Reduce motion".
+
+## Implementation
+
+- `ResultList` computes the topmost visible row in `onScroll` (a row counts once half of it is in
+  view) and reports it to `App`; `App` maps `Digit1…Digit9` (by `KeyboardEvent.code`) to
+  `firstVisible + n − 1`. Meta keydown starts a 100 ms timer → `showHints`; Meta keyup / blur /
+  `panel-shown` clear it. `ResultRow` renders `<kbd>` with `--hint-index` for the stagger.
+
+## Decisions
+
+- Numbers relative to the viewport, not the list (the list holds up to 50 rows, ~8 visible).
+- Physical key codes so Cmd+digit works in any layout.
+
+## Open
+
+- Not tried by hand yet (Cmd+3, hold-Cmd hints, animation feel).
