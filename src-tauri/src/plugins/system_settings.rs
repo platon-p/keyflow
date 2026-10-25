@@ -144,6 +144,7 @@ impl Plugin for SystemSettingsPlugin {
                 icon: p.icon(),
                 file: None,
                 actions: Vec::new(),
+                shortcut: None,
             })
             .collect()
     }

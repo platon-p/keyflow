@@ -33,6 +33,8 @@ pub struct Command {
     pub file: Option<String>,
     /// What the actions popup (⌘K) offers; the first one is the default (↵). Filled by [`Plugins`].
     pub actions: Vec<Action>,
+    /// Label of the command's global shortcut (e.g. `⌃⌥T`). Filled by search.
+    pub shortcut: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

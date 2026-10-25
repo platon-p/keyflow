@@ -36,6 +36,7 @@ impl Plugin for QrPlugin {
             icon: ICON.to_owned(),
             file: None,
             actions: Vec::new(),
+            shortcut: None,
         }]
     }
 

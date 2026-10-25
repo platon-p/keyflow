@@ -16,6 +16,8 @@ export interface Command {
   file: string | null;
   /** The ⌘K actions; the first is the default (↵). */
   actions: Action[];
+  /** Label of the command's global shortcut, e.g. "⌃⌥T". */
+  shortcut: string | null;
 }
 
 export interface Action {

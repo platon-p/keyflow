@@ -507,6 +507,7 @@ impl Plugin for ClipboardPlugin {
             icon: ICON.to_owned(),
             file: None,
             actions: Vec::new(),
+            shortcut: None,
         }]
     }
 

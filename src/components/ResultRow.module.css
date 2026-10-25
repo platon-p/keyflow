@@ -46,12 +46,18 @@
   transition-delay: calc(var(--hint-index, 0) * 10ms);
 }
 
-.hint {
+/* The global shortcut (if any) and the number, over the subtitle at the right edge. */
+.hints {
   position: absolute;
   top: 0;
   right: 10px;
   bottom: 0;
-  margin: auto 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hint {
   min-width: 20px;
   height: 20px;
   box-sizing: border-box;
