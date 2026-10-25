@@ -1,6 +1,6 @@
 # Command actions (⌘K)
 
-Status: merged
+Status: implemented — change/action-number (number hint); rest merged
 
 ## Requirements
 
@@ -10,6 +10,8 @@ Status: merged
 - «дефолтное действие: Open command; Enter (значок). для приложений: надпись оверрайдится на
   `Open application`»
 - «ctrl+x - disable»
+
+- «добавь в тултипы вариант вызова по номеру» — clarified: in the ⌘K popup.
 
 ## Behavior
 
@@ -33,6 +35,9 @@ Status: merged
 - Footer shows `⌘K Actions`.
 - Hover highlights an action (and a result row in the panel) with a lighter tint but doesn't move
   the selection («на hover элемент должен подсвечиваться (но не выделяться)»).
+
+- The default action shows the row's ⌘1…9 number too (e.g. `Open application ⌘3 ↵`) when the
+  row has one (counted from the topmost visible row); ⌘<number> runs it from the popup as well.
 
 ## Implementation
 

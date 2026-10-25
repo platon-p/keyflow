@@ -11,12 +11,14 @@ interface Props {
   actions: Action[];
   onRun: (action: Action) => void;
   onClose: () => void;
+  /** The row's ⌘1…9 number: shown next to the default action, and ⌘<number> runs it here too. */
+  number?: number;
 }
 
 const actionId = (id: string) => `action-${id}`;
 
 /** The ⌘K popup: the selected item's actions, filterable, with their shortcuts. */
-export function ActionPanel({ title, actions: all, onRun, onClose }: Props) {
+export function ActionPanel({ title, actions: all, onRun, onClose, number }: Props) {
   const [filter, setFilter] = useState("");
   const [selected, setSelected] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -37,7 +39,10 @@ export function ActionPanel({ title, actions: all, onRun, onClose }: Props) {
     const shortcut = all.find(
       (a) => a.shortcut && a.shortcut !== "Enter" && matchesShortcut(e.nativeEvent, a.shortcut),
     );
-    if (e.key === "ArrowDown" || (e.ctrlKey && e.code === "KeyN")) {
+    const byNumber = number !== undefined && e.metaKey && e.code === `Digit${number}`;
+    if (byNumber) {
+      if (all[0]) onRun(all[0]);
+    } else if (e.key === "ArrowDown" || (e.ctrlKey && e.code === "KeyN")) {
       setSelected(moveSelection(selected, 1, actions.length));
     } else if (e.key === "ArrowUp" || (e.ctrlKey && e.code === "KeyP")) {
       setSelected(moveSelection(selected, -1, actions.length));
@@ -83,6 +88,9 @@ export function ActionPanel({ title, actions: all, onRun, onClose }: Props) {
               onClick={() => onRun(action)}
             >
               <span className={styles.name}>{action.title}</span>
+              {number !== undefined && action === all[0] && (
+                <kbd className={styles.kbd}>⌘{number}</kbd>
+              )}
               {action.shortcut && (
                 <kbd className={styles.kbd}>{formatShortcut(action.shortcut)}</kbd>
               )}

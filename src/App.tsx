@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ClipboardView } from "./clipboard/ClipboardView";
 import { ActionPanel } from "./components/ActionPanel";
-import { ResultList, rowId } from "./components/ResultList";
+import { NUMBERED_ROWS, ResultList, rowId } from "./components/ResultList";
 import { QuicklinkForm } from "./quicklinks/QuicklinkForm";
 import { QuicklinksView } from "./quicklinks/QuicklinksView";
 import { SearchField } from "./components/SearchField";
@@ -95,6 +95,12 @@ export default function App() {
   function closeActions() {
     setActionsFor(null);
     inputRef.current?.focus();
+  }
+
+  /** The row's ⌘1…9 number (counted from the topmost visible row), if it has one. */
+  function rowNumber(index: number): number | undefined {
+    const number = index - firstVisible + 1;
+    return number >= 1 && number <= NUMBERED_ROWS ? number : undefined;
   }
 
   /** Closes the current view. */
@@ -262,6 +268,7 @@ export default function App() {
               actions={actionsFor.command.actions}
               onRun={(action) => runAction(actionsFor.command, actionsFor.index, action)}
               onClose={closeActions}
+              number={rowNumber(actionsFor.index)}
             />
           )}
           <footer className={styles.footer}>

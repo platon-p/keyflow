@@ -103,3 +103,8 @@
     animation: none;
   }
 }
+
+/* The row number sits close to the default action's ↵. */
+.kbd + .kbd {
+  margin-left: -6px;
+}
