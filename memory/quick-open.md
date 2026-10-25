@@ -1,6 +1,6 @@
 # Quick open by number
 
-Status: implemented — change/hints-left (left hints); rest merged
+Status: merged
 
 ## Requirements
 
