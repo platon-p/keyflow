@@ -1,12 +1,12 @@
 //! The shared `unsafe` boundary between tauri windows and AppKit.
 
-use objc2::rc::autoreleasepool;
+use objc2::rc::{Retained, autoreleasepool};
 use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSHapticFeedbackManager, NSHapticFeedbackPattern, NSHapticFeedbackPerformanceTime,
     NSHapticFeedbackPerformer, NSScreen, NSWindow, NSWorkspace,
 };
-use objc2_foundation::{NSPoint, NSRect, NSSize, NSString, NSURL};
+use objc2_foundation::{NSDictionary, NSNumber, NSPoint, NSRect, NSSize, NSString, NSURL};
 use tauri::WebviewWindow;
 
 use crate::geometry::{Point, Rect};
@@ -68,4 +68,70 @@ pub fn open_url(url: &str) -> Result<(), String> {
             Err(format!("could not open {url}"))
         }
     })
+}
+
+// Accessibility: needed to post the ⌘V that pastes a clipboard history item.
+#[link(name = "ApplicationServices", kind = "framework")]
+unsafe extern "C" {
+    fn AXIsProcessTrustedWithOptions(options: *const NSDictionary) -> bool;
+    fn CGEventSourceCreate(state: i32) -> *mut std::ffi::c_void;
+    fn CGEventCreateKeyboardEvent(
+        source: *mut std::ffi::c_void,
+        key: u16,
+        down: bool,
+    ) -> *mut std::ffi::c_void;
+    fn CGEventSetFlags(event: *mut std::ffi::c_void, flags: u64);
+    fn CGEventPost(tap: u32, event: *mut std::ffi::c_void);
+    fn CGEventPostToPid(pid: i32, event: *mut std::ffi::c_void);
+    fn CFRelease(object: *const std::ffi::c_void);
+}
+
+/// Whether keyflow may post key events (Accessibility). With `prompt`, macOS shows its "allow in
+/// Privacy & Security" dialog if not.
+pub fn accessibility_trusted(prompt: bool) -> bool {
+    autoreleasepool(|_| {
+        let key = NSString::from_str("AXTrustedCheckOptionPrompt");
+        let value = NSNumber::new_bool(prompt);
+        let options = NSDictionary::from_slices(&[&*key], &[&*value]);
+        // SAFETY: a CFDictionary with the documented key; toll-free bridged from NSDictionary.
+        unsafe { AXIsProcessTrustedWithOptions(Retained::as_ptr(&options).cast()) }
+    })
+}
+
+/// Posts ⌘V to the app with keyboard focus, or straight to process `pid` (which then needn't have the
+/// keyboard — keyflow's panel can stay key). With `space_first`, a space is typed before it.
+/// Requires [`accessibility_trusted`].
+pub fn post_paste(pid: Option<i32>, space_first: bool) {
+    const KEY_V: u16 = 9; // ANSI "V"; ⌘-shortcuts match it in any layout.
+    const KEY_SPACE: u16 = 49;
+    const FLAG_COMMAND: u64 = 1 << 20;
+    if space_first {
+        post_key(pid, KEY_SPACE, 0);
+    }
+    post_key(pid, KEY_V, FLAG_COMMAND);
+}
+
+/// Posts a key press and release (`flags`: CGEventFlags) to the focused app or to process `pid`.
+fn post_key(pid: Option<i32>, key: u16, flags: u64) {
+    const COMBINED_SESSION_STATE: i32 = 0;
+    const HID_EVENT_TAP: u32 = 0;
+    // SAFETY: plain CoreGraphics calls; every created object is released once.
+    unsafe {
+        let source = CGEventSourceCreate(COMBINED_SESSION_STATE);
+        for down in [true, false] {
+            let event = CGEventCreateKeyboardEvent(source, key, down);
+            if event.is_null() {
+                continue;
+            }
+            CGEventSetFlags(event, flags);
+            match pid {
+                Some(pid) => CGEventPostToPid(pid, event),
+                None => CGEventPost(HID_EVENT_TAP, event),
+            }
+            CFRelease(event);
+        }
+        if !source.is_null() {
+            CFRelease(source);
+        }
+    }
 }

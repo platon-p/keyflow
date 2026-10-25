@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { ClipboardView } from "./clipboard/ClipboardView";
 import { ActionPanel } from "./components/ActionPanel";
 import { ResultList, rowId } from "./components/ResultList";
 import { SearchField } from "./components/SearchField";
@@ -15,7 +16,9 @@ const HINT_DELAY_MS = 100;
  * result rows and the result list's scrollbar.
  */
 function isWindowSurface(target: EventTarget, clientX: number): boolean {
-  if (!(target instanceof Element) || target.closest("input, [role=option]")) return false;
+  if (!(target instanceof Element) || target.closest("input, [role=option], [data-no-drag]")) {
+    return false;
+  }
   if (target.matches("[role=listbox]")) {
     return clientX < target.getBoundingClientRect().left + target.clientWidth;
   }
@@ -32,6 +35,8 @@ export default function App() {
   // Topmost visible row: Cmd+1…9 and the number hints count from here.
   const [firstVisible, setFirstVisible] = useState(0);
   const [showHints, setShowHints] = useState(false);
+  // A command's view (e.g. the clipboard history) replaces the command list until Esc.
+  const [view, setView] = useState<"commands" | ipc.View>("commands");
   // The result whose ⌘K actions popup is open.
   const [actionsFor, setActionsFor] = useState<{ command: ipc.Command; index: number } | null>(
     null,
@@ -100,18 +105,30 @@ export default function App() {
     const shown = ipc.onPanelShown(() => {
       hideHints();
       setActionsFor(null);
+      setView("commands");
       changeQuery("");
       inputRef.current?.focus();
     });
     const updated = ipc.onIndexUpdated(() => runSearch(queryRef.current));
+    const opened = ipc.onOpenView((v) => {
+      hideHints();
+      setActionsFor(null);
+      setView(v);
+    });
     return () => {
       window.removeEventListener("blur", hideHints);
       void shown.then((unlisten) => unlisten());
       void updated.then((unlisten) => unlisten());
+      void opened.then((unlisten) => unlisten());
     };
     // Subscribe once; handlers read the latest query through queryRef.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Back on the command list: the search field takes the keyboard again.
+  useEffect(() => {
+    if (view === "commands") inputRef.current?.focus();
+  }, [view]);
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     if (e.button !== 0 || !isWindowSurface(e.target, e.clientX)) return;
@@ -128,6 +145,14 @@ export default function App() {
   }
 
   function onKeyDown(e: KeyboardEvent) {
+    if (view !== "commands") {
+      // The view handles its own keys; window-level ones still work.
+      if (e.metaKey && (e.code === "KeyW" || e.code === "KeyQ")) void ipc.hidePanel();
+      else if (e.metaKey && e.code === "Comma") void ipc.openSettings();
+      else return;
+      e.preventDefault();
+      return;
+    }
     if (e.key === "Meta") {
       if (hintTimer.current === undefined) {
         hintTimer.current = window.setTimeout(() => setShowHints(true), HINT_DELAY_MS);
@@ -194,40 +219,47 @@ export default function App() {
         if (isWindowSurface(e.target, e.clientX)) void ipc.resetPosition();
       }}
     >
-      <SearchField
-        ref={inputRef}
-        value={query}
-        activeId={results.length > 0 ? rowId(selected) : undefined}
-        onChange={changeQuery}
-      />
-      {error && <div className={styles.error}>{error}</div>}
-      <ResultList
-        results={results}
-        selected={selected}
-        firstVisible={firstVisible}
-        showHints={showHints}
-        onFirstVisibleChange={setFirstVisible}
-        showEmpty={query.trim() !== ""}
-        onOpen={open}
-      />
-      {actionsFor && (
-        <ActionPanel
-          command={actionsFor.command}
-          onRun={(action) => runAction(actionsFor.command, actionsFor.index, action)}
-          onClose={closeActions}
-        />
+      {view === "clipboard" ? (
+        <ClipboardView onBack={() => setView("commands")} />
+      ) : (
+        <>
+          <SearchField
+            ref={inputRef}
+            value={query}
+            activeId={results.length > 0 ? rowId(selected) : undefined}
+            onChange={changeQuery}
+          />
+          {error && <div className={styles.error}>{error}</div>}
+          <ResultList
+            results={results}
+            selected={selected}
+            firstVisible={firstVisible}
+            showHints={showHints}
+            onFirstVisibleChange={setFirstVisible}
+            showEmpty={query.trim() !== ""}
+            onOpen={open}
+          />
+          {actionsFor && (
+            <ActionPanel
+              title={actionsFor.command.title}
+              actions={actionsFor.command.actions}
+              onRun={(action) => runAction(actionsFor.command, actionsFor.index, action)}
+              onClose={closeActions}
+            />
+          )}
+          <footer className={styles.footer}>
+            <span>
+              <kbd>↵</kbd> Open
+            </span>
+            <span>
+              <kbd>⌘K</kbd> Actions
+            </span>
+            <span>
+              <kbd>esc</kbd> Close
+            </span>
+          </footer>
+        </>
       )}
-      <footer className={styles.footer}>
-        <span>
-          <kbd>↵</kbd> Open
-        </span>
-        <span>
-          <kbd>⌘K</kbd> Actions
-        </span>
-        <span>
-          <kbd>esc</kbd> Close
-        </span>
-      </footer>
     </div>
   );
 }

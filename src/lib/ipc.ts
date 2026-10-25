@@ -210,3 +210,102 @@ export function setCommandShortcut(id: string, spec: string | null): Promise<str
 export function setCommandHidden(id: string, hidden: boolean): Promise<void> {
   return invoke("set_command_hidden", { id, hidden });
 }
+
+// Panel views opened by commands (e.g. the clipboard history).
+
+export type View = "clipboard";
+
+/** A command asked the panel to show one of its views. */
+export function onOpenView(handler: (view: View) => void): Promise<UnlistenFn> {
+  return listen<View>("open-view", (e) => handler(e.payload));
+}
+
+// Clipboard history (src-tauri/src/plugins/clipboard).
+
+export type ClipboardKind = "text" | "image" | "files";
+
+export interface ClipboardSummary {
+  id: number;
+  kind: ClipboardKind;
+  /** One line: first line of text, file name(s), "Image 1280×720". */
+  title: string;
+  sourceName: string | null;
+  /** Bundle path of the app it was copied in, for its icon. */
+  sourcePath: string | null;
+  /** Unix seconds. */
+  copied: number;
+  pinned: boolean;
+  /** Set when the item is a single web link. */
+  url: string | null;
+}
+
+export interface ClipboardDetail {
+  id: number;
+  kind: ClipboardKind;
+  text: string | null;
+  files: string[];
+  /** PNG data URL. */
+  image: string | null;
+  width: number | null;
+  height: number | null;
+  bytes: number | null;
+  sourceName: string | null;
+  sourcePath: string | null;
+  created: number;
+  copied: number;
+  pinned: boolean;
+}
+
+/** Pinned first, then most recently copied; filtered by `query` (text and file paths). */
+export function clipboardItems(query: string): Promise<ClipboardSummary[]> {
+  return invoke<ClipboardSummary[]>("clipboard_items", { query });
+}
+
+export function clipboardItem(id: number): Promise<ClipboardDetail> {
+  return invoke<ClipboardDetail>("clipboard_item", { id });
+}
+
+/**
+ * Copies the item and pastes it into the app in front, hiding the panel unless `keepOpen`. With
+ * `separate`, a text item is preceded by a typed space (successive pastes from one open panel).
+ * Resolves `false` when it only copied because Accessibility isn't granted yet (macOS was asked; the
+ * panel stays open).
+ */
+export function clipboardPaste(id: number, keepOpen = false, separate = false): Promise<boolean> {
+  return invoke<boolean>("clipboard_paste", { id, keepOpen, separate });
+}
+
+/** Copies the item and hides the panel. */
+export function clipboardCopy(id: number): Promise<void> {
+  return invoke("clipboard_copy", { id });
+}
+
+export function clipboardPin(id: number, pinned: boolean): Promise<void> {
+  return invoke("clipboard_pin", { id, pinned });
+}
+
+export function clipboardDelete(id: number): Promise<void> {
+  return invoke("clipboard_delete", { id });
+}
+
+const favicons = new Map<string, Promise<string>>();
+
+/** Data URL of the site icon for a link (fetched by keyflow from that site, cached), memoized. */
+export function clipboardFavicon(url: string): Promise<string> {
+  let icon = favicons.get(url);
+  if (!icon) {
+    icon = invoke<string>("clipboard_favicon", { url });
+    favicons.set(url, icon);
+  }
+  return icon;
+}
+
+/** Starts a system drag of the item (text, image file, files). Call while the mouse button is down. */
+export function clipboardDragOut(id: number): Promise<void> {
+  return invoke("clipboard_drag_out", { id });
+}
+
+/** The clipboard history changed (new copy, pin, delete). */
+export function onClipboardUpdated(handler: () => void): Promise<UnlistenFn> {
+  return listen("clipboard-updated", handler);
+}

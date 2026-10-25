@@ -246,7 +246,8 @@ pub fn plugin() -> TauriPlugin<Wry> {
                     tauri::async_runtime::spawn(async move {
                         let plugins = app.state::<Plugins>();
                         match plugins::run(&app, &plugins, &id, Origin::Shortcut) {
-                            Ok(()) => panel::hide(&app),
+                            Ok(()) if !plugins.opens_view(&id) => panel::hide(&app),
+                            Ok(()) => {}
                             Err(err) => log::warn!("shortcut for {id} failed: {err}"),
                         }
                     });

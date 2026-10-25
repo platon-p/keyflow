@@ -60,7 +60,9 @@ pub async fn run_command(
         position,
     };
     plugins::run(&app, &plugins, &id, origin)?;
-    panel::hide(&app);
+    if !plugins.opens_view(&id) {
+        panel::hide(&app);
+    }
     Ok(())
 }
 
@@ -143,7 +145,8 @@ pub fn reset_position(app: AppHandle) {
 pub fn drag_app_out(app: AppHandle, path: String) {
     on_main(&app, "drag_app_out", move |app| {
         let window = panel::window(app).map_err(|e| e.to_string())?;
-        with_ns_window(&window, |ns_window| drag_out::begin(ns_window, &path))
+        let payload = drag_out::Payload::Files(vec![path]);
+        with_ns_window(&window, |ns_window| drag_out::begin(ns_window, &payload))
             .map_err(|e| e.to_string())?
     });
 }
@@ -278,4 +281,65 @@ pub async fn set_command_hidden(
     });
     let _ = app.emit("index-updated", ());
     Ok(())
+}
+
+// Clipboard history view.
+
+#[tauri::command]
+pub async fn clipboard_items(
+    app: AppHandle,
+    query: String,
+) -> Result<Vec<plugins::clipboard::Summary>, String> {
+    plugins::clipboard::list(&app, &query)
+}
+
+#[tauri::command]
+pub async fn clipboard_item(app: AppHandle, id: i64) -> Result<plugins::clipboard::Detail, String> {
+    plugins::clipboard::detail(&app, id)
+}
+
+/// Returns `false` when it only copied because Accessibility isn't granted yet.
+#[tauri::command]
+pub async fn clipboard_paste(
+    app: AppHandle,
+    id: i64,
+    keep_open: bool,
+    separate: bool,
+) -> Result<bool, String> {
+    plugins::clipboard::paste(&app, id, keep_open, separate)
+}
+
+#[tauri::command]
+pub async fn clipboard_copy(app: AppHandle, id: i64) -> Result<(), String> {
+    plugins::clipboard::copy(&app, id)
+}
+
+#[tauri::command]
+pub async fn clipboard_pin(app: AppHandle, id: i64, pinned: bool) -> Result<(), String> {
+    plugins::clipboard::set_pinned(&app, id, pinned)
+}
+
+#[tauri::command]
+pub async fn clipboard_delete(app: AppHandle, id: i64) -> Result<(), String> {
+    plugins::clipboard::delete(&app, id)
+}
+
+/// Starts a system drag of clipboard item `id` (text, its image file, or its files). Call while the
+/// mouse button is down.
+#[tauri::command]
+pub fn clipboard_drag_out(app: AppHandle, id: i64) {
+    on_main(&app, "clipboard_drag_out", move |app| {
+        let payload = plugins::clipboard::drag_payload(app, id)?;
+        let window = panel::window(app).map_err(|e| e.to_string())?;
+        with_ns_window(&window, |ns_window| drag_out::begin(ns_window, &payload))
+            .map_err(|e| e.to_string())?
+    });
+}
+
+/// Data URL of a link's site icon (fetched from the site, cached).
+#[tauri::command]
+pub async fn clipboard_favicon(app: AppHandle, url: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || plugins::clipboard::favicon(&app, &url))
+        .await
+        .map_err(|e| e.to_string())?
 }

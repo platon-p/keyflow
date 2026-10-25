@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import type { Action, Command } from "../lib/ipc";
+import type { Action } from "../lib/ipc";
 import { moveSelection } from "../lib/navigation";
 import { formatShortcut, matchesShortcut } from "../lib/shortcut";
 import styles from "./ActionPanel.module.css";
 
 interface Props {
-  command: Command;
+  /** What the actions apply to (a command, a clipboard item). */
+  title: string;
+  /** The first one is the default (↵). */
+  actions: Action[];
   onRun: (action: Action) => void;
   onClose: () => void;
 }
 
 const actionId = (id: string) => `action-${id}`;
 
-/** The ⌘K popup: the selected command's actions, filterable, with their shortcuts. */
-export function ActionPanel({ command, onRun, onClose }: Props) {
+/** The ⌘K popup: the selected item's actions, filterable, with their shortcuts. */
+export function ActionPanel({ title, actions: all, onRun, onClose }: Props) {
   const [filter, setFilter] = useState("");
   const [selected, setSelected] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -23,13 +26,11 @@ export function ActionPanel({ command, onRun, onClose }: Props) {
   }, []);
 
   const needle = filter.trim().toLowerCase();
-  const actions = needle
-    ? command.actions.filter((a) => a.title.toLowerCase().includes(needle))
-    : command.actions;
+  const actions = needle ? all.filter((a) => a.title.toLowerCase().includes(needle)) : all;
   const current = actions[Math.min(selected, actions.length - 1)];
 
   function onKeyDown(e: KeyboardEvent) {
-    const shortcut = command.actions.find(
+    const shortcut = all.find(
       (a) => a.shortcut && a.shortcut !== "Enter" && matchesShortcut(e.nativeEvent, a.shortcut),
     );
     if (e.key === "ArrowDown" || (e.ctrlKey && e.code === "KeyN")) {
@@ -58,10 +59,10 @@ export function ActionPanel({ command, onRun, onClose }: Props) {
     <div
       className={styles.panel}
       role="dialog"
-      aria-label={`Actions for ${command.title}`}
+      aria-label={`Actions for ${title}`}
       onKeyDown={onKeyDown}
     >
-      <div className={styles.title}>{command.title}</div>
+      <div className={styles.title}>{title}</div>
       <ul id="actions" className={styles.list} role="listbox">
         {actions.map((action) => (
           <li
