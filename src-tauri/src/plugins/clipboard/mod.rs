@@ -4,6 +4,7 @@
 //! Storage: `clipboard.sqlite` and `clipboard-images/*.png` in the app data dir. Nothing leaves the
 //! machine.
 
+mod favicon;
 mod pasteboard;
 mod store;
 
@@ -42,6 +43,7 @@ const UPDATED_EVENT: &str = "clipboard-updated";
 pub struct Clipboard {
     store: Option<Mutex<Store>>,
     images: PathBuf,
+    favicons: favicon::Favicons,
     /// Pasteboard change count last seen by the monitor.
     seen: AtomicIsize,
 }
@@ -63,6 +65,7 @@ impl Clipboard {
         Self {
             store,
             images,
+            favicons: favicon::Favicons::new(dir.join("clipboard-favicons")),
             seen: AtomicIsize::new(-1),
         }
     }
@@ -72,6 +75,7 @@ impl Clipboard {
         Self {
             store: None,
             images: PathBuf::new(),
+            favicons: favicon::Favicons::new(std::env::temp_dir().join("keyflow-favicons")),
             seen: AtomicIsize::new(-1),
         }
     }
@@ -442,6 +446,11 @@ pub fn paste(app: &AppHandle, id: i64, keep_open: bool, separate: bool) -> Resul
         macos::post_paste(None, space_first);
     });
     Ok(true)
+}
+
+/// Data URL of the site icon for a link item's `url`. Blocking (network).
+pub fn favicon(app: &AppHandle, url: &str) -> Result<String, String> {
+    app.state::<Clipboard>().favicons.get(url)
 }
 
 /// What dragging item `id` out of the panel carries: its text, its files, or its image file.

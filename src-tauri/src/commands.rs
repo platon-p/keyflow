@@ -335,3 +335,11 @@ pub fn clipboard_drag_out(app: AppHandle, id: i64) {
             .map_err(|e| e.to_string())?
     });
 }
+
+/// Data URL of a link's site icon (fetched from the site, cached).
+#[tauri::command]
+pub async fn clipboard_favicon(app: AppHandle, url: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || plugins::clipboard::favicon(&app, &url))
+        .await
+        .map_err(|e| e.to_string())?
+}

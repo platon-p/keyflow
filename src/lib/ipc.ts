@@ -288,6 +288,18 @@ export function clipboardDelete(id: number): Promise<void> {
   return invoke("clipboard_delete", { id });
 }
 
+const favicons = new Map<string, Promise<string>>();
+
+/** Data URL of the site icon for a link (fetched by keyflow from that site, cached), memoized. */
+export function clipboardFavicon(url: string): Promise<string> {
+  let icon = favicons.get(url);
+  if (!icon) {
+    icon = invoke<string>("clipboard_favicon", { url });
+    favicons.set(url, icon);
+  }
+  return icon;
+}
+
 /** Starts a system drag of the item (text, image file, files). Call while the mouse button is down. */
 export function clipboardDragOut(id: number): Promise<void> {
   return invoke("clipboard_drag_out", { id });

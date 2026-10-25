@@ -225,22 +225,30 @@ interface RowProps {
   onPaste: (item: ipc.ClipboardSummary) => void;
 }
 
-/** The site's favicon for a link (loaded by the web view straight from the site). */
-function faviconUrl(url: string): string | undefined {
-  try {
-    return `${new URL(url).origin}/favicon.ico`;
-  } catch {
-    return undefined;
-  }
+/** The site icon for a link, once loaded; `undefined` while loading or if the site has none. */
+function useFavicon(url: string | null): string | undefined {
+  const [loaded, setLoaded] = useState<{ url: string; icon: string } | null>(null);
+  useEffect(() => {
+    if (!url) return;
+    let cancelled = false;
+    ipc
+      .clipboardFavicon(url)
+      .then((icon) => {
+        if (!cancelled) setLoaded({ url, icon });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [url]);
+  return url && loaded?.url === url ? loaded.icon : undefined;
 }
 
 function Row({ item, selected, onSelect, onPaste }: RowProps) {
   const ref = useRef<HTMLLIElement>(null);
   const appIcon = useIcon(item.sourcePath ?? undefined);
-  const favicon = item.url ? faviconUrl(item.url) : undefined;
-  // Sites without /favicon.ico fall back to the source app's icon.
-  const [faviconFailed, setFaviconFailed] = useState(false);
-  const icon = favicon && !faviconFailed ? favicon : appIcon;
+  // Links show their site's icon; until it loads, or without one, the source app's.
+  const icon = useFavicon(item.url) ?? appIcon;
   // Where the button went down, while a drag out may still start.
   const press = useRef<{ x: number; y: number } | null>(null);
 
@@ -282,15 +290,7 @@ function Row({ item, selected, onSelect, onPaste }: RowProps) {
       onDoubleClick={() => onPaste(item)}
     >
       {icon ? (
-        <img
-          className={styles.icon}
-          src={icon}
-          alt=""
-          draggable={false}
-          onError={() => {
-            if (icon === favicon) setFaviconFailed(true);
-          }}
-        />
+        <img className={styles.icon} src={icon} alt="" draggable={false} />
       ) : (
         <span className={styles.icon} />
       )}

@@ -32,9 +32,10 @@ Status: implemented — change/clipboard-history
   («после вставки элемент двигается в топ и приходится искать соседа»); ↵ / ⌘↵ still do. **⌘↵ Copy** (copy, hide); **⇧⌘P Pin / Unpin**; **⌃X Delete**; ⌘K opens the same actions
   popup as for commands. Esc clears the search, then goes back to the command list.
 - A text item that is exactly one http(s) link shows the **site's favicon** instead of the source app
-  icon («ссылки должны показываться как favicon»): the web view loads `<origin>/favicon.ico` directly
-  from the site (falls back to the app icon if that fails). This is the only network access — it
-  tells that site its link is in your history; no third-party favicon service.
+  icon («ссылки должны показываться как favicon»): keyflow reads the site's home page for its declared
+  icons (`<link rel=icon / apple-touch-icon>`, largest first), else `/favicon.ico`; the app icon shows
+  until it loads or if there is none. This is the only network access — it tells that site its link
+  is in your history; no third-party favicon service.
 - Rows are **draggable** into other apps («элементы clipboard history должны быть draggable»): text
   as text, images as their PNG file, files as files (after a 4 px move with the button down; a click
   still selects, a double click pastes).
@@ -59,6 +60,10 @@ Status: implemented — change/clipboard-history
   no hide; ⌘V goes straight to the frontmost app's process (`CGEventPostToPid`), since keyflow's panel
   keeps the keyboard. The view remembers a keep-open paste happened (reset when the view remounts, i.e.
   every panel show) and asks for `separate`; Rust then types a space (keycode 49) before ⌘V for text.
+- Favicons: `plugins/clipboard/favicon.rs` fetches in Rust (NSURLSession) because many sites send
+  `Cross-Origin-Resource-Policy: same-origin`, which blocked loading `/favicon.ico` in the web view
+  (Instagram didn't show). Cached per origin in memory and in `clipboard-favicons/` (an empty file =
+  "no icon", not asked again). The `<link>` parsing is unit-tested.
 - Drag out: `drag_out.rs` now takes a `Payload` (`Files` / `Text`, several dragging items fan out);
   `clipboard_drag_out(id)` builds it from the item (`clipboard::drag_payload`; images use the stored
   `clipboard-images/*.png`).
