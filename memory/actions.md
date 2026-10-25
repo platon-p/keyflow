@@ -1,6 +1,6 @@
 # Command actions (⌘K)
 
-Status: implemented — change/action-number (number hints); rest merged
+Status: merged
 
 ## Requirements
 
