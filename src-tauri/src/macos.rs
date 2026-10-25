@@ -82,6 +82,7 @@ unsafe extern "C" {
     ) -> *mut std::ffi::c_void;
     fn CGEventSetFlags(event: *mut std::ffi::c_void, flags: u64);
     fn CGEventPost(tap: u32, event: *mut std::ffi::c_void);
+    fn CGEventPostToPid(pid: i32, event: *mut std::ffi::c_void);
     fn CFRelease(object: *const std::ffi::c_void);
 }
 
@@ -97,8 +98,9 @@ pub fn accessibility_trusted(prompt: bool) -> bool {
     })
 }
 
-/// Posts ⌘V to the app with keyboard focus. Requires [`accessibility_trusted`].
-pub fn post_paste() {
+/// Posts ⌘V to the app with keyboard focus, or straight to process `pid` (which then needn't have the
+/// keyboard — keyflow's panel can stay key). Requires [`accessibility_trusted`].
+pub fn post_paste(pid: Option<i32>) {
     const COMBINED_SESSION_STATE: i32 = 0;
     const HID_EVENT_TAP: u32 = 0;
     const KEY_V: u16 = 9; // ANSI "V"; ⌘-shortcuts match it in any layout.
@@ -112,7 +114,10 @@ pub fn post_paste() {
                 continue;
             }
             CGEventSetFlags(event, FLAG_COMMAND);
-            CGEventPost(HID_EVENT_TAP, event);
+            match pid {
+                Some(pid) => CGEventPostToPid(pid, event),
+                None => CGEventPost(HID_EVENT_TAP, event),
+            }
             CFRelease(event);
         }
         if !source.is_null() {

@@ -21,6 +21,7 @@ const PASTE: ipc.Action = { id: "paste", title: "Paste", shortcut: "Enter" };
 function actionsFor(item: ipc.ClipboardSummary): ipc.Action[] {
   return [
     PASTE,
+    { id: "paste-keep-open", title: "Paste and Keep Window Open", shortcut: "alt+Enter" },
     { id: "copy", title: "Copy to Clipboard", shortcut: "super+Enter" },
     { id: "pin", title: item.pinned ? "Unpin" : "Pin", shortcut: "shift+super+KeyP" },
     { id: "delete", title: "Delete", shortcut: "control+KeyX" },
@@ -93,8 +94,9 @@ export function ClipboardView({ onBack }: Props) {
     const fail = (e: unknown) => setMessage({ text: String(e), error: true });
     switch (action.id) {
       case "paste":
+      case "paste-keep-open":
         ipc
-          .clipboardPaste(item.id)
+          .clipboardPaste(item.id, action.id === "paste-keep-open")
           .then((pasted) => {
             if (!pasted) {
               setMessage({
@@ -190,6 +192,9 @@ export function ClipboardView({ onBack }: Props) {
       <footer className={styles.footer}>
         <span>
           <kbd>↵</kbd> Paste
+        </span>
+        <span>
+          <kbd>⌥↵</kbd> Paste, keep open
         </span>
         <span>
           <kbd>⌘↵</kbd> Copy

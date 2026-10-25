@@ -26,7 +26,8 @@ Status: implemented — change/clipboard-history
   text, file name(s), "Image 1280×720"); right a preview of the selected item (text, image, file list)
   with metadata: source app, copied time, characters / size / dimensions.
 - Keys: ↑↓ select; **↵ Paste** (copy to the clipboard, hide the panel, ⌘V into the app that was in
-  front); **⌘↵ Copy** (copy, hide); **⇧⌘P Pin / Unpin**; **⌃X Delete**; ⌘K opens the same actions
+  front); **⌥↵ Paste and Keep Window Open** («alt+enter… делает вставку но не закрывает
+  окно»); **⌘↵ Copy** (copy, hide); **⇧⌘P Pin / Unpin**; **⌃X Delete**; ⌘K opens the same actions
   popup as for commands. Esc clears the search, then goes back to the command list.
 - Without Accessibility permission, ↵ copies, asks macOS for the permission and says so in the view.
 - Items older than 3 months (by last copy) are deleted unless pinned (checked at startup).
@@ -45,7 +46,9 @@ Status: implemented — change/clipboard-history
   clipboard at launch isn't recorded). keyflow's own writes update `seen`, so they don't count as
   copies; copying/pasting from the history `touch`es the item (moves it to the top).
 - Paste: `macos::accessibility_trusted(prompt)` (`AXIsProcessTrustedWithOptions`), pasteboard write,
-  `panel::hide`, then 120 ms later `macos::post_paste` (CGEvent ⌘V, keycode 9, HID tap).
+  `panel::hide`, then 120 ms later `macos::post_paste(None)` (CGEvent ⌘V, keycode 9, HID tap). ⌥↵:
+  no hide; ⌘V goes straight to the frontmost app's process (`CGEventPostToPid`), since keyflow's panel
+  keeps the keyboard.
 - Platform: `Plugin::opens_view` — `run_command` and the shortcut handler don't hide the panel for
   such commands; the plugin's `run` shows the panel if needed and emits `open-view`. `App.tsx` keeps a
   `view` state (reset on `panel-shown`) and renders `ClipboardView` instead of the command list; in a
@@ -76,5 +79,7 @@ Manual checks (not done):
 - ↵ the first time → macOS asks for Accessibility, the view says it copied; after allowing (may need a
   restart of keyflow), ↵ pastes into the previous app. ⌘↵ copies; ⇧⌘P pins (dot, stays on top); ⌃X
   deletes; ⌘K shows the actions; Esc clears search, then returns to commands.
+- ⌥↵ pastes into the app behind while the panel stays open (CGEventPostToPid to an app that isn't
+  key — unverified that every app accepts it).
 - Assign a global shortcut to Clipboard History in Extensions → it opens the panel on the history.
 - Dev and release builds need Accessibility separately (different binaries).

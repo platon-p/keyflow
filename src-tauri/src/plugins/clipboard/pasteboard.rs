@@ -134,3 +134,10 @@ pub fn source_app() -> (Option<String>, Option<String>) {
         (name, path)
     })
 }
+
+/// Process id of the frontmost app unless it is keyflow (whose panel never activates it).
+pub fn frontmost_pid() -> Option<i32> {
+    let app = NSWorkspace::sharedWorkspace().frontmostApplication()?;
+    let pid = app.processIdentifier();
+    (pid != std::process::id() as i32).then_some(pid)
+}

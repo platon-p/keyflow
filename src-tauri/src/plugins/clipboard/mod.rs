@@ -400,19 +400,25 @@ pub fn copy(app: &AppHandle, id: i64) -> Result<(), String> {
     Ok(())
 }
 
-/// Copies item `id`, hides the panel and pastes it into the app in front with ⌘V. Without
-/// Accessibility permission it only copies, asks macOS for the permission and returns `false`
-/// (the panel stays open so the view can say so).
-pub fn paste(app: &AppHandle, id: i64) -> Result<bool, String> {
+/// Copies item `id` and pastes it into the app in front with ⌘V, hiding the panel first unless
+/// `keep_open` (then ⌘V is sent to that app's process directly, and the panel keeps the keyboard).
+/// Without Accessibility permission it only copies, asks macOS for the permission and returns
+/// `false` (the panel stays open so the view can say so).
+pub fn paste(app: &AppHandle, id: i64, keep_open: bool) -> Result<bool, String> {
     put_on_pasteboard(app, id)?;
     if !macos::accessibility_trusted(true) {
         return Ok(false);
+    }
+    if keep_open {
+        let pid = pasteboard::frontmost_pid().ok_or("No app to paste into")?;
+        macos::post_paste(Some(pid));
+        return Ok(true);
     }
     panel::hide(app);
     std::thread::spawn(|| {
         // Let the panel go and the previous app take the keyboard back.
         std::thread::sleep(Duration::from_millis(120));
-        macos::post_paste();
+        macos::post_paste(None);
     });
     Ok(true)
 }

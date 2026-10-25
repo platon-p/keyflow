@@ -264,11 +264,12 @@ export function clipboardItem(id: number): Promise<ClipboardDetail> {
 }
 
 /**
- * Copies the item, hides the panel and pastes it into the app in front. Resolves `false` when it
- * only copied because Accessibility isn't granted yet (macOS was asked; the panel stays open).
+ * Copies the item and pastes it into the app in front, hiding the panel unless `keepOpen`. Resolves
+ * `false` when it only copied because Accessibility isn't granted yet (macOS was asked; the panel
+ * stays open).
  */
-export function clipboardPaste(id: number): Promise<boolean> {
-  return invoke<boolean>("clipboard_paste", { id });
+export function clipboardPaste(id: number, keepOpen = false): Promise<boolean> {
+  return invoke<boolean>("clipboard_paste", { id, keepOpen });
 }
 
 /** Copies the item and hides the panel. */
