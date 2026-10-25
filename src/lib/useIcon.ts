@@ -5,6 +5,16 @@ import { appIcon, clipboardFavicon, loadedIcon } from "./ipc";
  * The icon for `path` (see `appIcon`). An already loaded icon is returned on the first render, so
  * remounting many rows (unfolding a list, re-running a search) costs no extra render per row.
  */
+/**
+ * macOS app icons leave a margin around their body (824 of 1024 px). Our own icons are drawn edge
+ * to edge on a 64-unit canvas, so they get the same margin to look as big as app icons.
+ */
+const INSET_VIEWBOX = (() => {
+  const size = 64 / (824 / 1024);
+  const offset = (size - 64) / 2;
+  return `${-offset} ${-offset} ${size} ${size}`;
+})();
+
 /** Icons drawn here instead of taken from a bundle (`builtin:<name>` keys). */
 const BUILTIN: Record<string, string> = {
   clipboard: svg(
@@ -92,16 +102,6 @@ function load(path: string): Promise<string> {
   if (!path.startsWith(FAVICON)) return appIcon(path);
   return clipboardFavicon(path.slice(FAVICON.length)).then(insetImage, () => BUILTIN.link ?? "");
 }
-
-/**
- * macOS app icons leave a margin around their body (824 of 1024 px). Our own icons are drawn edge
- * to edge on a 64-unit canvas, so they get the same margin to look as big as app icons.
- */
-const INSET_VIEWBOX = (() => {
-  const size = 64 / (824 / 1024);
-  const offset = (size - 64) / 2;
-  return `${-offset} ${-offset} ${size} ${size}`;
-})();
 
 function svg(body: string): string {
   const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${INSET_VIEWBOX}">${body}</svg>`;
