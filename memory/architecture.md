@@ -22,23 +22,24 @@ Status: current
 
 ## Module map (Rust, `src-tauri/src/`)
 
-| Module               | Role                                                                                                                         |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `lib.rs`             | Builder: plugins (single-instance first), managed state, Edit-only app menu, setup, window events, commands                  |
-| `panel.rs`           | Launcher window as a non-activating `NSPanel` (class swap), show/hide/toggle, positioning                                    |
-| `hotkey.rs`          | All global shortcuts: launcher hotkey + per-command shortcuts; `sync` re-registers all; pause/resume                         |
-| `tray.rs`            | Menu bar item: Show / (Hotkey unavailable) / Settings… / Quit; rebuilt on hotkey change                                      |
-| `settings.rs`        | `settings.json` store (hotkey, hidden commands, disabled plugins, command shortcuts; v1→v2 migration)                        |
-| `settings_window.rs` | Settings window show/hide (regular window, created hidden at startup)                                                        |
-| `apps/`              | `scan` (discover `.app`s), `launch` / `hide` (NSWorkspace), `icon` (PNG data URLs, cached), `AppIndex`                       |
-| `plugins/`           | Platform: `Command`, `Action`, `Plugin` trait, `Plugins` registry, `run`, `rank`, `usage`, `history`                         |
-| `plugins/apps.rs` …  | Plugins: `apps`, `system_settings`, `clipboard/` (`store` SQLite, `pasteboard`, `favicon`), `qr`, `quicklinks`, `calculator` |
-| `toast.rs`           | Click-through toast window (HUD at the bottom of the cursor's screen), `toast::show` from any thread                         |
-| `http.rs`            | Blocking HTTP GET through NSURLSession (favicons, exchange rates)                                                            |
-| `vision.rs`          | Unsafe Vision boundary: QR codes in an image file                                                                            |
-| `commands.rs`        | Thin `#[tauri::command]`s; typed wrappers in `src/lib/ipc.ts`                                                                |
-| `macos.rs`           | Shared unsafe AppKit/CG boundary: frames, haptics, `open_url`, Accessibility check, posting ⌘V                               |
-| `drag_out.rs`        | Native drag sessions out of the panel (`Payload::Files` / `Text`)                                                            |
+| Module               | Role                                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib.rs`             | Builder: plugins (single-instance first), managed state, Edit-only app menu, setup, window events, commands                                       |
+| `panel.rs`           | Launcher window as a non-activating `NSPanel` (class swap), show/hide/toggle, positioning                                                         |
+| `hotkey.rs`          | All global shortcuts: launcher hotkey + per-command shortcuts; `sync` re-registers all; pause/resume                                              |
+| `tray.rs`            | Menu bar item: Show / (Hotkey unavailable) / Settings… / Quit; rebuilt on hotkey change                                                           |
+| `settings.rs`        | `settings.json` store (hotkey, hidden commands, disabled plugins, command shortcuts; v1→v2 migration)                                             |
+| `settings_window.rs` | Settings window show/hide (regular window, created hidden at startup)                                                                             |
+| `apps/`              | `scan` (discover `.app`s), `launch` / `hide` (NSWorkspace), `icon` (PNG data URLs, cached), `AppIndex`                                            |
+| `plugins/`           | Platform: `Command`, `Action`, `Plugin` trait, `Plugins` registry, `run`, `rank`, `usage`, `history`                                              |
+| `plugins/apps.rs` …  | Plugins: `apps`, `system_settings`, `clipboard/` (`store` SQLite, `pasteboard`, `favicon`), `qr`, `quicklinks`, `calculator`, `window_management` |
+| `toast.rs`           | Click-through toast window (HUD at the bottom of the cursor's screen), `toast::show` from any thread                                              |
+| `http.rs`            | Blocking HTTP GET through NSURLSession (favicons, exchange rates)                                                                                 |
+| `ax.rs`              | Unsafe Accessibility (AXUIElement) boundary: focused window frame of another app                                                                  |
+| `vision.rs`          | Unsafe Vision boundary: QR codes in an image file                                                                                                 |
+| `commands.rs`        | Thin `#[tauri::command]`s; typed wrappers in `src/lib/ipc.ts`                                                                                     |
+| `macos.rs`           | Shared unsafe AppKit/CG boundary: frames, haptics, `open_url`, Accessibility check, posting ⌘V                                                    |
+| `drag_out.rs`        | Native drag sessions out of the panel (`Payload::Files` / `Text`)                                                                                 |
 
 Window drag (see window-drag.md): `drag.rs`, `geometry.rs`, `screens.rs`, `guides.rs`, `positions.rs`.
 
