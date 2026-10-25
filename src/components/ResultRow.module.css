@@ -69,7 +69,7 @@
 
 /* While Cmd is held the hints pop in over the icon and the start of the title, which dim. */
 .covered {
-  opacity: 0.1;
+  opacity: 0.18;
   transition-delay: calc(var(--hint-index, 0) * 10ms);
 }
 
