@@ -50,6 +50,7 @@
   flex: none;
   width: 32px;
   height: 32px;
+  transition: opacity 100ms ease-out;
 }
 
 .name {
@@ -57,30 +58,37 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  transition: opacity 100ms ease-out;
 }
 
 .subtitle {
   flex: none;
   color: var(--text-muted);
   font-size: 12px;
-  transition: opacity 100ms ease-out;
 }
 
-/* The number hint pops in over the subtitle instead of pushing it left. */
+/* While Cmd is held the hints pop in over the icon and the start of the title, which dim. */
 .covered {
-  opacity: 0.35;
+  opacity: 0.25;
   transition-delay: calc(var(--hint-index, 0) * 10ms);
 }
 
-/* The global shortcut (if any) and the number, over the subtitle at the right edge. */
+/* At the left edge: the number over the icon, then the global shortcut (if any). */
 .hints {
   position: absolute;
   top: 0;
-  right: 10px;
+  left: 10px;
   bottom: 0;
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+/* As wide as the icon, so the number sits centered on it. */
+.numberSlot {
+  display: flex;
+  justify-content: center;
+  width: 32px;
 }
 
 .hint {
@@ -91,7 +99,7 @@
   border: 1px solid var(--border);
   border-radius: 5px;
   background: var(--selection);
-  /* Keeps the subtitle underneath from showing through. */
+  /* Keeps the icon and title underneath from showing through. */
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   color: var(--text-muted);
@@ -106,7 +114,7 @@
 @keyframes hint-in {
   from {
     opacity: 0;
-    transform: translateX(4px) scale(0.6);
+    transform: translateX(-4px) scale(0.6);
   }
 }
 
@@ -115,7 +123,8 @@
     animation: none;
   }
 
-  .subtitle {
+  .icon,
+  .name {
     transition: none;
   }
 }
