@@ -1,6 +1,6 @@
 # Window Management
 
-Status: implemented — change/window-management
+Status: merged
 
 ## Requirements
 
