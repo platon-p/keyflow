@@ -92,6 +92,10 @@ dev and release builds: `settings.json`, `positions.json`, `usage.json` (frecenc
   dir; reinstall from `main` instead.
 - **Accessibility is per binary:** clipboard paste (posted ⌘V) needs it; `target/debug/keyflow` and
   `/Applications/keyflow.app` are granted separately (macOS may need a keyflow restart after granting).
+- **TCC "responsible process":** macOS attributes permissions (Screen Recording, likely Accessibility
+  too) of a process started from a terminal to the terminal app — `pnpm dev` launched from the agent
+  runs under iTerm2, so granting `target/debug/keyflow` does nothing; grant iTerm instead (or test from
+  an `.app` started with `open`). The installed app is its own responsible process.
 - **Screenshots:** the agent's terminal has no Screen Recording permission (`screencapture` of a window
   fails) — ask the user what they see.
 - **Focus after dismiss with Raycast:** known won't-fix (see launcher.md).
