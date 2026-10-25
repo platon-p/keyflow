@@ -42,7 +42,8 @@ Status: merged
 - Commands: `set_command_shortcut(id, spec | null)`; `extensions` returns each command's shortcut
   label. UI: `src/settings/useShortcutRecorder.ts` (hook: pause/resume, window-level key capture,
   validation hint) shared by General and Extensions; the Shortcut cell shows the label (click →
-  re-record) + ×, or a dashed "Record" button visible on hover/selection.
+  re-record) + ×, or a dashed "Record" button — always visible, highlighted on hover («shortcut /
+  record должны показываться всегда а не только на hover; но элемент должен реагировать на hover»).
 - `history.jsonl` lines from shortcuts: `{"ts", "id", "via": "shortcut"}` (`query`/`position`
   omitted) — `plugins::Origin`.
 
