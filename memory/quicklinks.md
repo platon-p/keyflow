@@ -12,12 +12,19 @@ Status: implemented — change/quicklinks
   - Opened with the **default handler** only (no "Open with" app choice).
   - Icon: the site's **favicon**.
 
+- «добавь команду search quicklinks; в ней существующие quicklinks и по cmd+n открывается create
+  quick link»
+
 ## Behavior
 
 - Plugin **Quicklinks**. Command **Create Quicklink** opens a form in the panel; every saved quicklink
   is its own command (title = name, subtitle "Quicklink", favicon icon; a generic link icon when the
   link isn't a web link or the site has no icon). Quicklinks rank, count usage, get global shortcuts
   and show up in Settings → Extensions like any command.
+- Command **Search Quicklinks** opens a list view of only the saved quicklinks (search field
+  "Search quicklinks…", same ranking as the main search): ↵ opens, ⌘K shows the same actions,
+  **⌘N** opens the Create Quicklink form, Esc clears the search, then goes back. Edit / Create opened
+  from this list return to it on Esc. Empty: "No quicklinks yet — ⌘N to create one".
 - Running a quicklink opens its link with the default handler and hides the panel. Links: any URL
   with a scheme (`https://…`, `mailto:…`, `obsidian://…`); a bare `example.com/x` gets `https://`;
   a path (`/…` or `~/…`) opens the file/folder.
@@ -44,6 +51,10 @@ Status: implemented — change/quicklinks
   `OpenView { view, id }`.
 - Icons: `favicon:<url>` keys; `useIcon` resolves them through the favicon fetcher of the clipboard
   plugin (`clipboard_favicon`), falling back to `builtin:link`.
+- Search Quicklinks: `search_quicklinks(query)` ranks the plugin's link commands (`is_link`) with
+  the main search's `ranked` helper; UI `src/quicklinks/QuicklinksView.tsx` reuses `ResultList` /
+  `ActionPanel`. The panel keeps a **stack of views** (`App.tsx`): a view opened from a view goes on
+  top, Esc pops; the same view opened again replaces itself; panel show clears the stack.
 - UI: `src/quicklinks/QuicklinkForm.tsx` (+ CSS module), IPC `quicklink(id)`,
   `save_quicklink(id?, name, link)` (validates, saves, hides the panel, toast).
 
@@ -62,4 +73,6 @@ Manual checks (not done):
 - `github.com` is saved as `https://github.com`; `~/Downloads` opens Finder; `mailto:` opens Mail.
 - ⌘K → Edit Quicklink (⌘E) prefilled, saving keeps usage and the global shortcut; Delete (⌃X)
   removes it and the list refreshes; empty name/link → inline error.
+- Search Quicklinks: lists only quicklinks, filters, ↵ opens, ⌘N → form → Esc back to the list,
+  ⌘E edit → Esc back to the list, ⌃X deletes and the list refreshes.
 - Quicklinks appear in Settings → Extensions; a global shortcut on a quicklink opens the link.

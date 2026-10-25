@@ -118,6 +118,7 @@ pub fn run() {
             commands::clipboard_drag_out,
             commands::clipboard_favicon,
             commands::quicklink,
+            commands::search_quicklinks,
             commands::save_quicklink,
         ])
         .run(tauri::generate_context!())

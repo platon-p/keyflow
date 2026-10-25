@@ -238,7 +238,7 @@ export function setCommandHidden(id: string, hidden: boolean): Promise<void> {
 // Panel views opened by commands (e.g. the clipboard history).
 
 export interface OpenView {
-  view: "clipboard" | "quicklink";
+  view: "clipboard" | "quicklinks" | "quicklink";
   /** What the view is about, e.g. the quicklink to edit (`null`: create one). */
   id: string | null;
 }
@@ -254,6 +254,11 @@ export interface Quicklink {
   id: string;
   name: string;
   link: string;
+}
+
+/** The saved quicklinks matching `query`, ranked like `search` (Search Quicklinks view). */
+export function searchQuicklinks(query: string, requestId: number): Promise<SearchResponse> {
+  return invoke<SearchResponse>("search_quicklinks", { query, requestId });
 }
 
 export function quicklink(id: string): Promise<Quicklink> {

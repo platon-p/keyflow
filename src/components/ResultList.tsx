@@ -12,6 +12,8 @@ interface Props {
   firstVisible: number;
   showHints: boolean;
   showEmpty: boolean;
+  /** Shown instead of rows when `showEmpty` (default "No results"). */
+  emptyText?: string;
   onFirstVisibleChange: (index: number) => void;
   onOpen: (index: number) => void;
 }
@@ -24,11 +26,12 @@ export function ResultList({
   firstVisible,
   showHints,
   showEmpty,
+  emptyText = "No results",
   onFirstVisibleChange,
   onOpen,
 }: Props) {
   if (results.length === 0) {
-    return <div className={styles.empty}>{showEmpty ? "No results" : null}</div>;
+    return <div className={styles.empty}>{showEmpty ? emptyText : null}</div>;
   }
 
   // A row counts as visible once at least half of it is in view.

@@ -1,5 +1,6 @@
 //! The Quicklinks plugin: user-made links (name + URL or path), each one a command that opens its
-//! link with the default handler. "Create Quicklink" and the Edit action open a form in the panel.
+//! link with the default handler. "Create Quicklink" and the Edit action open a form in the panel,
+//! "Search Quicklinks" a list of just the quicklinks.
 //!
 //! Storage: `quicklinks.json` in the app data dir.
 
@@ -14,8 +15,11 @@ use crate::{macos, panel};
 
 pub const ID: &str = "quicklinks";
 const CREATE: &str = "create";
+const SEARCH: &str = "search";
 /// The panel view with the create / edit form.
 const VIEW: &str = "quicklink";
+/// The panel view listing the quicklinks (Search Quicklinks).
+const LIST_VIEW: &str = "quicklinks";
 const EDIT: &str = "edit";
 const DELETE: &str = "delete";
 /// Icon of Create Quicklink and of links without a favicon (drawn by the UI, `useIcon`).
@@ -175,6 +179,13 @@ fn open(link: &str) -> Result<(), String> {
     macos::open_url(link)
 }
 
+/// Whether command `id` is a saved quicklink (not Create / Search Quicklinks).
+pub fn is_link(id: &str) -> bool {
+    id.strip_prefix(ID)
+        .and_then(|rest| rest.strip_prefix(':'))
+        .is_some_and(|key| key != CREATE && key != SEARCH)
+}
+
 fn icon(link: &str) -> String {
     if link.starts_with("https://") || link.starts_with("http://") {
         format!("{FAVICON_PREFIX}{link}")
@@ -192,11 +203,16 @@ impl QuicklinksPlugin {
         Self { quicklinks }
     }
 
-    fn open_view(&self, app: &AppHandle, id: Option<&str>) -> Result<(), String> {
+    fn open_view(
+        &self,
+        app: &AppHandle,
+        view: &'static str,
+        id: Option<&str>,
+    ) -> Result<(), String> {
         if !panel::is_visible(app) {
             panel::show(app);
         }
-        app.emit("open-view", OpenView { view: VIEW, id })
+        app.emit("open-view", OpenView { view, id })
             .map_err(|e| e.to_string())
     }
 }
@@ -220,8 +236,14 @@ impl Plugin for QuicklinksPlugin {
             actions: Vec::new(),
             shortcut: None,
         };
+        let search = Command {
+            id: command_id(ID, SEARCH),
+            title: "Search Quicklinks".to_owned(),
+            ..create.clone()
+        };
         let links = self.quicklinks.lock().clone();
-        std::iter::once(create)
+        [create, search]
+            .into_iter()
             .chain(links.into_iter().map(|q| Command {
                 id: command_id(ID, &q.id),
                 icon: icon(&q.link),
@@ -235,8 +257,10 @@ impl Plugin for QuicklinksPlugin {
     }
 
     fn run(&self, app: &AppHandle, key: &str) -> Result<(), String> {
-        if key == CREATE {
-            return self.open_view(app, None);
+        match key {
+            CREATE => return self.open_view(app, VIEW, None),
+            SEARCH => return self.open_view(app, LIST_VIEW, None),
+            _ => {}
         }
         let quicklink = self
             .quicklinks
@@ -246,15 +270,15 @@ impl Plugin for QuicklinksPlugin {
     }
 
     fn exists(&self, key: &str) -> bool {
-        key == CREATE || self.quicklinks.get(key).is_some()
+        key == CREATE || key == SEARCH || self.quicklinks.get(key).is_some()
     }
 
     fn opens_view(&self, key: &str) -> bool {
-        key == CREATE
+        key == CREATE || key == SEARCH
     }
 
     fn actions(&self, key: &str) -> Vec<Action> {
-        if key == CREATE {
+        if key == CREATE || key == SEARCH {
             return default_actions("Open command");
         }
         vec![
@@ -281,7 +305,9 @@ impl Plugin for QuicklinksPlugin {
 
     fn run_action(&self, app: &AppHandle, key: &str, action: &str) -> Result<After, String> {
         match action {
-            EDIT => self.open_view(app, Some(key)).map(|()| After::KeepPanel),
+            EDIT => self
+                .open_view(app, VIEW, Some(key))
+                .map(|()| After::KeepPanel),
             DELETE => {
                 self.quicklinks.delete(key)?;
                 let _ = app.emit("index-updated", ());

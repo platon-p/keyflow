@@ -3,6 +3,7 @@ import { ClipboardView } from "./clipboard/ClipboardView";
 import { ActionPanel } from "./components/ActionPanel";
 import { ResultList, rowId } from "./components/ResultList";
 import { QuicklinkForm } from "./quicklinks/QuicklinkForm";
+import { QuicklinksView } from "./quicklinks/QuicklinksView";
 import { SearchField } from "./components/SearchField";
 import * as ipc from "./lib/ipc";
 import { moveSelection } from "./lib/navigation";
@@ -36,9 +37,10 @@ export default function App() {
   // Topmost visible row: Cmd+1…9 and the number hints count from here.
   const [firstVisible, setFirstVisible] = useState(0);
   const [showHints, setShowHints] = useState(false);
-  // A command's view (e.g. the clipboard history) replaces the command list until Esc; null: the
-  // command list.
-  const [view, setView] = useState<ipc.OpenView | null>(null);
+  // Commands' views (e.g. the clipboard history) replace the command list; a view opened from
+  // another one goes on top of it, Esc goes back one. Empty: the command list.
+  const [views, setViews] = useState<ipc.OpenView[]>([]);
+  const view = views.at(-1) ?? null;
   // The result whose ⌘K actions popup is open.
   const [actionsFor, setActionsFor] = useState<{ command: ipc.Command; index: number } | null>(
     null,
@@ -95,6 +97,11 @@ export default function App() {
     inputRef.current?.focus();
   }
 
+  /** Closes the current view. */
+  function back() {
+    setViews((vs) => vs.slice(0, -1));
+  }
+
   function hideHints() {
     window.clearTimeout(hintTimer.current);
     hintTimer.current = undefined;
@@ -107,7 +114,7 @@ export default function App() {
     const shown = ipc.onPanelShown(() => {
       hideHints();
       setActionsFor(null);
-      setView(null);
+      setViews([]);
       changeQuery("");
       inputRef.current?.focus();
     });
@@ -115,7 +122,8 @@ export default function App() {
     const opened = ipc.onOpenView((v) => {
       hideHints();
       setActionsFor(null);
-      setView(v);
+      // The same view again (e.g. its global shortcut) replaces itself instead of stacking.
+      setViews((vs) => (vs.at(-1)?.view === v.view ? [...vs.slice(0, -1), v] : [...vs, v]));
     });
     return () => {
       window.removeEventListener("blur", hideHints);
@@ -222,9 +230,14 @@ export default function App() {
       }}
     >
       {view?.view === "clipboard" ? (
-        <ClipboardView onBack={() => setView(null)} />
+        <ClipboardView onBack={back} />
+      ) : view?.view === "quicklinks" ? (
+        <QuicklinksView
+          onCreate={() => setViews((vs) => [...vs, { view: "quicklink", id: null }])}
+          onBack={back}
+        />
       ) : view?.view === "quicklink" ? (
-        <QuicklinkForm key={view.id ?? "new"} id={view.id} onBack={() => setView(null)} />
+        <QuicklinkForm key={view.id ?? "new"} id={view.id} onBack={back} />
       ) : (
         <>
           <SearchField
