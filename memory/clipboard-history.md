@@ -1,6 +1,6 @@
 # Clipboard history
 
-Status: implemented — change/clipboard-history
+Status: merged
 
 ## Requirements
 
