@@ -66,6 +66,7 @@ impl Plugin for AppsPlugin {
                 id: HIDE,
                 title: "Hide application",
                 shortcut: Some("super+KeyH"),
+                group: 0,
             },
         );
         actions

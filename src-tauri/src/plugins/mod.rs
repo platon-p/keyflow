@@ -41,12 +41,24 @@ pub struct Action {
     pub title: &'static str,
     /// Key combo in global-hotkey format (`Enter`, `control+KeyX`).
     pub shortcut: Option<&'static str>,
+    /// Actions are listed by group; the popup draws a divider where the group changes.
+    pub group: u8,
 }
 
 /// Runs the command (the default action).
 pub const OPEN: &str = "open";
 /// Hides the command from search results.
 pub const DISABLE: &str = "disable";
+/// Opens Settings → Extensions on the command.
+pub const CONFIGURE: &str = "configure";
+
+/// Added after every command's own actions, below a divider.
+const CONFIGURE_ACTION: Action = Action {
+    id: CONFIGURE,
+    title: "Configure command",
+    shortcut: Some("shift+super+Comma"),
+    group: 1,
+};
 
 pub trait Plugin: Send + Sync {
     fn id(&self) -> &'static str;
@@ -92,11 +104,13 @@ pub fn default_actions(open_title: &'static str) -> Vec<Action> {
             id: OPEN,
             title: open_title,
             shortcut: Some("Enter"),
+            group: 0,
         },
         Action {
             id: DISABLE,
             title: "Disable",
             shortcut: Some("control+KeyX"),
+            group: 0,
         },
     ]
 }
@@ -168,7 +182,8 @@ impl Plugins {
             .iter()
             .filter(|p| include(p.id()))
             .flat_map(|p| {
-                let actions = p.actions();
+                let mut actions = p.actions();
+                actions.push(CONFIGURE_ACTION);
                 p.commands(app).into_iter().map(move |mut c| {
                     c.actions = actions.clone();
                     c

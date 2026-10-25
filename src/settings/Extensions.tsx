@@ -9,6 +9,8 @@ import styles from "./Extensions.module.css";
 interface Props {
   /** Changes every time the window is shown. */
   shown: number;
+  /** Select this command (clearing the filter and unfolding its plugin); `n` changes per request. */
+  reveal: { id: string; n: number } | null;
 }
 
 /** One table row: a plugin, or one of its commands (a child row of the plugin). */
@@ -43,7 +45,7 @@ function visibleRows(extensions: ipc.Extension[], needle: string, folded: Set<st
   return rows;
 }
 
-export function Extensions({ shown }: Props) {
+export function Extensions({ shown, reveal }: Props) {
   const [extensions, setExtensions] = useState<ipc.Extension[]>([]);
   const [filter, setFilter] = useState("");
   // Plugin ids whose commands are folded away; plugins start unfolded.
@@ -74,6 +76,24 @@ export function Extensions({ shown }: Props) {
     const unlisten = ipc.onIndexUpdated(load);
     return () => void unlisten.then((u) => u());
   }, [shown]);
+
+  // A new reveal request adjusts state during render (React's pattern for reacting to a prop
+  // change); focusing the table is the DOM part, done in an effect.
+  const [revealed, setRevealed] = useState(0);
+  if (reveal && reveal.n !== revealed) {
+    setRevealed(reveal.n);
+    const plugin = reveal.id.split(":")[0] ?? "";
+    setFilter("");
+    setFoldedIds((set) => {
+      const next = new Set(set);
+      next.delete(plugin);
+      return next;
+    });
+    setSelectedId(reveal.id);
+  }
+  useEffect(() => {
+    if (revealed) tableRef.current?.focus();
+  }, [revealed]);
 
   // Window-level, so a Cmd released while focus is elsewhere (sidebar, another app) still clears it.
   useEffect(() => {

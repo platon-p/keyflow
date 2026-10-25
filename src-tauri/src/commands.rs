@@ -75,6 +75,12 @@ pub async fn run_action(
     id: String,
     action: String,
 ) -> Result<(), String> {
+    if action == plugins::CONFIGURE {
+        // Opening Settings hides the panel.
+        settings_window::open(&app);
+        let _ = app.emit_to(settings_window::LABEL, "configure-command", id);
+        return Ok(());
+    }
     if action == plugins::DISABLE {
         settings.update(|s| s.hidden_commands.insert(id));
         // The panel stays open and re-runs its query without the command.
