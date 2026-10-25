@@ -77,6 +77,10 @@ dev and release builds: `settings.json`, `positions.json`, `usage.json` (frecenc
   Cmd+C/V/X/A working in the search field.
 - **Shortcuts match `KeyboardEvent.code`** (physical keys) so they work in any layout — the user types
   in a Russian layout.
+- **Icon sizes** («сделай бейджи и иконки одинакового размера. сейчас badge < app icon < custom
+  command icon»): app icons carry the macOS margin (body 824/1024 → ~26 px of a 32 px slot), so our
+  own icons (`builtin:` SVGs, favicons) are drawn with the same margin (inset viewBox in
+  `useIcon`; favicons wrapped in a rounded SVG), and the panel's Cmd hint badges are 26 px.
 - **Unsafe AppKit interop only in dedicated modules** behind a safe API; AppKit calls on the main
   thread.
 - **Testing:** only logic that silently degrades (ranking, snapping geometry, migrations, clipboard
