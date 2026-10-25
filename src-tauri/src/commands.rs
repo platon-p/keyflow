@@ -1,15 +1,18 @@
 //! Tauri commands. Keep them thin: delegate to the modules that own the behavior.
 //! Typed wrappers live in `src/lib/ipc.ts`.
 
+use std::sync::Arc;
+
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::apps::IconCache;
 use crate::hotkey::{self, Hotkey, HotkeyInfo};
 use crate::macos::with_ns_window;
+use crate::plugins::quicklinks::{Quicklink, Quicklinks};
 use crate::plugins::{self, Command, Origin, Plugins, Usage};
 use crate::settings::Settings;
-use crate::{drag, drag_out, panel, settings_window};
+use crate::{drag, drag_out, panel, settings_window, toast};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -92,8 +95,9 @@ pub async fn run_action(
         let _ = app.emit("index-updated", ());
         return Ok(());
     }
-    plugins.run_action(&app, &id, &action)?;
-    panel::hide(&app);
+    if plugins.run_action(&app, &id, &action)? == plugins::After::HidePanel {
+        panel::hide(&app);
+    }
     Ok(())
 }
 
@@ -353,4 +357,39 @@ pub async fn clipboard_favicon(app: AppHandle, url: String) -> Result<String, St
     tauri::async_runtime::spawn_blocking(move || plugins::clipboard::favicon(&app, &url))
         .await
         .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn quicklink(
+    quicklinks: State<'_, Arc<Quicklinks>>,
+    id: String,
+) -> Result<Quicklink, String> {
+    quicklinks
+        .get(&id)
+        .ok_or_else(|| "This quicklink no longer exists".to_owned())
+}
+
+/// Creates (`id` = `None`) or updates a quicklink, then hides the panel and confirms with a toast.
+#[tauri::command]
+pub async fn save_quicklink(
+    app: AppHandle,
+    quicklinks: State<'_, Arc<Quicklinks>>,
+    id: Option<String>,
+    name: String,
+    link: String,
+) -> Result<(), String> {
+    let created = quicklinks.save(id.as_deref(), &name, &link)?;
+    panel::hide(&app);
+    let title = if created {
+        "Quicklink created"
+    } else {
+        "Quicklink saved"
+    };
+    toast::show(
+        &app,
+        toast::Kind::Success,
+        title,
+        Some(name.trim().to_owned()),
+    );
+    Ok(())
 }

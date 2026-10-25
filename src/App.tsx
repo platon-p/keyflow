@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { ClipboardView } from "./clipboard/ClipboardView";
 import { ActionPanel } from "./components/ActionPanel";
 import { ResultList, rowId } from "./components/ResultList";
+import { QuicklinkForm } from "./quicklinks/QuicklinkForm";
 import { SearchField } from "./components/SearchField";
 import * as ipc from "./lib/ipc";
 import { moveSelection } from "./lib/navigation";
@@ -35,8 +36,9 @@ export default function App() {
   // Topmost visible row: Cmd+1…9 and the number hints count from here.
   const [firstVisible, setFirstVisible] = useState(0);
   const [showHints, setShowHints] = useState(false);
-  // A command's view (e.g. the clipboard history) replaces the command list until Esc.
-  const [view, setView] = useState<"commands" | ipc.View>("commands");
+  // A command's view (e.g. the clipboard history) replaces the command list until Esc; null: the
+  // command list.
+  const [view, setView] = useState<ipc.OpenView | null>(null);
   // The result whose ⌘K actions popup is open.
   const [actionsFor, setActionsFor] = useState<{ command: ipc.Command; index: number } | null>(
     null,
@@ -105,7 +107,7 @@ export default function App() {
     const shown = ipc.onPanelShown(() => {
       hideHints();
       setActionsFor(null);
-      setView("commands");
+      setView(null);
       changeQuery("");
       inputRef.current?.focus();
     });
@@ -127,7 +129,7 @@ export default function App() {
 
   // Back on the command list: the search field takes the keyboard again.
   useEffect(() => {
-    if (view === "commands") inputRef.current?.focus();
+    if (!view) inputRef.current?.focus();
   }, [view]);
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
@@ -145,7 +147,7 @@ export default function App() {
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    if (view !== "commands") {
+    if (view) {
       // The view handles its own keys; window-level ones still work.
       if (e.metaKey && (e.code === "KeyW" || e.code === "KeyQ")) void ipc.hidePanel();
       else if (e.metaKey && e.code === "Comma") void ipc.openSettings();
@@ -219,8 +221,10 @@ export default function App() {
         if (isWindowSurface(e.target, e.clientX)) void ipc.resetPosition();
       }}
     >
-      {view === "clipboard" ? (
-        <ClipboardView onBack={() => setView("commands")} />
+      {view?.view === "clipboard" ? (
+        <ClipboardView onBack={() => setView(null)} />
+      ) : view?.view === "quicklink" ? (
+        <QuicklinkForm key={view.id ?? "new"} id={view.id} onBack={() => setView(null)} />
       ) : (
         <>
           <SearchField

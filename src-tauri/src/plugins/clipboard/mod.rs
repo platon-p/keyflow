@@ -520,7 +520,11 @@ impl Plugin for ClipboardPlugin {
         if !panel::is_visible(app) {
             panel::show(app);
         }
-        app.emit("open-view", VIEW).map_err(|e| e.to_string())
+        let view = super::OpenView {
+            view: VIEW,
+            id: None,
+        };
+        app.emit("open-view", view).map_err(|e| e.to_string())
     }
 
     fn opens_view(&self, _key: &str) -> bool {

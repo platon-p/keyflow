@@ -70,6 +70,18 @@ pub fn open_url(url: &str) -> Result<(), String> {
     })
 }
 
+/// Opens the file or folder at `path` with its default app (a folder in Finder).
+pub fn open_path(path: &str) -> Result<(), String> {
+    autoreleasepool(|_| {
+        let ns_url = NSURL::fileURLWithPath(&NSString::from_str(path));
+        if NSWorkspace::sharedWorkspace().openURL(&ns_url) {
+            Ok(())
+        } else {
+            Err(format!("could not open {path}"))
+        }
+    })
+}
+
 // Accessibility: needed to post the ⌘V that pastes a clipboard history item.
 #[link(name = "ApplicationServices", kind = "framework")]
 unsafe extern "C" {

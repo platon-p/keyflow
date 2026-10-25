@@ -1,0 +1,65 @@
+# Quicklinks
+
+Status: implemented — change/quicklinks
+
+## Requirements
+
+- «Сделай плагин quicklinks наподобие raycast.»
+- Clarified with the user:
+  - Created and edited in a **form in the panel** (Raycast-like: "Create Quicklink" command; Edit /
+    Delete through ⌘K on a quicklink).
+  - **No arguments** (`{argument}` placeholders) for now.
+  - Opened with the **default handler** only (no "Open with" app choice).
+  - Icon: the site's **favicon**.
+
+## Behavior
+
+- Plugin **Quicklinks**. Command **Create Quicklink** opens a form in the panel; every saved quicklink
+  is its own command (title = name, subtitle "Quicklink", favicon icon; a generic link icon when the
+  link isn't a web link or the site has no icon). Quicklinks rank, count usage, get global shortcuts
+  and show up in Settings → Extensions like any command.
+- Running a quicklink opens its link with the default handler and hides the panel. Links: any URL
+  with a scheme (`https://…`, `mailto:…`, `obsidian://…`); a bare `example.com/x` gets `https://`;
+  a path (`/…` or `~/…`) opens the file/folder.
+- ⌘K on a quicklink: **Open Quicklink** (↵), **Edit Quicklink** (⌘E), **Delete Quicklink** (⌃X —
+  replaces Disable for quicklinks; deletes right away, the list refreshes, the panel stays open),
+  then Configure command.
+- Form: fields **Name** and **Link** (Name focused; Tab / ⇧Tab move between them). ↵ or ⌘↵ saves;
+  Esc goes back to the command list. Empty name/link → inline error, nothing saved. Saving hides the
+  panel and shows a toast ("Quicklink created" / "Quicklink saved"). Editing keeps the quicklink's
+  id, so usage and its global shortcut stay.
+
+## Implementation
+
+- `src-tauri/src/plugins/quicklinks.rs`: `Quicklinks` (managed `Arc`, shared with the plugin) holds
+  `quicklinks.json` in the data dir (`[{id, name, link}]`, written via tmp + rename); id = hex
+  millis. `normalize_link` (unit-tested) adds `https://` unless the link is a path or has a scheme
+  (`host:port` isn't a scheme). Paths open with `macos::open_path` (`~` expanded), the rest with
+  `macos::open_url`.
+- `Plugins` is now built in `setup` (it needs the data dir for quicklinks), before usage is loaded
+  (usage pruning asks plugins whether commands exist).
+- Platform changes: `Plugin::actions(key)` is per command (Create Quicklink keeps the default
+  actions); `Plugin::run_action` returns `After::{HidePanel, KeepPanel}` (Edit opens the form,
+  Delete refreshes the list via `index-updated`); the `open-view` event payload is
+  `OpenView { view, id }`.
+- Icons: `favicon:<url>` keys; `useIcon` resolves them through the favicon fetcher of the clipboard
+  plugin (`clipboard_favicon`), falling back to `builtin:link`.
+- UI: `src/quicklinks/QuicklinkForm.tsx` (+ CSS module), IPC `quicklink(id)`,
+  `save_quicklink(id?, name, link)` (validates, saves, hides the panel, toast).
+
+## Decisions
+
+- Delete has no confirmation (same as Clipboard History's delete) and replaces Disable for
+  quicklinks — disabling a link you made yourself makes little sense.
+- Saving hides the panel with a toast (Raycast does the same) instead of returning to the list.
+
+## Open
+
+Manual checks (not done):
+
+- Create Quicklink → form; ↵ saves, toast, the panel hides; the quicklink shows in search with its
+  favicon (or the link icon); ↵ opens it in the default browser.
+- `github.com` is saved as `https://github.com`; `~/Downloads` opens Finder; `mailto:` opens Mail.
+- ⌘K → Edit Quicklink (⌘E) prefilled, saving keeps usage and the global shortcut; Delete (⌃X)
+  removes it and the list refreshes; empty name/link → inline error.
+- Quicklinks appear in Settings → Extensions; a global shortcut on a quicklink opens the link.

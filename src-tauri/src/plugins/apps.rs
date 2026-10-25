@@ -4,7 +4,7 @@ use std::path::Path;
 
 use tauri::{AppHandle, Manager};
 
-use super::{Action, Command, Plugin, command_id};
+use super::{Action, After, Command, Plugin, command_id};
 use crate::apps::{self, AppIndex};
 
 pub const ID: &str = "apps";
@@ -59,7 +59,7 @@ impl Plugin for AppsPlugin {
         "Open application"
     }
 
-    fn actions(&self) -> Vec<Action> {
+    fn actions(&self, _key: &str) -> Vec<Action> {
         let mut actions = super::default_actions(self.open_title());
         actions.insert(
             1,
@@ -73,9 +73,9 @@ impl Plugin for AppsPlugin {
         actions
     }
 
-    fn run_action(&self, _app: &AppHandle, key: &str, action: &str) -> Result<(), String> {
+    fn run_action(&self, _app: &AppHandle, key: &str, action: &str) -> Result<After, String> {
         match action {
-            HIDE => apps::hide(key),
+            HIDE => apps::hide(key).map(|()| After::HidePanel),
             other => Err(format!("unknown action {other:?}")),
         }
     }

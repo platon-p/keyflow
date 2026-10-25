@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { appIcon, loadedIcon } from "./ipc";
+import { appIcon, clipboardFavicon, loadedIcon } from "./ipc";
 
 /**
  * The icon for `path` (see `appIcon`). An already loaded icon is returned on the first render, so
@@ -35,7 +35,25 @@ const BUILTIN: Record<string, string> = {
        <rect x="36" y="45" width="5" height="5"/><rect x="45" y="45" width="5" height="5"/>
      </g>`,
   ),
+  link: svg(
+    `<rect width="64" height="64" rx="14" fill="url(#g)"/>
+     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0" stop-color="#64d2ff"/><stop offset="1" stop-color="#0a84ff"/>
+     </linearGradient></defs>
+     <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+       <path d="M29 35a8 8 0 0 0 11.3 0l7-7a8 8 0 0 0-11.3-11.3l-2.5 2.5"/>
+       <path d="M35 29a8 8 0 0 0-11.3 0l-7 7a8 8 0 0 0 11.3 11.3l2.5-2.5"/>
+     </g>`,
+  ),
 };
+
+/** `favicon:<url>` keys: the site's icon, else the generic link icon. */
+const FAVICON = "favicon:";
+
+function load(path: string): Promise<string> {
+  if (!path.startsWith(FAVICON)) return appIcon(path);
+  return clipboardFavicon(path.slice(FAVICON.length)).catch(() => BUILTIN.link ?? "");
+}
 
 function svg(body: string): string {
   const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`;
@@ -52,7 +70,7 @@ export function useIcon(path: string | undefined): string | undefined {
   useEffect(() => {
     if (!path || builtin(path) || loadedIcon(path)) return;
     let cancelled = false;
-    appIcon(path)
+    load(path)
       .then((url) => {
         if (!cancelled) setFetched({ path, url });
       })
