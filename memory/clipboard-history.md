@@ -30,6 +30,9 @@ Status: implemented — change/clipboard-history
   окно»); successive pastes from one open panel are separated by a space («если последовательно
   применять то элементы должны быть разделены пробелом») — text items only; **⌘↵ Copy** (copy, hide); **⇧⌘P Pin / Unpin**; **⌃X Delete**; ⌘K opens the same actions
   popup as for commands. Esc clears the search, then goes back to the command list.
+- Rows are **draggable** into other apps («элементы clipboard history должны быть draggable»): text
+  as text, images as their PNG file, files as files (after a 4 px move with the button down; a click
+  still selects, a double click pastes).
 - Without Accessibility permission, ↵ copies, asks macOS for the permission and says so in the view.
 - Items older than 3 months (by last copy) are deleted unless pinned (checked at startup).
 - Disabling the Clipboard plugin in Settings → Extensions also stops recording (decided without
@@ -51,6 +54,9 @@ Status: implemented — change/clipboard-history
   no hide; ⌘V goes straight to the frontmost app's process (`CGEventPostToPid`), since keyflow's panel
   keeps the keyboard. The view remembers a keep-open paste happened (reset when the view remounts, i.e.
   every panel show) and asks for `separate`; Rust then types a space (keycode 49) before ⌘V for text.
+- Drag out: `drag_out.rs` now takes a `Payload` (`Files` / `Text`, several dragging items fan out);
+  `clipboard_drag_out(id)` builds it from the item (`clipboard::drag_payload`; images use the stored
+  `clipboard-images/*.png`).
 - Platform: `Plugin::opens_view` — `run_command` and the shortcut handler don't hide the panel for
   such commands; the plugin's `run` shows the panel if needed and emits `open-view`. `App.tsx` keeps a
   `view` state (reset on `panel-shown`) and renders `ClipboardView` instead of the command list; in a

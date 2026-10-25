@@ -15,6 +15,9 @@ interface Props {
 
 const rowId = (id: number) => `clip-${id}`;
 
+/** Pointer travel (CSS px) with the button down that turns a press into a drag out. */
+const DRAG_THRESHOLD = 4;
+
 const PASTE: ipc.Action = { id: "paste", title: "Paste", shortcut: "Enter" };
 
 /** Actions of a history item; the first is the default (↵). */
@@ -225,6 +228,8 @@ interface RowProps {
 function Row({ item, selected, onSelect, onPaste }: RowProps) {
   const ref = useRef<HTMLLIElement>(null);
   const icon = useIcon(item.sourcePath ?? undefined);
+  // Where the button went down, while a drag out may still start.
+  const press = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: "nearest" });
@@ -239,6 +244,27 @@ function Row({ item, selected, onSelect, onPaste }: RowProps) {
       className={selected ? `${styles.row} ${styles.selected}` : styles.row}
       // Keep focus in the search field.
       onMouseDown={(e) => e.preventDefault()}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        press.current = { x: e.screenX, y: e.screenY };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const start = press.current;
+        if (!start) return;
+        if ((e.buttons & 1) === 0) {
+          press.current = null;
+          return;
+        }
+        if (Math.hypot(e.screenX - start.x, e.screenY - start.y) < DRAG_THRESHOLD) return;
+        press.current = null;
+        onSelect(item.id);
+        // Drop it into any app: text as text, images and files as files.
+        void ipc.clipboardDragOut(item.id);
+      }}
+      onPointerUp={() => {
+        press.current = null;
+      }}
       onClick={() => onSelect(item.id)}
       onDoubleClick={() => onPaste(item)}
     >

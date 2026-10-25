@@ -22,6 +22,8 @@
 }
 
 .row {
+  /* Rows are dragged out natively (clipboard_drag_out), never as HTML5 drags. */
+  -webkit-user-drag: none;
   display: flex;
   align-items: center;
   gap: 10px;

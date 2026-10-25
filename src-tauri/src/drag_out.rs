@@ -1,4 +1,5 @@
-//! Dragging an app out of the panel as a file, like dragging its `.app` bundle from Finder.
+//! Dragging things out of the panel: an app as its `.app` bundle (like from Finder), clipboard
+//! history items as files or text.
 //!
 //! All `unsafe` AppKit interop for the native drag session lives in this module.
 
@@ -9,7 +10,8 @@ use objc2::runtime::{AnyObject, NSObjectProtocol, ProtocolObject};
 use objc2::{AnyThread, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
     NSDragOperation, NSDraggingContext, NSDraggingItem, NSDraggingSession, NSDraggingSource,
-    NSEvent, NSEventModifierFlags, NSEventType, NSWindow, NSWorkspace,
+    NSEvent, NSEventModifierFlags, NSEventType, NSImage, NSPasteboardWriting, NSWindow,
+    NSWorkspace,
 };
 use objc2_foundation::{
     NSArray, NSObject, NSPoint, NSProcessInfo, NSRect, NSSize, NSString, NSURL,
@@ -53,30 +55,74 @@ thread_local! {
     static SOURCE: OnceCell<Retained<DragSource>> = const { OnceCell::new() };
 }
 
-/// Starts a system file drag of the bundle at `path` from `ns_window`, with the app icon under the
-/// cursor. Must be called on the main thread while the mouse button is down.
-pub fn begin(ns_window: &NSWindow, path: &str) -> Result<(), String> {
+/// One dragged thing: its pasteboard writer and drag image.
+type Part = (
+    Retained<ProtocolObject<dyn NSPasteboardWriting>>,
+    Retained<NSImage>,
+);
+
+/// What a drag carries.
+pub enum Payload {
+    /// Files (or an app bundle), each with its Finder icon.
+    Files(Vec<String>),
+    Text(String),
+}
+
+/// Starts a system drag of `payload` from `ns_window`, with icons under the cursor. Must be called on
+/// the main thread while the mouse button is down.
+pub fn begin(ns_window: &NSWindow, payload: &Payload) -> Result<(), String> {
     let mtm = ns_window.mtm();
     let view = ns_window.contentView().ok_or("panel has no content view")?;
-    let ns_path = NSString::from_str(path);
+    let workspace = NSWorkspace::sharedWorkspace();
 
-    let url = NSURL::fileURLWithPath(&ns_path);
-    let item = NSDraggingItem::initWithPasteboardWriter(
-        NSDraggingItem::alloc(),
-        ProtocolObject::from_ref(&*url),
-    );
+    let parts: Vec<Part> = match payload {
+        Payload::Files(paths) => paths
+            .iter()
+            .map(|path| {
+                let ns_path = NSString::from_str(path);
+                let url = NSURL::fileURLWithPath(&ns_path);
+                (
+                    ProtocolObject::from_retained(url),
+                    workspace.iconForFile(&ns_path),
+                )
+            })
+            .collect(),
+        Payload::Text(text) => {
+            #[allow(deprecated)] // `iconForContentType` needs the UTType bindings.
+            let icon = workspace.iconForFileType(&NSString::from_str("public.plain-text"));
+            vec![(
+                ProtocolObject::from_retained(NSString::from_str(text)),
+                icon,
+            )]
+        }
+    };
+    if parts.is_empty() {
+        return Err("nothing to drag".to_owned());
+    }
 
-    let icon = NSWorkspace::sharedWorkspace().iconForFile(&ns_path);
-    icon.setSize(NSSize::new(ICON_SIZE, ICON_SIZE));
     let in_window = ns_window.mouseLocationOutsideOfEventStream();
     let in_view = view.convertPoint_fromView(in_window, None);
-    let frame = NSRect::new(
-        NSPoint::new(in_view.x - ICON_SIZE / 2.0, in_view.y - ICON_SIZE / 2.0),
-        NSSize::new(ICON_SIZE, ICON_SIZE),
-    );
-    let contents: &AnyObject = &icon;
-    // SAFETY: an NSImage is a valid `contents` for a dragging item.
-    unsafe { item.setDraggingFrame_contents(frame, Some(contents)) };
+    let items: Vec<Retained<NSDraggingItem>> = parts
+        .into_iter()
+        .enumerate()
+        .map(|(i, (writer, icon))| {
+            let item = NSDraggingItem::initWithPasteboardWriter(NSDraggingItem::alloc(), &writer);
+            icon.setSize(NSSize::new(ICON_SIZE, ICON_SIZE));
+            // Several files fan out a little, like a Finder multi-selection.
+            let offset = i as f64 * 6.0;
+            let frame = NSRect::new(
+                NSPoint::new(
+                    in_view.x - ICON_SIZE / 2.0 + offset,
+                    in_view.y - ICON_SIZE / 2.0 - offset,
+                ),
+                NSSize::new(ICON_SIZE, ICON_SIZE),
+            );
+            let contents: &AnyObject = &icon;
+            // SAFETY: an NSImage is a valid `contents` for a dragging item.
+            unsafe { item.setDraggingFrame_contents(frame, Some(contents)) };
+            item
+        })
+        .collect();
 
     // AppKit wants the mouse event that started the drag. By the time this IPC call runs,
     // `NSApp.currentEvent` is no longer reliably that event, so synthesize one at the cursor.
@@ -96,7 +142,7 @@ pub fn begin(ns_window: &NSWindow, path: &str) -> Result<(), String> {
     SOURCE.with(|cell| {
         let source = cell.get_or_init(|| DragSource::new(mtm));
         let session = view.beginDraggingSessionWithItems_event_source(
-            &NSArray::from_retained_slice(&[item]),
+            &NSArray::from_retained_slice(&items),
             &event,
             ProtocolObject::from_ref(&**source),
         );

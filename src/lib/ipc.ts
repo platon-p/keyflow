@@ -286,6 +286,11 @@ export function clipboardDelete(id: number): Promise<void> {
   return invoke("clipboard_delete", { id });
 }
 
+/** Starts a system drag of the item (text, image file, files). Call while the mouse button is down. */
+export function clipboardDragOut(id: number): Promise<void> {
+  return invoke("clipboard_drag_out", { id });
+}
+
 /** The clipboard history changed (new copy, pin, delete). */
 export function onClipboardUpdated(handler: () => void): Promise<UnlistenFn> {
   return listen("clipboard-updated", handler);

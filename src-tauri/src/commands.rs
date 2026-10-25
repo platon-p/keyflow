@@ -145,7 +145,8 @@ pub fn reset_position(app: AppHandle) {
 pub fn drag_app_out(app: AppHandle, path: String) {
     on_main(&app, "drag_app_out", move |app| {
         let window = panel::window(app).map_err(|e| e.to_string())?;
-        with_ns_window(&window, |ns_window| drag_out::begin(ns_window, &path))
+        let payload = drag_out::Payload::Files(vec![path]);
+        with_ns_window(&window, |ns_window| drag_out::begin(ns_window, &payload))
             .map_err(|e| e.to_string())?
     });
 }
@@ -321,4 +322,16 @@ pub async fn clipboard_pin(app: AppHandle, id: i64, pinned: bool) -> Result<(), 
 #[tauri::command]
 pub async fn clipboard_delete(app: AppHandle, id: i64) -> Result<(), String> {
     plugins::clipboard::delete(&app, id)
+}
+
+/// Starts a system drag of clipboard item `id` (text, its image file, or its files). Call while the
+/// mouse button is down.
+#[tauri::command]
+pub fn clipboard_drag_out(app: AppHandle, id: i64) {
+    on_main(&app, "clipboard_drag_out", move |app| {
+        let payload = plugins::clipboard::drag_payload(app, id)?;
+        let window = panel::window(app).map_err(|e| e.to_string())?;
+        with_ns_window(&window, |ns_window| drag_out::begin(ns_window, &payload))
+            .map_err(|e| e.to_string())?
+    });
 }

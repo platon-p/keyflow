@@ -105,6 +105,7 @@ pub fn run() {
             commands::clipboard_copy,
             commands::clipboard_pin,
             commands::clipboard_delete,
+            commands::clipboard_drag_out,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

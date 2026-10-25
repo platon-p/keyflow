@@ -19,6 +19,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
 use super::{Command, Plugin, command_id, now_secs};
+use crate::drag_out::Payload;
 use crate::settings::Settings;
 use crate::{macos, panel};
 use pasteboard::Contents;
@@ -424,6 +425,22 @@ pub fn paste(app: &AppHandle, id: i64, keep_open: bool, separate: bool) -> Resul
         macos::post_paste(None, space_first);
     });
     Ok(true)
+}
+
+/// What dragging item `id` out of the panel carries: its text, its files, or its image file.
+pub fn drag_payload(app: &AppHandle, id: i64) -> Result<Payload, String> {
+    let clipboard = app.state::<Clipboard>();
+    let item = get(&clipboard, id)?;
+    let text = item.text.unwrap_or_default();
+    Ok(match item.kind {
+        Kind::Text => Payload::Text(text),
+        Kind::Files => Payload::Files(text.lines().map(str::to_owned).collect()),
+        Kind::Image => {
+            let name = item.image.ok_or("The image is missing")?;
+            let path = clipboard.images.join(name);
+            Payload::Files(vec![path.to_string_lossy().into_owned()])
+        }
+    })
 }
 
 pub fn set_pinned(app: &AppHandle, id: i64, pinned: bool) -> Result<(), String> {
