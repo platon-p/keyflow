@@ -9,6 +9,8 @@
   --error: #c4291c;
   /* Popups over the results (actions panel). */
   --popover-bg: rgba(246, 246, 248, 0.92);
+  /* Cmd number / shortcut hints over row content. */
+  --hint-bg: #ffffff;
 
   color-scheme: light dark;
   font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -27,6 +29,7 @@
     --hover: rgba(255, 255, 255, 0.05);
     --error: #ff6b5e;
     --popover-bg: rgba(40, 40, 42, 0.92);
+    --hint-bg: #48484a;
   }
 }
 
