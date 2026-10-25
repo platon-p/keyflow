@@ -18,6 +18,7 @@ update it in the same commit as the code.
 | [command-shortcuts.md](command-shortcuts.md) | Global per-command shortcuts, Shortcut column in Extensions                   | merged  |
 | [actions.md](actions.md)                     | ⌘K actions popup: open / hide / disable / configure, shortcuts, filter        | merged  |
 | [plugins.md](plugins.md)                     | Plugin platform: commands, views; Apps / System Settings plugins; Extensions  | merged  |
+| [qr-code.md](qr-code.md)                     | QR Code plugin: scan a screen area, copy the content; toasts                  | merged  |
 
 Status values: `planned` (agreed, no code), `implemented — <branch>` (code done, manual check may be
 pending, not merged into `main`), `merged` (in `main`).

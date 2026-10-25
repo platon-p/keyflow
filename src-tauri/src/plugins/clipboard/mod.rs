@@ -5,7 +5,7 @@
 //! machine.
 
 mod favicon;
-mod pasteboard;
+pub mod pasteboard;
 mod store;
 
 use std::collections::hash_map::DefaultHasher;
