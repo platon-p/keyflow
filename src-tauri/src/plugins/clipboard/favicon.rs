@@ -9,22 +9,16 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
-use std::sync::mpsc;
 use std::time::Duration;
 
 use base64::Engine;
-use block2::RcBlock;
-use objc2_foundation::{
-    NSData, NSError, NSHTTPURLResponse, NSMutableURLRequest, NSString, NSURL, NSURLResponse,
-    NSURLSession,
-};
+
+use crate::http;
 
 const TIMEOUT: Duration = Duration::from_secs(6);
 /// Page bytes scanned for `<link rel=icon>` (they live in `<head>`).
 const MAX_HTML: usize = 512 * 1024;
 const MAX_ICON: usize = 1024 * 1024;
-const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 \
-                          (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 
 pub struct Favicons {
     dir: PathBuf,
@@ -97,12 +91,12 @@ fn cache_name(origin: &str) -> String {
 
 fn fetch_icon(origin: &str) -> Option<String> {
     let mut candidates = Vec::new();
-    if let Some((html, _)) = fetch(&format!("{origin}/"), MAX_HTML) {
+    if let Some((html, _)) = http::get(&format!("{origin}/"), MAX_HTML, TIMEOUT) {
         candidates = icon_links(&String::from_utf8_lossy(&html), origin);
     }
     candidates.push(format!("{origin}/favicon.ico"));
     candidates.into_iter().find_map(|url| {
-        let (bytes, mime) = fetch(&url, MAX_ICON)?;
+        let (bytes, mime) = http::get(&url, MAX_ICON, TIMEOUT)?;
         let mime = mime.filter(|m| m.starts_with("image/"))?;
         let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
         Some(format!("data:{mime};base64,{encoded}"))
@@ -110,40 +104,6 @@ fn fetch_icon(origin: &str) -> Option<String> {
 }
 
 /// GETs `url` (following redirects); returns the body and its MIME type for a 2xx response.
-fn fetch(url: &str, max: usize) -> Option<(Vec<u8>, Option<String>)> {
-    let ns_url = NSURL::URLWithString(&NSString::from_str(url))?;
-    let request = NSMutableURLRequest::requestWithURL(&ns_url);
-    request.setTimeoutInterval(TIMEOUT.as_secs_f64());
-    request.setValue_forHTTPHeaderField(
-        Some(&NSString::from_str(USER_AGENT)),
-        &NSString::from_str("User-Agent"),
-    );
-    let (tx, rx) = mpsc::channel();
-    let handler = RcBlock::new(
-        move |data: *mut NSData, response: *mut NSURLResponse, _error: *mut NSError| {
-            // SAFETY: NSURLSession passes valid (or nil) objects for the duration of the call.
-            let (data, response) = unsafe { (data.as_ref(), response.as_ref()) };
-            let result = data.zip(response).and_then(|(data, response)| {
-                let status = response
-                    .downcast_ref::<NSHTTPURLResponse>()
-                    .map_or(200, |http| http.statusCode());
-                let body = data.to_vec();
-                ((200..300).contains(&status) && body.len() <= max)
-                    .then(|| (body, response.MIMEType().map(|m| m.to_string())))
-            });
-            let _ = tx.send(result);
-        },
-    );
-    // SAFETY: the handler matches the documented completion block signature.
-    let task = unsafe {
-        NSURLSession::sharedSession().dataTaskWithRequest_completionHandler(&request, &handler)
-    };
-    task.resume();
-    rx.recv_timeout(TIMEOUT + Duration::from_secs(1))
-        .ok()
-        .flatten()
-}
-
 /// Icon URLs declared by `<link rel="…icon…" href>` in `html`, largest `sizes` first (Apple touch
 /// icons count as large), resolved against `origin`.
 fn icon_links(html: &str, origin: &str) -> Vec<String> {

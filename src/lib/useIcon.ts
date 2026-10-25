@@ -35,6 +35,20 @@ const BUILTIN: Record<string, string> = {
        <rect x="36" y="45" width="5" height="5"/><rect x="45" y="45" width="5" height="5"/>
      </g>`,
   ),
+  calculator: svg(
+    `<rect width="64" height="64" rx="14" fill="url(#g)"/>
+     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0" stop-color="#8e8e93"/><stop offset="1" stop-color="#5a5a5f"/>
+     </linearGradient></defs>
+     <rect x="16" y="12" width="32" height="40" rx="5" fill="#fff"/>
+     <rect x="20" y="16" width="24" height="9" rx="2" fill="#5a5a5f"/>
+     <g fill="#5a5a5f">
+       <circle cx="24" cy="32" r="2.6"/><circle cx="32" cy="32" r="2.6"/><circle cx="40" cy="32" r="2.6"/>
+       <circle cx="24" cy="40" r="2.6"/><circle cx="32" cy="40" r="2.6"/><circle cx="40" cy="40" r="2.6"/>
+       <circle cx="24" cy="47" r="2.6"/><circle cx="32" cy="47" r="2.6"/>
+     </g>
+     <circle cx="40" cy="47" r="2.6" fill="#ff9f0a"/>`,
+  ),
   link: svg(
     `<rect width="64" height="64" rx="14" fill="url(#g)"/>
      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">

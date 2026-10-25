@@ -5,6 +5,7 @@
 //! the key means something only to its plugin (a bundle path, a pane name, …).
 
 pub mod apps;
+pub mod calculator;
 pub mod clipboard;
 mod history;
 mod qr;
@@ -75,6 +76,16 @@ pub trait Plugin: Send + Sync {
     fn run(&self, app: &AppHandle, key: &str) -> Result<(), String>;
     /// Whether a command with this key may still exist; usage of gone commands is dropped.
     fn exists(&self, key: &str) -> bool;
+
+    /// Commands for this query only, shown above the ranked results (e.g. a calculation's answer).
+    fn query_commands(&self, _app: &AppHandle, _query: &str) -> Vec<Command> {
+        Vec::new()
+    }
+
+    /// Whether running this plugin's commands counts in usage and the run log.
+    fn records_usage(&self) -> bool {
+        true
+    }
 
     /// Whether running the command opens a panel view (the panel then stays open).
     fn opens_view(&self, _key: &str) -> bool {
@@ -148,9 +159,10 @@ pub struct Plugins {
 }
 
 impl Plugins {
-    pub fn builtin(quicklinks: Arc<quicklinks::Quicklinks>) -> Self {
+    pub fn builtin(quicklinks: Arc<quicklinks::Quicklinks>, rates: Arc<calculator::Rates>) -> Self {
         Self {
             list: vec![
+                Box::new(calculator::CalculatorPlugin::new(rates)),
                 Box::new(apps::AppsPlugin),
                 Box::new(system_settings::SystemSettingsPlugin::new()),
                 Box::new(clipboard::ClipboardPlugin),
@@ -175,13 +187,35 @@ impl Plugins {
         Ok((plugin, key))
     }
 
-    /// Runs command `id`; returns whether it counts as a run (see [`Plugin::run_from_shortcut`]).
+    /// Runs command `id`; returns whether it counts as a run (see [`Plugin::run_from_shortcut`],
+    /// [`Plugin::records_usage`]).
     pub fn run(&self, app: &AppHandle, id: &str, origin: &Origin) -> Result<bool, String> {
         let (plugin, key) = self.find(id)?;
-        match origin {
+        let ran = match origin {
             Origin::Panel { .. } => plugin.run(app, key).map(|()| true),
             Origin::Shortcut => plugin.run_from_shortcut(app, key),
-        }
+        }?;
+        Ok(ran && plugin.records_usage())
+    }
+
+    /// The query-specific commands of the plugins for which `include` holds (see
+    /// [`Plugin::query_commands`]).
+    pub fn query_commands(
+        &self,
+        app: &AppHandle,
+        query: &str,
+        include: impl Fn(&str) -> bool,
+    ) -> Vec<Command> {
+        self.iter()
+            .filter(|p| include(p.id()))
+            .flat_map(|p| {
+                p.query_commands(app, query).into_iter().map(move |mut c| {
+                    let key = c.id.split_once(':').map_or("", |(_, key)| key);
+                    c.actions = p.actions(key);
+                    c
+                })
+            })
+            .collect()
     }
 
     /// Whether command `id` opens a panel view instead of finishing (see [`Plugin::opens_view`]).

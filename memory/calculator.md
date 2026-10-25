@@ -1,0 +1,54 @@
+# Calculator
+
+Status: implemented — change/calculator
+
+## Requirements
+
+- «Сделай калькулятор. Примеры: `2*2` → `4`; `10 usd to rub` → `X rub`; `2**4` → `16`;
+  `2 MiB to B` → `X B`; `240 m/s * 10s` → `2400 s`.»
+
+## Behavior
+
+- Plugin **Calculator** (no commands of its own; can be turned off in Settings → Extensions). When
+  the root search query is a calculation, its answer is the **first result** (calculator icon,
+  subtitle "Calculator"), above the ranked commands; ⌘1 / ↵ work on it as on any row.
+- ↵ (**Copy Answer**, the only action) copies the answer as shown, hides the panel, toast "Copied to
+  clipboard" with the answer. Not counted in usage / run log.
+- Arithmetic (`+ - * / ^ **`, parentheses, functions like `sqrt`), units and conversions
+  (`2 MiB to B`, `100 km to mi`, `3 days to hours`), unit arithmetic (`240 m/s * 10s` → `2400 m` —
+  the example's `2400 s` is dimensionally `m`), currencies by ISO code (`10 usd to rub`, `5 EUR in
+USD`) or symbol (`10 € to $`).
+- Shown only when the query has a digit (plain words like `m`, `pi`, `safari` stay app searches) and
+  the answer differs from the query (`2` shows nothing). Answers drop fend's "approx." prefix; money
+  is rounded to cents (`4.63 USD`, `800 RUB`), everything else keeps fend's precision.
+- Currency rates: open.er-api.com (free, no key, daily rates, USD base), fetched only when a
+  calculation involves a currency and the cached rates are missing or older than 12 h; cached in
+  `exchange-rates.json`. The very first conversion shows nothing until the rates arrive (~1 s), then
+  the panel re-runs the query by itself.
+
+## Implementation
+
+- `src-tauri/src/plugins/calculator.rs`: `fend-core` `evaluate_preview_with_interrupt` (50 ms
+  budget per keystroke; the preview mode already drops echoes, long and multi-line output); `Rates`
+  (managed by the plugin, `ExchangeRateFnV2` handler, refresh thread, `index-updated` after a
+  refresh); `tidy` (unit-tested).
+- Platform: `Plugin::query_commands(app, query)` — commands for one query, put above the ranked
+  results by `search`; `Plugin::records_usage`. Command id = `calculator:<answer>`.
+- `src-tauri/src/http.rs`: the NSURLSession GET moved out of the favicon fetcher, shared.
+- UI: only the `builtin:calculator` icon.
+
+## Decisions
+
+- `fend-core` over writing a parser or `meval`: units, conversions, currencies and arbitrary
+  precision out of the box, pure Rust.
+- Rates from open.er-api.com: ECB-based free APIs (frankfurter) have no RUB since 2022.
+- ↵ copies the answer with its unit (as shown), like Raycast.
+
+## Open
+
+Manual checks (not done):
+
+- The examples from the requirements in the panel; ↵ copies, toast; ⌘V pastes the answer.
+- First currency conversion after start without cached rates appears by itself after ~1 s.
+- Typing app names (`safari`, `1password`, `7zip`) shows no calculator row.
+- Settings → Extensions → Calculator off removes the row.
