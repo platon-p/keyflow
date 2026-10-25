@@ -20,6 +20,7 @@ update it in the same commit as the code.
 | [plugins.md](plugins.md)                     | Plugin platform: commands, views; Apps / System Settings plugins; Extensions  | merged  |
 | [qr-code.md](qr-code.md)                     | QR Code plugin: scan a screen area, copy the content; toasts                  | merged  |
 | [quicklinks.md](quicklinks.md)               | Quicklinks plugin: named links as commands, create/edit form in the panel     | merged  |
+| [calculator.md](calculator.md)               | Calculator: math, units, currencies as the first result                       | merged  |
 
 Status values: `planned` (agreed, no code), `implemented — <branch>` (code done, manual check may be
 pending, not merged into `main`), `merged` (in `main`).

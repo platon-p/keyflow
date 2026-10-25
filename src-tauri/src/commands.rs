@@ -33,14 +33,17 @@ pub async fn search(
 ) -> Result<SearchResponse, String> {
     // Disabled plugins and hidden commands go before ranking, so the result cap counts visible
     // commands only.
-    let commands = settings.with(|s| {
+    let (disabled, commands) = settings.with(|s| {
         let mut commands = plugins.commands(&app, |p| !s.disabled_plugins.contains(p));
         commands.retain(|c| !s.hidden_commands.contains(&c.id));
-        commands
+        (s.disabled_plugins.clone(), commands)
     });
+    // Query-specific commands (a calculation's answer) come first.
+    let mut results = plugins.query_commands(&app, &query, |p| !disabled.contains(p));
+    results.extend(ranked(&commands, &query, &usage, &hotkey));
     Ok(SearchResponse {
         request_id,
-        results: ranked(&commands, &query, &usage, &hotkey),
+        results,
     })
 }
 

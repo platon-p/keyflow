@@ -5,6 +5,7 @@ mod drag_out;
 mod geometry;
 mod guides;
 mod hotkey;
+mod http;
 mod macos;
 mod panel;
 mod plugins;
@@ -46,7 +47,8 @@ pub fn run() {
             let quicklinks = Arc::new(plugins::quicklinks::Quicklinks::load(
                 data_dir.as_deref().ok(),
             ));
-            app.manage(plugins::Plugins::builtin(quicklinks.clone()));
+            let rates = plugins::calculator::Rates::load(handle.clone(), data_dir.as_deref().ok());
+            app.manage(plugins::Plugins::builtin(quicklinks.clone(), rates));
             app.manage(quicklinks);
             // Usage must be managed before the first index refresh (which prunes it).
             let (usage, history, clipboard) = match data_dir {
