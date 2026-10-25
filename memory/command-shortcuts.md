@@ -31,7 +31,8 @@ Status: merged
   doesn't shift the table — «надпись … то существует то нет, от этого двигается всё что под ней».
 
 - Panel: while Cmd is held, a row with a global shortcut shows its label (e.g. `⌃⌥T`) in a
-  badge just left of the number badge, same style and animation, over the subtitle.
+  badge right after the number badge (both at the row's left edge, see quick-open.md), same style
+  and animation.
 
 ## Implementation
 

@@ -27,6 +27,10 @@ export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
     if (selected) ref.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);
 
+  // While the hints show, what they cover dims.
+  const covered = (className: string | undefined) =>
+    hint === undefined ? className : `${className} ${styles.covered}`;
+
   // Stagger the pop-in from the top row down.
   const hintStyle =
     hint === undefined ? undefined : ({ "--hint-index": hint - 1 } as CSSProperties);
@@ -84,31 +88,34 @@ export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
       ) : (
         <>
           {icon ? (
-            <img className={styles.icon} src={icon} alt="" draggable={false} />
+            <img
+              className={covered(styles.icon)}
+              src={icon}
+              alt=""
+              draggable={false}
+              style={hintStyle}
+            />
           ) : (
             <span className={styles.icon} />
           )}
-          <span className={styles.name}>{command.title}</span>
-          <span
-            className={
-              hint === undefined ? styles.subtitle : `${styles.subtitle} ${styles.covered}`
-            }
-            style={hintStyle}
-          >
-            {command.subtitle}
+          <span className={covered(styles.name)} style={hintStyle}>
+            {command.title}
           </span>
+          <span className={styles.subtitle}>{command.subtitle}</span>
         </>
       )}
       {hint !== undefined && (
         <span className={styles.hints}>
+          <span className={styles.numberSlot}>
+            <kbd className={styles.hint} aria-label={`Command ${hint}`} style={hintStyle}>
+              {hint}
+            </kbd>
+          </span>
           {command.shortcut && (
             <kbd className={styles.hint} aria-label="Global shortcut" style={hintStyle}>
               {command.shortcut}
             </kbd>
           )}
-          <kbd className={styles.hint} aria-label={`Command ${hint}`} style={hintStyle}>
-            {hint}
-          </kbd>
         </span>
       )}
     </li>
