@@ -13,6 +13,7 @@ pub mod quicklinks;
 mod rank;
 mod system_settings;
 mod usage;
+mod window_management;
 
 use std::sync::Arc;
 
@@ -178,6 +179,7 @@ impl Plugins {
                 Box::new(clipboard::ClipboardPlugin),
                 Box::new(quicklinks::QuicklinksPlugin::new(quicklinks)),
                 Box::new(qr::QrPlugin),
+                Box::new(window_management::WindowManagementPlugin),
             ],
         }
     }

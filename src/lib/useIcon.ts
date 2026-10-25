@@ -49,6 +49,30 @@ const BUILTIN: Record<string, string> = {
      </g>
      <circle cx="40" cy="47" r="2.6" fill="#ff9f0a"/>`,
   ),
+  "window-center": svg(
+    `<rect width="64" height="64" rx="14" fill="url(#g)"/>
+     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0" stop-color="#30d158"/><stop offset="1" stop-color="#248a3d"/>
+     </linearGradient></defs>
+     <rect x="11" y="15" width="42" height="34" rx="4" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>
+     <rect x="22" y="23" width="20" height="18" rx="2" fill="#fff"/>`,
+  ),
+  "window-maximize": svg(
+    `<rect width="64" height="64" rx="14" fill="url(#g)"/>
+     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0" stop-color="#30d158"/><stop offset="1" stop-color="#248a3d"/>
+     </linearGradient></defs>
+     <rect x="11" y="15" width="42" height="34" rx="4" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>
+     <rect x="15" y="19" width="34" height="26" rx="2" fill="#fff"/>`,
+  ),
+  "window-almost-maximize": svg(
+    `<rect width="64" height="64" rx="14" fill="url(#g)"/>
+     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0" stop-color="#30d158"/><stop offset="1" stop-color="#248a3d"/>
+     </linearGradient></defs>
+     <rect x="11" y="15" width="42" height="34" rx="4" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>
+     <rect x="18" y="21.5" width="28" height="21" rx="2" fill="#fff"/>`,
+  ),
   link: svg(
     `<rect width="64" height="64" rx="14" fill="url(#g)"/>
      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
