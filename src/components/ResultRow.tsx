@@ -37,7 +37,9 @@ export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
       id={id}
       role="option"
       aria-selected={selected}
-      className={selected ? `${styles.row} ${styles.selected}` : styles.row}
+      className={[styles.row, command.card && styles.card, selected && styles.selected]
+        .filter(Boolean)
+        .join(" ")}
       draggable={false}
       // Keep focus in the search field.
       onMouseDown={(e) => e.preventDefault()}
@@ -71,18 +73,32 @@ export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
         onOpen();
       }}
     >
-      {icon ? (
-        <img className={styles.icon} src={icon} alt="" draggable={false} />
+      {command.card ? (
+        <>
+          <span className={styles.cardSide}>{command.card.question}</span>
+          <span className={styles.cardArrow} aria-hidden>
+            →
+          </span>
+          <span className={styles.cardSide}>{command.card.answer}</span>
+        </>
       ) : (
-        <span className={styles.icon} />
+        <>
+          {icon ? (
+            <img className={styles.icon} src={icon} alt="" draggable={false} />
+          ) : (
+            <span className={styles.icon} />
+          )}
+          <span className={styles.name}>{command.title}</span>
+          <span
+            className={
+              hint === undefined ? styles.subtitle : `${styles.subtitle} ${styles.covered}`
+            }
+            style={hintStyle}
+          >
+            {command.subtitle}
+          </span>
+        </>
       )}
-      <span className={styles.name}>{command.title}</span>
-      <span
-        className={hint === undefined ? styles.subtitle : `${styles.subtitle} ${styles.covered}`}
-        style={hintStyle}
-      >
-        {command.subtitle}
-      </span>
       {hint !== undefined && (
         <span className={styles.hints}>
           {command.shortcut && (

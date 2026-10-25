@@ -145,6 +145,7 @@ impl Plugin for SystemSettingsPlugin {
                 file: None,
                 actions: Vec::new(),
                 shortcut: None,
+                card: None,
             })
             .collect()
     }

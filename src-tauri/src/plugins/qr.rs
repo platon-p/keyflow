@@ -37,6 +37,7 @@ impl Plugin for QrPlugin {
             file: None,
             actions: Vec::new(),
             shortcut: None,
+            card: None,
         }]
     }
 

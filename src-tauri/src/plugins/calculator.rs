@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
 use super::clipboard::pasteboard::{self, Contents};
-use super::{Action, Command, OPEN, Plugin, command_id, now_secs};
+use super::{Action, Card, Command, OPEN, Plugin, command_id, now_secs};
 use crate::{http, toast};
 
 pub const ID: &str = "calculator";
@@ -208,6 +208,10 @@ impl Plugin for CalculatorPlugin {
         self.answer(query)
             .map(|answer| Command {
                 id: command_id(ID, &answer),
+                card: Some(Card {
+                    question: query.trim().to_owned(),
+                    answer: answer.clone(),
+                }),
                 title: answer,
                 subtitle: "Calculator",
                 icon: ICON.to_owned(),

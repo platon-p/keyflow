@@ -35,6 +35,7 @@ impl Plugin for AppsPlugin {
                 file: Some(entry.path.clone()),
                 actions: Vec::new(),
                 shortcut: None,
+                card: None,
             })
             .collect()
     }
