@@ -11,6 +11,9 @@ Status: merged
   `Open application`»
 - «ctrl+x - disable»
 
+- «добавь в тултипы вариант вызова по номеру … как в root search есть подсказка на cmd с номером,
+  так же в тултипе. это не как альтернативный шорткат»
+
 ## Behavior
 
 - ⌘K in the panel opens an actions popup for the selected result, anchored at the bottom right above
@@ -33,6 +36,10 @@ Status: merged
 - Footer shows `⌘K Actions`.
 - Hover highlights an action (and a result row in the panel) with a lighter tint but doesn't move
   the selection («на hover элемент должен подсвечиваться (но не выделяться)»).
+
+- Number hints, as in the result list: holding Cmd ≥ 100 ms shows badges 1…9 on the first nine
+  (filtered) actions, over their shortcuts, which dim; ⌘1…9 runs that action. Same pop-in animation;
+  release Cmd / blur hides them. Applies to every ⌘K popup (panel, Clipboard History).
 
 ## Implementation
 
