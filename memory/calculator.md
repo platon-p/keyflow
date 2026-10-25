@@ -1,6 +1,6 @@
 # Calculator
 
-Status: implemented — change/calc-card (card); rest merged
+Status: merged
 
 ## Requirements
 
