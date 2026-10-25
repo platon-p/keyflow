@@ -28,7 +28,7 @@ Status: implemented — change/qr-scan
 ## Implementation
 
 - `src-tauri/src/plugins/qr.rs` — plugin; `run` checks the permission and spawns a thread that runs
-  `/usr/sbin/screencapture -i -x <tmp>/keyflow-qr-<pid>.png`, decodes, writes the pasteboard (main
+  `/usr/sbin/screencapture -i <tmp>/keyflow-qr-<pid>.png`, decodes, writes the pasteboard (main
   thread, `clipboard::pasteboard::write`), shows the toast; the temp image is deleted.
 - `src-tauri/src/vision.rs` — the unsafe Vision boundary: `qr_codes(path)` (`VNDetectBarcodesRequest`
   limited to QR, `VNImageRequestHandler initWithURL`), deduplicated payload strings. Crate
@@ -45,6 +45,7 @@ Status: implemented — change/qr-scan
 - Vision over a pure-Rust decoder (`rqrr` + `image`): more robust on real screenshots (small,
   stylized, inverted codes), no image-decoding dependency; one small unsafe module.
 - `screencapture -i` (the system tool the user asked for) rather than an own selection overlay.
+- Shutter sound kept, like a normal screenshot (user asked; first version used `-x`).
 - Cancel is silent — it's the user's choice, not a failure.
 - Own toast window instead of macOS notifications: no notification permission, instant, Raycast-like
   HUD.

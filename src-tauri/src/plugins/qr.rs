@@ -87,9 +87,9 @@ fn scan(app: &AppHandle) {
 /// Lets the user select a screen area into `image`; `false` if the selection was cancelled.
 fn capture(image: &Path) -> Result<bool, String> {
     let _ = std::fs::remove_file(image);
-    // -i: interactive selection (Space switches to window mode), -x: no sound.
+    // -i: interactive selection (Space switches to window mode). Keeps the shutter sound.
     let status = Process::new(SCREENCAPTURE)
-        .args(["-i", "-x"])
+        .arg("-i")
         .arg(image)
         .status()
         .map_err(|e| format!("could not start screencapture: {e}"))?;
