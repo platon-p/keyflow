@@ -50,6 +50,8 @@ Status: merged
   - Mouse: click selects (and focuses the table), chevron or double-click folds, checkbox toggles
     (the chevron/checkbox never take focus, so Space can't double-toggle).
 - Previously hidden apps and usage history carry over.
+- Later additions: **Clipboard** plugin (clipboard-history.md) — its command opens a panel _view_
+  (`Plugin::opens_view`); per-command global shortcuts (command-shortcuts.md); plugin actions (actions.md).
 
 ## Implementation
 

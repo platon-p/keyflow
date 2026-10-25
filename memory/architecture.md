@@ -22,23 +22,34 @@ Status: current
 
 ## Module map (Rust, `src-tauri/src/`)
 
-| Module        | Role                                                                                                                                                |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib.rs`      | Builder: plugins (single-instance first), managed state, Edit-only app menu, setup, window events, command registration                             |
-| `panel.rs`    | Launcher window as a non-activating `NSPanel` (class swap), show/hide/toggle, positioning                                                           |
-| `hotkey.rs`   | All global shortcuts: launcher hotkey (⌥Space, settings, `KEYFLOW_HOTKEY`) + per-command shortcuts; one `sync` re-registers all                     |
-| `tray.rs`     | Menu bar item: Show / (Hotkey unavailable) / Settings… / Quit; rebuilt on hotkey change                                                             |
-| `apps/`       | `scan` (discover `.app`s), `launch` (NSWorkspace), `icon` (PNG data URLs, cached), `AppIndex` (background rescan)                                   |
-| `plugins/`    | Plugin platform: `Command`, `Plugin` trait, `Plugins` registry, `rank` (nucleo), `usage` (frecency); plugins `apps`, `system_settings`, `clipboard` |
-| `commands.rs` | Thin `#[tauri::command]`s: `search`, `run_command`, `app_icon`, `hide_panel`, settings/extensions commands                                          |
+| Module               | Role                                                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `lib.rs`             | Builder: plugins (single-instance first), managed state, Edit-only app menu, setup, window events, commands |
+| `panel.rs`           | Launcher window as a non-activating `NSPanel` (class swap), show/hide/toggle, positioning                   |
+| `hotkey.rs`          | All global shortcuts: launcher hotkey + per-command shortcuts; `sync` re-registers all; pause/resume        |
+| `tray.rs`            | Menu bar item: Show / (Hotkey unavailable) / Settings… / Quit; rebuilt on hotkey change                     |
+| `settings.rs`        | `settings.json` store (hotkey, hidden commands, disabled plugins, command shortcuts; v1→v2 migration)       |
+| `settings_window.rs` | Settings window show/hide (regular window, created hidden at startup)                                       |
+| `apps/`              | `scan` (discover `.app`s), `launch` / `hide` (NSWorkspace), `icon` (PNG data URLs, cached), `AppIndex`      |
+| `plugins/`           | Platform: `Command`, `Action`, `Plugin` trait, `Plugins` registry, `run`, `rank`, `usage`, `history`        |
+| `plugins/apps.rs` …  | Plugins: `apps`, `system_settings`, `clipboard/` (`store` SQLite, `pasteboard`, `favicon`)                  |
+| `commands.rs`        | Thin `#[tauri::command]`s; typed wrappers in `src/lib/ipc.ts`                                               |
+| `macos.rs`           | Shared unsafe AppKit/CG boundary: frames, haptics, `open_url`, Accessibility check, posting ⌘V              |
+| `drag_out.rs`        | Native drag sessions out of the panel (`Payload::Files` / `Text`)                                           |
 
-Window drag (see window-drag.md): `drag.rs`, `geometry.rs`, `screens.rs`, `macos.rs` (shared AppKit
-helpers), `guides.rs`, `positions.rs`, `drag_out.rs`. Usage ranking: `plugins/usage.rs`.
-Settings (see settings.md): `settings.rs` (store, `settings.json`), `settings_window.rs`.
+Window drag (see window-drag.md): `drag.rs`, `geometry.rs`, `screens.rs`, `guides.rs`, `positions.rs`.
 
-UI: `src/App.tsx` (state + keyboard handling), `src/components/{SearchField,ResultList,ResultRow}`,
-`src/lib/{ipc,navigation,shortcut}.ts`, `src/guides/` (Vite entry `guides.html`), `src/settings/`
-(Vite entry `settings.html`).
+UI (`src/`): `App.tsx` (command list state, keyboard, views), `components/` (`SearchField`,
+`ResultList`, `ResultRow`, `ActionPanel` — the ⌘K popup), `clipboard/ClipboardView.tsx` (a command
+view), `settings/` (`Settings`, `General`, `Extensions` tree table, `useShortcutRecorder`), `guides/`,
+`lib/` (`ipc`, `navigation`, `shortcut` — specs/format/match, `useIcon` — icon cache + `builtin:` SVGs,
+`format`). Vite entries: `index.html`, `guides.html`, `settings.html`.
+
+## Data on disk
+
+All in `~/Library/Application Support/com.keyflow.app/` (config and data dir are the same), shared by
+dev and release builds: `settings.json`, `positions.json`, `usage.json` (frecency), `history.jsonl`
+(append-only run log), `clipboard.sqlite` + `clipboard-images/`, `clipboard-favicons/`.
 
 ## Decisions
 
@@ -64,16 +75,24 @@ UI: `src/App.tsx` (state + keyboard handling), `src/components/{SearchField,Resu
   in a Russian layout.
 - **Unsafe AppKit interop only in dedicated modules** behind a safe API; AppKit calls on the main
   thread.
-- **Testing:** only logic that silently degrades (ranking, snapping geometry) gets unit tests; the rest
-  is verified by running the app.
+- **Testing:** only logic that silently degrades (ranking, snapping geometry, migrations, clipboard
+  store, favicon `<link>` parsing) gets unit tests; the rest is verified by running the app.
 
 ## Gotchas
 
 - **Single instance:** a second keyflow process (e.g. `pnpm dev` in another worktree) exits and shows
   the first one's panel. Stop the running dev instance before starting another.
 - **Hotkey conflicts:** Carbon hotkeys don't fail when _another app_ (Raycast!) owns the combo — both
-  fire and the other app steals focus, hiding our panel. The user runs Raycast; use
-  `KEYFLOW_HOTKEY=ctrl+alt+space pnpm dev`.
+  fire and the other app steals focus, hiding our panel. The user runs Raycast; their keyflow hotkey is
+  ⌃⌥Space (in `settings.json`). `KEYFLOW_HOTKEY` overrides it but also locks the recorder in Settings.
+- **Old builds vs migrated data:** a build older than a data migration misreads the new format (an old
+  build once wiped migrated `usage.json`). Don't run old `.app`s / stale worktrees against the live data
+  dir; reinstall from `main` instead.
+- **Accessibility is per binary:** clipboard paste (posted ⌘V) needs it; `target/debug/keyflow` and
+  `/Applications/keyflow.app` are granted separately (macOS may need a keyflow restart after granting).
+- **Screenshots:** the agent's terminal has no Screen Recording permission (`screencapture` of a window
+  fails) — ask the user what they see.
+- **Focus after dismiss with Raycast:** known won't-fix (see launcher.md).
 - **Don't send synthetic keystrokes** (osascript/System Events) to test: the user is usually working on
   the machine and keys land in their apps. Verify GUI behavior by asking the user, or only when the panel
   provably has focus.
