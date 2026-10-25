@@ -373,7 +373,8 @@ fn contents(clipboard: &Clipboard, item: &Item) -> Result<Contents, String> {
 }
 
 /// Puts item `id` on the pasteboard (on the main thread) and moves it to the top of the history.
-fn put_on_pasteboard(app: &AppHandle, id: i64) -> Result<(), String> {
+/// Returns the item's kind.
+fn put_on_pasteboard(app: &AppHandle, id: i64) -> Result<Kind, String> {
     let clipboard = app.state::<Clipboard>();
     let item = get(&clipboard, id)?;
     let contents = contents(&clipboard, &item)?;
@@ -390,7 +391,7 @@ fn put_on_pasteboard(app: &AppHandle, id: i64) -> Result<(), String> {
         .touch(id, now_secs())
         .map_err(|e| e.to_string())?;
     let _ = app.emit(UPDATED_EVENT, ());
-    Ok(())
+    Ok(item.kind)
 }
 
 /// Copies item `id` and hides the panel.
@@ -402,23 +403,25 @@ pub fn copy(app: &AppHandle, id: i64) -> Result<(), String> {
 
 /// Copies item `id` and pastes it into the app in front with ⌘V, hiding the panel first unless
 /// `keep_open` (then ⌘V is sent to that app's process directly, and the panel keeps the keyboard).
+/// `separate`: a text item is preceded by a typed space (successive keep-open pastes).
 /// Without Accessibility permission it only copies, asks macOS for the permission and returns
 /// `false` (the panel stays open so the view can say so).
-pub fn paste(app: &AppHandle, id: i64, keep_open: bool) -> Result<bool, String> {
-    put_on_pasteboard(app, id)?;
+pub fn paste(app: &AppHandle, id: i64, keep_open: bool, separate: bool) -> Result<bool, String> {
+    let kind = put_on_pasteboard(app, id)?;
     if !macos::accessibility_trusted(true) {
         return Ok(false);
     }
+    let space_first = separate && kind == Kind::Text;
     if keep_open {
         let pid = pasteboard::frontmost_pid().ok_or("No app to paste into")?;
-        macos::post_paste(Some(pid));
+        macos::post_paste(Some(pid), space_first);
         return Ok(true);
     }
     panel::hide(app);
-    std::thread::spawn(|| {
+    std::thread::spawn(move || {
         // Let the panel go and the previous app take the keyboard back.
         std::thread::sleep(Duration::from_millis(120));
-        macos::post_paste(None);
+        macos::post_paste(None, space_first);
     });
     Ok(true)
 }

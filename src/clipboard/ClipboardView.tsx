@@ -38,6 +38,8 @@ export function ClipboardView({ onBack }: Props) {
   const [showActions, setShowActions] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const queryRef = useRef("");
+  // Something was pasted while the panel stayed open: the next paste is separated by a space.
+  const pastedKeepingOpen = useRef(false);
   // Responses for anything but the latest request are dropped.
   const lastRequest = useRef(0);
 
@@ -94,10 +96,12 @@ export function ClipboardView({ onBack }: Props) {
     const fail = (e: unknown) => setMessage({ text: String(e), error: true });
     switch (action.id) {
       case "paste":
-      case "paste-keep-open":
+      case "paste-keep-open": {
+        const keepOpen = action.id === "paste-keep-open";
         ipc
-          .clipboardPaste(item.id, action.id === "paste-keep-open")
+          .clipboardPaste(item.id, keepOpen, pastedKeepingOpen.current)
           .then((pasted) => {
+            if (pasted && keepOpen) pastedKeepingOpen.current = true;
             if (!pasted) {
               setMessage({
                 text: "Copied. To paste directly, allow keyflow in System Settings → Privacy & Security → Accessibility.",
@@ -107,6 +111,7 @@ export function ClipboardView({ onBack }: Props) {
           })
           .catch(fail);
         break;
+      }
       case "copy":
         ipc.clipboardCopy(item.id).catch(fail);
         break;

@@ -27,7 +27,8 @@ Status: implemented — change/clipboard-history
   with metadata: source app, copied time, characters / size / dimensions.
 - Keys: ↑↓ select; **↵ Paste** (copy to the clipboard, hide the panel, ⌘V into the app that was in
   front); **⌥↵ Paste and Keep Window Open** («alt+enter… делает вставку но не закрывает
-  окно»); **⌘↵ Copy** (copy, hide); **⇧⌘P Pin / Unpin**; **⌃X Delete**; ⌘K opens the same actions
+  окно»); successive pastes from one open panel are separated by a space («если последовательно
+  применять то элементы должны быть разделены пробелом») — text items only; **⌘↵ Copy** (copy, hide); **⇧⌘P Pin / Unpin**; **⌃X Delete**; ⌘K opens the same actions
   popup as for commands. Esc clears the search, then goes back to the command list.
 - Without Accessibility permission, ↵ copies, asks macOS for the permission and says so in the view.
 - Items older than 3 months (by last copy) are deleted unless pinned (checked at startup).
@@ -48,7 +49,8 @@ Status: implemented — change/clipboard-history
 - Paste: `macos::accessibility_trusted(prompt)` (`AXIsProcessTrustedWithOptions`), pasteboard write,
   `panel::hide`, then 120 ms later `macos::post_paste(None)` (CGEvent ⌘V, keycode 9, HID tap). ⌥↵:
   no hide; ⌘V goes straight to the frontmost app's process (`CGEventPostToPid`), since keyflow's panel
-  keeps the keyboard.
+  keeps the keyboard. The view remembers a keep-open paste happened (reset when the view remounts, i.e.
+  every panel show) and asks for `separate`; Rust then types a space (keycode 49) before ⌘V for text.
 - Platform: `Plugin::opens_view` — `run_command` and the shortcut handler don't hide the panel for
   such commands; the plugin's `run` shows the panel if needed and emits `open-view`. `App.tsx` keeps a
   `view` state (reset on `panel-shown`) and renders `ClipboardView` instead of the command list; in a

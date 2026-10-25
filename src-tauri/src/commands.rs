@@ -299,8 +299,13 @@ pub async fn clipboard_item(app: AppHandle, id: i64) -> Result<plugins::clipboar
 
 /// Returns `false` when it only copied because Accessibility isn't granted yet.
 #[tauri::command]
-pub async fn clipboard_paste(app: AppHandle, id: i64, keep_open: bool) -> Result<bool, String> {
-    plugins::clipboard::paste(&app, id, keep_open)
+pub async fn clipboard_paste(
+    app: AppHandle,
+    id: i64,
+    keep_open: bool,
+    separate: bool,
+) -> Result<bool, String> {
+    plugins::clipboard::paste(&app, id, keep_open, separate)
 }
 
 #[tauri::command]

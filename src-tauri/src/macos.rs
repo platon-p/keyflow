@@ -99,21 +99,31 @@ pub fn accessibility_trusted(prompt: bool) -> bool {
 }
 
 /// Posts ⌘V to the app with keyboard focus, or straight to process `pid` (which then needn't have the
-/// keyboard — keyflow's panel can stay key). Requires [`accessibility_trusted`].
-pub fn post_paste(pid: Option<i32>) {
+/// keyboard — keyflow's panel can stay key). With `space_first`, a space is typed before it.
+/// Requires [`accessibility_trusted`].
+pub fn post_paste(pid: Option<i32>, space_first: bool) {
+    const KEY_V: u16 = 9; // ANSI "V"; ⌘-shortcuts match it in any layout.
+    const KEY_SPACE: u16 = 49;
+    const FLAG_COMMAND: u64 = 1 << 20;
+    if space_first {
+        post_key(pid, KEY_SPACE, 0);
+    }
+    post_key(pid, KEY_V, FLAG_COMMAND);
+}
+
+/// Posts a key press and release (`flags`: CGEventFlags) to the focused app or to process `pid`.
+fn post_key(pid: Option<i32>, key: u16, flags: u64) {
     const COMBINED_SESSION_STATE: i32 = 0;
     const HID_EVENT_TAP: u32 = 0;
-    const KEY_V: u16 = 9; // ANSI "V"; ⌘-shortcuts match it in any layout.
-    const FLAG_COMMAND: u64 = 1 << 20;
     // SAFETY: plain CoreGraphics calls; every created object is released once.
     unsafe {
         let source = CGEventSourceCreate(COMBINED_SESSION_STATE);
         for down in [true, false] {
-            let event = CGEventCreateKeyboardEvent(source, KEY_V, down);
+            let event = CGEventCreateKeyboardEvent(source, key, down);
             if event.is_null() {
                 continue;
             }
-            CGEventSetFlags(event, FLAG_COMMAND);
+            CGEventSetFlags(event, flags);
             match pid {
                 Some(pid) => CGEventPostToPid(pid, event),
                 None => CGEventPost(HID_EVENT_TAP, event),

@@ -264,12 +264,13 @@ export function clipboardItem(id: number): Promise<ClipboardDetail> {
 }
 
 /**
- * Copies the item and pastes it into the app in front, hiding the panel unless `keepOpen`. Resolves
- * `false` when it only copied because Accessibility isn't granted yet (macOS was asked; the panel
- * stays open).
+ * Copies the item and pastes it into the app in front, hiding the panel unless `keepOpen`. With
+ * `separate`, a text item is preceded by a typed space (successive pastes from one open panel).
+ * Resolves `false` when it only copied because Accessibility isn't granted yet (macOS was asked; the
+ * panel stays open).
  */
-export function clipboardPaste(id: number, keepOpen = false): Promise<boolean> {
-  return invoke<boolean>("clipboard_paste", { id, keepOpen });
+export function clipboardPaste(id: number, keepOpen = false, separate = false): Promise<boolean> {
+  return invoke<boolean>("clipboard_paste", { id, keepOpen, separate });
 }
 
 /** Copies the item and hides the panel. */
