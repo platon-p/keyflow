@@ -1,6 +1,6 @@
 # QR Code scan
 
-Status: implemented — change/qr-scan
+Status: merged
 
 ## Requirements
 
