@@ -1,15 +1,18 @@
 //! Tauri commands. Keep them thin: delegate to the modules that own the behavior.
 //! Typed wrappers live in `src/lib/ipc.ts`.
 
+use std::sync::Arc;
+
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::apps::IconCache;
 use crate::hotkey::{self, Hotkey, HotkeyInfo};
 use crate::macos::with_ns_window;
+use crate::plugins::quicklinks::{Quicklink, Quicklinks};
 use crate::plugins::{self, Command, Origin, Plugins, Usage};
 use crate::settings::Settings;
-use crate::{drag, drag_out, panel, settings_window};
+use crate::{drag, drag_out, panel, settings_window, toast};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,9 +38,17 @@ pub async fn search(
         commands.retain(|c| !s.hidden_commands.contains(&c.id));
         commands
     });
+    Ok(SearchResponse {
+        request_id,
+        results: ranked(&commands, &query, &usage, &hotkey),
+    })
+}
+
+/// `commands` matching `query`, best first, with their global shortcut labels.
+fn ranked(commands: &[Command], query: &str, usage: &Usage, hotkey: &Hotkey) -> Vec<Command> {
     let now = plugins::now_secs();
     let mut results: Vec<Command> = usage.with(|u| {
-        plugins::rank(&commands, &query, |id| u.frecency(id, now))
+        plugins::rank(commands, query, |id| u.frecency(id, now))
             .into_iter()
             .cloned()
             .collect()
@@ -46,9 +57,24 @@ pub async fn search(
     for command in &mut results {
         command.shortcut = shortcuts.remove(&command.id);
     }
+    results
+}
+
+/// The saved quicklinks matching `query`, for the Search Quicklinks view (ranked like search).
+#[tauri::command]
+pub async fn search_quicklinks(
+    app: AppHandle,
+    plugins: State<'_, Plugins>,
+    usage: State<'_, Usage>,
+    hotkey: State<'_, Hotkey>,
+    query: String,
+    request_id: u32,
+) -> Result<SearchResponse, String> {
+    let mut commands = plugins.commands(&app, |p| p == plugins::quicklinks::ID);
+    commands.retain(|c| plugins::quicklinks::is_link(&c.id));
     Ok(SearchResponse {
         request_id,
-        results,
+        results: ranked(&commands, &query, &usage, &hotkey),
     })
 }
 
@@ -92,8 +118,9 @@ pub async fn run_action(
         let _ = app.emit("index-updated", ());
         return Ok(());
     }
-    plugins.run_action(&app, &id, &action)?;
-    panel::hide(&app);
+    if plugins.run_action(&app, &id, &action)? == plugins::After::HidePanel {
+        panel::hide(&app);
+    }
     Ok(())
 }
 
@@ -353,4 +380,39 @@ pub async fn clipboard_favicon(app: AppHandle, url: String) -> Result<String, St
     tauri::async_runtime::spawn_blocking(move || plugins::clipboard::favicon(&app, &url))
         .await
         .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn quicklink(
+    quicklinks: State<'_, Arc<Quicklinks>>,
+    id: String,
+) -> Result<Quicklink, String> {
+    quicklinks
+        .get(&id)
+        .ok_or_else(|| "This quicklink no longer exists".to_owned())
+}
+
+/// Creates (`id` = `None`) or updates a quicklink, then hides the panel and confirms with a toast.
+#[tauri::command]
+pub async fn save_quicklink(
+    app: AppHandle,
+    quicklinks: State<'_, Arc<Quicklinks>>,
+    id: Option<String>,
+    name: String,
+    link: String,
+) -> Result<(), String> {
+    let created = quicklinks.save(id.as_deref(), &name, &link)?;
+    panel::hide(&app);
+    let title = if created {
+        "Quicklink created"
+    } else {
+        "Quicklink saved"
+    };
+    toast::show(
+        &app,
+        toast::Kind::Success,
+        title,
+        Some(name.trim().to_owned()),
+    );
+    Ok(())
 }

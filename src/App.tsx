@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { ClipboardView } from "./clipboard/ClipboardView";
 import { ActionPanel } from "./components/ActionPanel";
 import { ResultList, rowId } from "./components/ResultList";
+import { QuicklinkForm } from "./quicklinks/QuicklinkForm";
+import { QuicklinksView } from "./quicklinks/QuicklinksView";
 import { SearchField } from "./components/SearchField";
 import * as ipc from "./lib/ipc";
 import { moveSelection } from "./lib/navigation";
@@ -35,8 +37,10 @@ export default function App() {
   // Topmost visible row: Cmd+1…9 and the number hints count from here.
   const [firstVisible, setFirstVisible] = useState(0);
   const [showHints, setShowHints] = useState(false);
-  // A command's view (e.g. the clipboard history) replaces the command list until Esc.
-  const [view, setView] = useState<"commands" | ipc.View>("commands");
+  // Commands' views (e.g. the clipboard history) replace the command list; a view opened from
+  // another one goes on top of it, Esc goes back one. Empty: the command list.
+  const [views, setViews] = useState<ipc.OpenView[]>([]);
+  const view = views.at(-1) ?? null;
   // The result whose ⌘K actions popup is open.
   const [actionsFor, setActionsFor] = useState<{ command: ipc.Command; index: number } | null>(
     null,
@@ -93,6 +97,11 @@ export default function App() {
     inputRef.current?.focus();
   }
 
+  /** Closes the current view. */
+  function back() {
+    setViews((vs) => vs.slice(0, -1));
+  }
+
   function hideHints() {
     window.clearTimeout(hintTimer.current);
     hintTimer.current = undefined;
@@ -105,7 +114,7 @@ export default function App() {
     const shown = ipc.onPanelShown(() => {
       hideHints();
       setActionsFor(null);
-      setView("commands");
+      setViews([]);
       changeQuery("");
       inputRef.current?.focus();
     });
@@ -113,7 +122,8 @@ export default function App() {
     const opened = ipc.onOpenView((v) => {
       hideHints();
       setActionsFor(null);
-      setView(v);
+      // The same view again (e.g. its global shortcut) replaces itself instead of stacking.
+      setViews((vs) => (vs.at(-1)?.view === v.view ? [...vs.slice(0, -1), v] : [...vs, v]));
     });
     return () => {
       window.removeEventListener("blur", hideHints);
@@ -127,7 +137,7 @@ export default function App() {
 
   // Back on the command list: the search field takes the keyboard again.
   useEffect(() => {
-    if (view === "commands") inputRef.current?.focus();
+    if (!view) inputRef.current?.focus();
   }, [view]);
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
@@ -145,7 +155,7 @@ export default function App() {
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    if (view !== "commands") {
+    if (view) {
       // The view handles its own keys; window-level ones still work.
       if (e.metaKey && (e.code === "KeyW" || e.code === "KeyQ")) void ipc.hidePanel();
       else if (e.metaKey && e.code === "Comma") void ipc.openSettings();
@@ -219,8 +229,15 @@ export default function App() {
         if (isWindowSurface(e.target, e.clientX)) void ipc.resetPosition();
       }}
     >
-      {view === "clipboard" ? (
-        <ClipboardView onBack={() => setView("commands")} />
+      {view?.view === "clipboard" ? (
+        <ClipboardView onBack={back} />
+      ) : view?.view === "quicklinks" ? (
+        <QuicklinksView
+          onCreate={() => setViews((vs) => [...vs, { view: "quicklink", id: null }])}
+          onBack={back}
+        />
+      ) : view?.view === "quicklink" ? (
+        <QuicklinkForm key={view.id ?? "new"} id={view.id} onBack={back} />
       ) : (
         <>
           <SearchField

@@ -16,6 +16,8 @@ mod toast;
 mod tray;
 mod vision;
 
+use std::sync::Arc;
+
 use tauri::menu::{Menu, PredefinedMenuItem, Submenu};
 use tauri::{ActivationPolicy, AppHandle, Manager, WindowEvent};
 
@@ -28,7 +30,6 @@ pub fn run() {
         }))
         .plugin(hotkey::plugin())
         .manage(apps::AppIndex::default())
-        .manage(plugins::Plugins::builtin())
         .manage(apps::IconCache::default())
         .manage(drag::Drag::default())
         // No Quit item (Cmd+Q must not kill the launcher), but keep Edit shortcuts working in
@@ -41,8 +42,14 @@ pub fn run() {
             let settings = settings::Settings::load(handle);
             app.manage(hotkey::Hotkey::load(&settings));
             app.manage(settings);
+            let data_dir = app.path().app_data_dir();
+            let quicklinks = Arc::new(plugins::quicklinks::Quicklinks::load(
+                data_dir.as_deref().ok(),
+            ));
+            app.manage(plugins::Plugins::builtin(quicklinks.clone()));
+            app.manage(quicklinks);
             // Usage must be managed before the first index refresh (which prunes it).
-            let (usage, history, clipboard) = match app.path().app_data_dir() {
+            let (usage, history, clipboard) = match data_dir {
                 Ok(dir) => {
                     let plugins = app.state::<plugins::Plugins>();
                     (
@@ -110,6 +117,9 @@ pub fn run() {
             commands::clipboard_delete,
             commands::clipboard_drag_out,
             commands::clipboard_favicon,
+            commands::quicklink,
+            commands::search_quicklinks,
+            commands::save_quicklink,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

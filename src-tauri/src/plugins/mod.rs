@@ -8,9 +8,12 @@ pub mod apps;
 pub mod clipboard;
 mod history;
 mod qr;
+pub mod quicklinks;
 mod rank;
 mod system_settings;
 mod usage;
+
+use std::sync::Arc;
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
@@ -90,14 +93,30 @@ pub trait Plugin: Send + Sync {
     }
 
     /// Runs a plugin-specific action (one of [`Plugin::actions`] other than [`OPEN`] / [`DISABLE`]).
-    fn run_action(&self, _app: &AppHandle, _key: &str, action: &str) -> Result<(), String> {
+    fn run_action(&self, _app: &AppHandle, _key: &str, action: &str) -> Result<After, String> {
         Err(format!("unknown action {action:?}"))
     }
 
-    /// Actions offered for each of this plugin's commands, default first.
-    fn actions(&self) -> Vec<Action> {
+    /// Actions offered for the command with this key, default first.
+    fn actions(&self, _key: &str) -> Vec<Action> {
         default_actions(self.open_title())
     }
+}
+
+/// What the panel does after a plugin-specific action.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum After {
+    HidePanel,
+    /// The action changed the commands or opened a view; the panel stays.
+    KeepPanel,
+}
+
+/// The `open-view` event: a command asks the panel to show one of its views.
+#[derive(Debug, Clone, Serialize)]
+pub struct OpenView<'a> {
+    pub view: &'static str,
+    /// What the view is about (e.g. the quicklink to edit).
+    pub id: Option<&'a str>,
 }
 
 /// The actions every command has: open (default, titled `open_title`) and disable.
@@ -129,12 +148,13 @@ pub struct Plugins {
 }
 
 impl Plugins {
-    pub fn builtin() -> Self {
+    pub fn builtin(quicklinks: Arc<quicklinks::Quicklinks>) -> Self {
         Self {
             list: vec![
                 Box::new(apps::AppsPlugin),
                 Box::new(system_settings::SystemSettingsPlugin::new()),
                 Box::new(clipboard::ClipboardPlugin),
+                Box::new(quicklinks::QuicklinksPlugin::new(quicklinks)),
                 Box::new(qr::QrPlugin),
             ],
         }
@@ -171,7 +191,7 @@ impl Plugins {
     }
 
     /// Runs plugin-specific `action` of command `id`.
-    pub fn run_action(&self, app: &AppHandle, id: &str, action: &str) -> Result<(), String> {
+    pub fn run_action(&self, app: &AppHandle, id: &str, action: &str) -> Result<After, String> {
         let (plugin, key) = self.find(id)?;
         plugin.run_action(app, key, action)
     }
@@ -186,10 +206,10 @@ impl Plugins {
             .iter()
             .filter(|p| include(p.id()))
             .flat_map(|p| {
-                let mut actions = p.actions();
-                actions.push(CONFIGURE_ACTION);
                 p.commands(app).into_iter().map(move |mut c| {
-                    c.actions = actions.clone();
+                    let key = c.id.split_once(':').map_or("", |(_, key)| key);
+                    c.actions = p.actions(key);
+                    c.actions.push(CONFIGURE_ACTION);
                     c
                 })
             })

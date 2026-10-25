@@ -237,11 +237,37 @@ export function setCommandHidden(id: string, hidden: boolean): Promise<void> {
 
 // Panel views opened by commands (e.g. the clipboard history).
 
-export type View = "clipboard";
+export interface OpenView {
+  view: "clipboard" | "quicklinks" | "quicklink";
+  /** What the view is about, e.g. the quicklink to edit (`null`: create one). */
+  id: string | null;
+}
 
 /** A command asked the panel to show one of its views. */
-export function onOpenView(handler: (view: View) => void): Promise<UnlistenFn> {
-  return listen<View>("open-view", (e) => handler(e.payload));
+export function onOpenView(handler: (view: OpenView) => void): Promise<UnlistenFn> {
+  return listen<OpenView>("open-view", (e) => handler(e.payload));
+}
+
+// Quicklinks (src-tauri/src/plugins/quicklinks.rs).
+
+export interface Quicklink {
+  id: string;
+  name: string;
+  link: string;
+}
+
+/** The saved quicklinks matching `query`, ranked like `search` (Search Quicklinks view). */
+export function searchQuicklinks(query: string, requestId: number): Promise<SearchResponse> {
+  return invoke<SearchResponse>("search_quicklinks", { query, requestId });
+}
+
+export function quicklink(id: string): Promise<Quicklink> {
+  return invoke<Quicklink>("quicklink", { id });
+}
+
+/** Creates (`id` null) or updates a quicklink; hides the panel and shows a toast. */
+export function saveQuicklink(id: string | null, name: string, link: string): Promise<void> {
+  return invoke("save_quicklink", { id, name, link });
 }
 
 // Clipboard history (src-tauri/src/plugins/clipboard).
