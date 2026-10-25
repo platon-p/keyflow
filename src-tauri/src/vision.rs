@@ -49,4 +49,3 @@ pub fn qr_codes(path: &Path) -> Result<Vec<String>, String> {
         Ok(texts)
     })
 }
-
