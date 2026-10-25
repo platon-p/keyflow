@@ -225,9 +225,22 @@ interface RowProps {
   onPaste: (item: ipc.ClipboardSummary) => void;
 }
 
+/** The site's favicon for a link (loaded by the web view straight from the site). */
+function faviconUrl(url: string): string | undefined {
+  try {
+    return `${new URL(url).origin}/favicon.ico`;
+  } catch {
+    return undefined;
+  }
+}
+
 function Row({ item, selected, onSelect, onPaste }: RowProps) {
   const ref = useRef<HTMLLIElement>(null);
-  const icon = useIcon(item.sourcePath ?? undefined);
+  const appIcon = useIcon(item.sourcePath ?? undefined);
+  const favicon = item.url ? faviconUrl(item.url) : undefined;
+  // Sites without /favicon.ico fall back to the source app's icon.
+  const [faviconFailed, setFaviconFailed] = useState(false);
+  const icon = favicon && !faviconFailed ? favicon : appIcon;
   // Where the button went down, while a drag out may still start.
   const press = useRef<{ x: number; y: number } | null>(null);
 
@@ -269,7 +282,15 @@ function Row({ item, selected, onSelect, onPaste }: RowProps) {
       onDoubleClick={() => onPaste(item)}
     >
       {icon ? (
-        <img className={styles.icon} src={icon} alt="" draggable={false} />
+        <img
+          className={styles.icon}
+          src={icon}
+          alt=""
+          draggable={false}
+          onError={() => {
+            if (icon === favicon) setFaviconFailed(true);
+          }}
+        />
       ) : (
         <span className={styles.icon} />
       )}

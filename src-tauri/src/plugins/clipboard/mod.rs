@@ -228,6 +228,8 @@ pub struct Summary {
     /// Unix seconds.
     copied: u64,
     pinned: bool,
+    /// Set when the item is a single web link (the UI shows the site's favicon).
+    url: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -259,6 +261,17 @@ fn kind_name(kind: Kind) -> &'static str {
 
 fn file_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
+}
+
+/// The text if it is exactly one http(s) link.
+fn link(item: &Item) -> Option<String> {
+    if item.kind != Kind::Text {
+        return None;
+    }
+    let text = item.text.as_deref()?.trim();
+    let is_link = (text.starts_with("https://") || text.starts_with("http://"))
+        && !text.contains(char::is_whitespace);
+    is_link.then(|| text.to_owned())
 }
 
 fn title(item: &Item) -> String {
@@ -297,6 +310,7 @@ pub fn list(app: &AppHandle, query: &str) -> Result<Vec<Summary>, String> {
     Ok(items
         .into_iter()
         .map(|item| Summary {
+            url: link(&item),
             id: item.id,
             kind: kind_name(item.kind),
             title: title(&item),

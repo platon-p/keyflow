@@ -235,6 +235,8 @@ export interface ClipboardSummary {
   /** Unix seconds. */
   copied: number;
   pinned: boolean;
+  /** Set when the item is a single web link. */
+  url: string | null;
 }
 
 export interface ClipboardDetail {

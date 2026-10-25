@@ -20,7 +20,7 @@ Status: implemented — change/clipboard-history
 - keyflow watches the system clipboard while running. Each new copy becomes an item: files (copied in
   Finder), else text, else an image. Copying something already in the history moves it to the top.
   Items from password managers (pasteboard marked concealed / transient / auto-generated) are not
-  stored. Nothing leaves the machine.
+  stored. Nothing leaves the machine (except favicon requests to a copied link's own site).
 - View: search field ("Search clipboard history…") filters by text / file names; left a list — pinned
   first, then newest first — each row with the source app's icon and a one-line title (first line of
   text, file name(s), "Image 1280×720"); right a preview of the selected item (text, image, file list)
@@ -31,6 +31,10 @@ Status: implemented — change/clipboard-history
   применять то элементы должны быть разделены пробелом») — text items only. A keep-open paste doesn't move the item to the top, so the neighbours stay put
   («после вставки элемент двигается в топ и приходится искать соседа»); ↵ / ⌘↵ still do. **⌘↵ Copy** (copy, hide); **⇧⌘P Pin / Unpin**; **⌃X Delete**; ⌘K opens the same actions
   popup as for commands. Esc clears the search, then goes back to the command list.
+- A text item that is exactly one http(s) link shows the **site's favicon** instead of the source app
+  icon («ссылки должны показываться как favicon»): the web view loads `<origin>/favicon.ico` directly
+  from the site (falls back to the app icon if that fails). This is the only network access — it
+  tells that site its link is in your history; no third-party favicon service.
 - Rows are **draggable** into other apps («элементы clipboard history должны быть draggable»): text
   as text, images as their PNG file, files as files (after a 4 px move with the button down; a click
   still selects, a double click pastes).
