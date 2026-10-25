@@ -20,6 +20,38 @@ fn boost(frecency: f64) -> f64 {
     1.0 + MAX_BOOST * frecency / (frecency + BOOST_HALF_FRECENCY)
 }
 
+/// Keys of the Russian (ЙЦУКЕН) and the US (QWERTY) layouts, position by position.
+const RU: &str = "ёйцукенгшщзхъфывапролджэячсмитьбю";
+const EN: &str = "`qwertyuiop[]asdfghjkl;'zxcvbnm,.";
+
+/// The query as if typed in the other keyboard layout (`еуд` → `tel`, `ntk` → `тел`), if that
+/// changes anything. Letters keep their case.
+fn other_layout(query: &str) -> Option<String> {
+    let swap = |c: char| {
+        let lower = c.to_lowercase().next().unwrap_or(c);
+        let mapped = RU
+            .chars()
+            .zip(EN.chars())
+            .find_map(|(ru, en)| {
+                if lower == ru {
+                    Some(en)
+                } else if lower == en {
+                    Some(ru)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(lower);
+        if c.is_uppercase() {
+            mapped.to_uppercase().next().unwrap_or(mapped)
+        } else {
+            mapped
+        }
+    };
+    let swapped: String = query.chars().map(swap).collect();
+    (swapped != query).then_some(swapped)
+}
+
 fn by_name(a: &Command, b: &Command) -> Ordering {
     a.title.to_lowercase().cmp(&b.title.to_lowercase())
 }
@@ -27,7 +59,8 @@ fn by_name(a: &Command, b: &Command) -> Ordering {
 /// Fuzzy-ranks `entries` (expected sorted by title) against `query`, using `frecency(id)`
 /// (0 when there is no history) to favor frequently and recently used apps.
 ///
-/// Query: match score × bounded usage boost desc, then shorter name, then name A–Z.
+/// Query: match score × bounded usage boost desc, then shorter name, then name A–Z. The query also
+/// matches as if typed in the other keyboard layout (Russian ↔ US); the better score counts.
 /// Empty query: apps with usage by frecency desc (ties A–Z), then the rest A–Z.
 /// At most [`MAX_RESULTS`] entries.
 pub fn rank<'a>(
@@ -56,13 +89,19 @@ pub fn rank<'a>(
             .collect();
     }
 
-    let pattern = Pattern::parse(query, CaseMatching::Ignore, Normalization::Smart);
+    let patterns: Vec<Pattern> = std::iter::once(query.to_owned())
+        .chain(other_layout(query))
+        .map(|q| Pattern::parse(&q, CaseMatching::Ignore, Normalization::Smart))
+        .collect();
     let mut matcher = Matcher::new(Config::DEFAULT);
     let mut buf = Vec::new();
     let mut scored: Vec<(f64, &Command)> = entries
         .iter()
         .filter_map(|entry| {
-            let score = pattern.score(Utf32Str::new(&entry.title, &mut buf), &mut matcher)?;
+            let score = patterns
+                .iter()
+                .filter_map(|p| p.score(Utf32Str::new(&entry.title, &mut buf), &mut matcher))
+                .max()?;
             Some((f64::from(score) * boost(frecency(&entry.id)), entry))
         })
         .collect();
@@ -137,6 +176,16 @@ mod tests {
     fn case_insensitive() {
         let apps = entries(&["Safari"]);
         assert_eq!(names(&rank_plain(&apps, "SAF")), ["Safari"]);
+    }
+
+    #[test]
+    fn matches_in_the_other_keyboard_layout() {
+        let apps = entries(&["Telegram", "Safari", "Терминал"]);
+        assert_eq!(names(&rank_plain(&apps, "еуд")), ["Telegram"]);
+        assert_eq!(names(&rank_plain(&apps, "Ыфа")), ["Safari"]);
+        assert_eq!(names(&rank_plain(&apps, "nthv")), ["Терминал"]);
+        assert_eq!(other_layout("123"), None);
+        assert_eq!(other_layout("ЕУД"), Some("TEL".to_owned()));
     }
 
     #[test]

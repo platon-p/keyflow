@@ -1,6 +1,6 @@
 # Launcher (panel, search, menu bar app)
 
-Status: merged (manual check pending)
+Status: implemented — change/layout-search (other-layout search); rest merged
 
 ## Requirements
 
@@ -8,6 +8,9 @@ Status: merged (manual check pending)
 - «Сделай закрытие по cmd w».
 - Background must reflect what's behind the panel live («подложка будто бы запоминает фон при
   открытии»).
+
+- «поиск `tel` выдаёт telegram — круто. сделай чтобы `еуд` (соответствующие буквы на клаве в другой
+  раскладке) давал тот же результат»
 
 ## Behavior
 
@@ -27,6 +30,10 @@ Status: merged (manual check pending)
   row scrolled into view); Enter opens the app (or focuses it if running) and hides the panel; Esc
   clears the query, then hides; Cmd+W and Cmd+Q hide (never quit). Click on a row opens it. Launch
   errors (app deleted) show inline.
+
+- The query also matches as if typed in the other layout, both ways (Russian ЙЦУКЕН ↔ US QWERTY,
+  same physical keys incl. `ё х ъ ж э б ю`): `еуд` finds Telegram, `nthv` finds a Russian title.
+  The better of the two scores counts. Everywhere `rank` is used (main search, Search Quicklinks).
 
 ## Implementation
 
