@@ -373,9 +373,9 @@ fn contents(clipboard: &Clipboard, item: &Item) -> Result<Contents, String> {
     })
 }
 
-/// Puts item `id` on the pasteboard (on the main thread) and moves it to the top of the history.
-/// Returns the item's kind.
-fn put_on_pasteboard(app: &AppHandle, id: i64) -> Result<Kind, String> {
+/// Puts item `id` on the pasteboard (on the main thread) and, if `move_to_top`, marks it as just
+/// copied. Returns the item's kind.
+fn put_on_pasteboard(app: &AppHandle, id: i64, move_to_top: bool) -> Result<Kind, String> {
     let clipboard = app.state::<Clipboard>();
     let item = get(&clipboard, id)?;
     let contents = contents(&clipboard, &item)?;
@@ -387,17 +387,19 @@ fn put_on_pasteboard(app: &AppHandle, id: i64) -> Result<Kind, String> {
     let count = rx.recv().map_err(|e| e.to_string())?;
     // Our own write isn't a new copy.
     clipboard.seen.store(count, Ordering::Release);
-    clipboard
-        .store()?
-        .touch(id, now_secs())
-        .map_err(|e| e.to_string())?;
-    let _ = app.emit(UPDATED_EVENT, ());
+    if move_to_top {
+        clipboard
+            .store()?
+            .touch(id, now_secs())
+            .map_err(|e| e.to_string())?;
+        let _ = app.emit(UPDATED_EVENT, ());
+    }
     Ok(item.kind)
 }
 
 /// Copies item `id` and hides the panel.
 pub fn copy(app: &AppHandle, id: i64) -> Result<(), String> {
-    put_on_pasteboard(app, id)?;
+    put_on_pasteboard(app, id, true)?;
     panel::hide(app);
     Ok(())
 }
@@ -405,10 +407,11 @@ pub fn copy(app: &AppHandle, id: i64) -> Result<(), String> {
 /// Copies item `id` and pastes it into the app in front with ⌘V, hiding the panel first unless
 /// `keep_open` (then ⌘V is sent to that app's process directly, and the panel keeps the keyboard).
 /// `separate`: a text item is preceded by a typed space (successive keep-open pastes).
+/// A keep-open paste leaves the history order alone, so the next item to paste stays where it was.
 /// Without Accessibility permission it only copies, asks macOS for the permission and returns
 /// `false` (the panel stays open so the view can say so).
 pub fn paste(app: &AppHandle, id: i64, keep_open: bool, separate: bool) -> Result<bool, String> {
-    let kind = put_on_pasteboard(app, id)?;
+    let kind = put_on_pasteboard(app, id, !keep_open)?;
     if !macos::accessibility_trusted(true) {
         return Ok(false);
     }

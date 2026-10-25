@@ -28,7 +28,8 @@ Status: implemented — change/clipboard-history
 - Keys: ↑↓ select; **↵ Paste** (copy to the clipboard, hide the panel, ⌘V into the app that was in
   front); **⌥↵ Paste and Keep Window Open** («alt+enter… делает вставку но не закрывает
   окно»); successive pastes from one open panel are separated by a space («если последовательно
-  применять то элементы должны быть разделены пробелом») — text items only; **⌘↵ Copy** (copy, hide); **⇧⌘P Pin / Unpin**; **⌃X Delete**; ⌘K opens the same actions
+  применять то элементы должны быть разделены пробелом») — text items only. A keep-open paste doesn't move the item to the top, so the neighbours stay put
+  («после вставки элемент двигается в топ и приходится искать соседа»); ↵ / ⌘↵ still do. **⌘↵ Copy** (copy, hide); **⇧⌘P Pin / Unpin**; **⌃X Delete**; ⌘K opens the same actions
   popup as for commands. Esc clears the search, then goes back to the command list.
 - Rows are **draggable** into other apps («элементы clipboard history должны быть draggable»): text
   as text, images as their PNG file, files as files (after a 4 px move with the button down; a click
