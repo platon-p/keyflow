@@ -32,12 +32,19 @@ requirements (quoted), agreed behavior, implementation, decisions, open items. A
 4. **Verify** — `pnpm check` must pass. GUI behavior: list the manual checks under Open; ask the user to
    try them (see gotchas — don't drive the UI with synthetic keystrokes).
 5. **Land** — merge into `main` (PR once a remote exists), set `Status: merged`, `scripts/wt rm <id>`.
+   When the user moves on to a new topic, that means the previous one is accepted: land it (unless
+   checks fail) before starting the new worktree — don't ask. Small follow-ups on the same feature stay
+   in its branch.
+6. **Try it** — the user tests in a running app: stop it, then `KEYFLOW_DEV_PORT=1430 pnpm dev` in the
+   worktree (the installed app must be quit first — single instance). "Install" = `pnpm tauri build`
+   on `main`, replace `/Applications/keyflow.app`, quit the running one, `open` it.
 
 ## Commands
 
 - Setup: `scripts/bootstrap` (checks Node ≥ 22.12, `pnpm install`).
-- Run: `pnpm dev` — env `KEYFLOW_HOTKEY=ctrl+alt+space` (avoid Raycast's ⌥Space),
-  `KEYFLOW_DEV_PORT=1430` (parallel worktrees). Only one keyflow instance can run (single-instance).
+- Run: `pnpm dev` — env `KEYFLOW_DEV_PORT=1430` (parallel worktrees). The launcher hotkey comes from
+  Settings (the user's is ⌃⌥Space, saved in `settings.json`, shared by dev and release builds);
+  `KEYFLOW_HOTKEY=…` overrides and locks it. Only one keyflow instance can run (single-instance).
 - Check: `pnpm check` = Prettier, ESLint, `tsc`, `cargo fmt --check`, `cargo clippy -D warnings`,
   `cargo test`. Parts: `pnpm format`, `pnpm lint`, `cargo test --manifest-path src-tauri/Cargo.toml`.
 - Build: `pnpm build` (web), `pnpm tauri build` (app bundle).
