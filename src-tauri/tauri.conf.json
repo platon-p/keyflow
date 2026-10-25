@@ -59,7 +59,6 @@
         "minimizable": false,
         "maximizable": false,
         "transparent": true,
-        "titleBarStyle": "Transparent",
         "windowEffects": {
           "effects": ["popover"],
           "state": "active"

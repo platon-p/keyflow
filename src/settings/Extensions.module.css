@@ -196,16 +196,21 @@
   font-size: 12px;
 }
 
+.shortcutButton:hover {
+  border-color: var(--accent);
+  background: var(--selection);
+}
+
 .placeholder {
   border-style: dashed;
   background: transparent;
   color: var(--text-muted);
 }
 
-/* Shown only on the hovered or selected row, to keep the column quiet. */
-.row:not(:hover):not(.selected) .placeholder {
-  visibility: hidden;
+.placeholder:hover {
+  color: var(--text);
 }
+
 
 .recording {
   border-color: var(--accent);
