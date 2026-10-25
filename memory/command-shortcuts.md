@@ -1,6 +1,6 @@
 # Command shortcuts
 
-Status: implemented — change/shortcut-hint (panel hint); rest merged
+Status: merged
 
 ## Requirements
 
