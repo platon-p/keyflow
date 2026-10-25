@@ -93,6 +93,7 @@ mod tests {
                 icon: String::new(),
                 file: None,
                 actions: Vec::new(),
+                shortcut: None,
             })
             .collect();
         v.sort_by_key(|a| a.title.to_lowercase());

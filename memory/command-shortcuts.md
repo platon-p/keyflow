@@ -7,6 +7,8 @@ Status: merged
 - «В настройках команд добавь колонку shortcut (ввод / удалить). шорткат работает даже когда с
   закрытым окном»
 
+- «в главном поиске рядом с подсказкой номера добавь левее подсказку шортката если существует»
+
 ## Behavior
 
 - Settings → Extensions gets a **Shortcut** column. Command rows show their shortcut (e.g. `⌃⌥T`) with
@@ -28,6 +30,9 @@ Status: merged
 - The recorder hint / error is a fixed one-line status above the table (always rendered), so it
   doesn't shift the table — «надпись … то существует то нет, от этого двигается всё что под ней».
 
+- Panel: while Cmd is held, a row with a global shortcut shows its label (e.g. `⌃⌥T`) in a
+  badge just left of the number badge, same style and animation, over the subtitle.
+
 ## Implementation
 
 - `hotkey.rs` manages all global shortcuts: launcher + per-command. One `sync` re-registers
@@ -46,6 +51,9 @@ Status: merged
   record должны показываться всегда а не только на hover; но элемент должен реагировать на hover»).
 - `history.jsonl` lines from shortcuts: `{"ts", "id", "via": "shortcut"}` (`query`/`position`
   omitted) — `plugins::Origin`.
+
+- `Command.shortcut` (label) is filled by `search` from `Hotkey::command_labels`; the panel
+  re-searches on show, so a shortcut set in Settings appears the next time the panel opens.
 
 ## Decisions
 

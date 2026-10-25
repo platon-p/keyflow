@@ -24,6 +24,7 @@ pub async fn search(
     plugins: State<'_, Plugins>,
     usage: State<'_, Usage>,
     settings: State<'_, Settings>,
+    hotkey: State<'_, Hotkey>,
     query: String,
     request_id: u32,
 ) -> Result<SearchResponse, String> {
@@ -35,12 +36,16 @@ pub async fn search(
         commands
     });
     let now = plugins::now_secs();
-    let results = usage.with(|u| {
+    let mut results: Vec<Command> = usage.with(|u| {
         plugins::rank(&commands, &query, |id| u.frecency(id, now))
             .into_iter()
             .cloned()
             .collect()
     });
+    let mut shortcuts = hotkey.command_labels();
+    for command in &mut results {
+        command.shortcut = shortcuts.remove(&command.id);
+    }
     Ok(SearchResponse {
         request_id,
         results,

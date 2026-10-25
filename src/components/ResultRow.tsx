@@ -10,7 +10,7 @@ interface Props {
   id: string;
   command: Command;
   selected: boolean;
-  /** Cmd+number shortcut to show, while Cmd is held. */
+  /** Cmd+number shortcut to show, while Cmd is held (with the global shortcut, if any). */
   hint: number | undefined;
   onOpen: () => void;
 }
@@ -84,9 +84,16 @@ export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
         {command.subtitle}
       </span>
       {hint !== undefined && (
-        <kbd className={styles.hint} aria-label={`Command ${hint}`} style={hintStyle}>
-          {hint}
-        </kbd>
+        <span className={styles.hints}>
+          {command.shortcut && (
+            <kbd className={styles.hint} aria-label="Global shortcut" style={hintStyle}>
+              {command.shortcut}
+            </kbd>
+          )}
+          <kbd className={styles.hint} aria-label={`Command ${hint}`} style={hintStyle}>
+            {hint}
+          </kbd>
+        </span>
       )}
     </li>
   );

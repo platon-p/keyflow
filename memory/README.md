@@ -15,7 +15,7 @@ update it in the same commit as the code.
 | [usage-ranking.md](usage-ranking.md)         | Frequently used apps ranked higher (frecency), run log                        | merged  |
 | [settings.md](settings.md)                   | Settings window: General (hotkey recorder), Extensions table, look            | merged  |
 | [clipboard-history.md](clipboard-history.md) | Clipboard History plugin: text/images/files, paste, pin, drag, favicons       | merged  |
-| [command-shortcuts.md](command-shortcuts.md) | Global per-command shortcuts, Shortcut column in Extensions                   | merged  |
+| [command-shortcuts.md](command-shortcuts.md) | Global per-command shortcuts, Shortcut column in Extensions, panel hint       | merged  |
 | [actions.md](actions.md)                     | ⌘K actions popup: open / hide / disable / configure, shortcuts, filter        | merged  |
 | [plugins.md](plugins.md)                     | Plugin platform: commands, views; Apps / System Settings plugins; Extensions  | merged  |
 | [qr-code.md](qr-code.md)                     | QR Code plugin: scan a screen area, copy the content; toasts                  | merged  |
