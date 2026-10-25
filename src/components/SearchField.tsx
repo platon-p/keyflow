@@ -16,7 +16,7 @@ export function SearchField({
   value,
   activeId,
   onChange,
-  placeholder = "Search apps…",
+  placeholder = "Search commands…",
   controls = "results",
 }: Props) {
   return (
