@@ -1,6 +1,6 @@
 # Calculator
 
-Status: implemented — change/calculator
+Status: merged
 
 ## Requirements
 
