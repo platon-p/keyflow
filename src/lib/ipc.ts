@@ -24,6 +24,8 @@ export interface Action {
   title: string;
   /** Spec like "Enter" or "control+KeyX" (see lib/shortcut.ts). */
   shortcut: string | null;
+  /** The popup draws a divider where the group changes (default 0). */
+  group?: number;
 }
 
 export interface SearchResponse {
@@ -132,6 +134,11 @@ export function openSettings(): Promise<void> {
 /** Hides the Settings window. */
 export function closeSettings(): Promise<void> {
   return invoke("close_settings");
+}
+
+/** "Configure command" from the panel: show this command in Settings → Extensions. */
+export function onConfigureCommand(handler: (id: string) => void): Promise<UnlistenFn> {
+  return listen<string>("configure-command", (e) => handler(e.payload));
 }
 
 /** The Settings window was just shown: refresh what it displays. */

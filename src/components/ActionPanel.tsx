@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Action } from "../lib/ipc";
 import { moveSelection } from "../lib/navigation";
 import { formatShortcut, matchesShortcut } from "../lib/shortcut";
@@ -21,8 +21,12 @@ export function ActionPanel({ title, actions: all, onRun, onClose }: Props) {
   const [selected, setSelected] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const listRef = useRef<HTMLUListElement>(null);
+
   useEffect(() => {
     inputRef.current?.focus();
+    // Open showing the first actions; with many, the last ones may need scrolling.
+    listRef.current?.scrollTo({ top: 0 });
   }, []);
 
   const needle = filter.trim().toLowerCase();
@@ -63,21 +67,27 @@ export function ActionPanel({ title, actions: all, onRun, onClose }: Props) {
       onKeyDown={onKeyDown}
     >
       <div className={styles.title}>{title}</div>
-      <ul id="actions" className={styles.list} role="listbox">
-        {actions.map((action) => (
-          <li
-            key={action.id}
-            id={actionId(action.id)}
-            role="option"
-            aria-selected={action === current}
-            className={action === current ? `${styles.action} ${styles.selected}` : styles.action}
-            // Keep focus in the filter field.
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => onRun(action)}
-          >
-            <span className={styles.name}>{action.title}</span>
-            {action.shortcut && <kbd className={styles.kbd}>{formatShortcut(action.shortcut)}</kbd>}
-          </li>
+      <ul id="actions" ref={listRef} className={styles.list} role="listbox">
+        {actions.map((action, i) => (
+          <Fragment key={action.id}>
+            {i > 0 && (actions[i - 1]?.group ?? 0) !== (action.group ?? 0) && (
+              <li className={styles.divider} role="separator" />
+            )}
+            <li
+              id={actionId(action.id)}
+              role="option"
+              aria-selected={action === current}
+              className={action === current ? `${styles.action} ${styles.selected}` : styles.action}
+              // Keep focus in the filter field.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => onRun(action)}
+            >
+              <span className={styles.name}>{action.title}</span>
+              {action.shortcut && (
+                <kbd className={styles.kbd}>{formatShortcut(action.shortcut)}</kbd>
+              )}
+            </li>
+          </Fragment>
         ))}
         {actions.length === 0 && <li className={styles.empty}>No actions</li>}
       </ul>

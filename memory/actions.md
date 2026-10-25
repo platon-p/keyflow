@@ -24,6 +24,11 @@ Status: merged
 - Apps also have **Hide application** (⌘H), second in the list — «добавь для приложений действие
   hide в тултип, шорткат cmd+h»: hides every running instance of the app and closes the panel; error
   "The app isn't running" otherwise.
+- Every command also has **Configure command** (⇧⌘,), last, below a divider — «добавь действие
+  `Configure command` на `shift cmd ,`, оно будет после остальных действий и за divider»: opens
+  Settings → Extensions with the command selected (filter cleared, its plugin unfolded, table focused).
+- The popup opens scrolled to the top: the first actions are always visible, the last ones may need
+  scrolling.
 - Action shortcuts also work without the popup, on the selected result (↵ already opens; ⌃X disables).
 - Footer shows `⌘K Actions`.
 - Hover highlights an action (and a result row in the panel) with a lighter tint but doesn't move
@@ -47,6 +52,10 @@ Status: merged
 
 ## Decisions
 
+- `Action.group`: the registry appends `CONFIGURE_ACTION` (group 1) to every command's actions;
+  `ActionPanel` draws a divider where the group changes. `run_action("configure")` opens Settings and
+  emits `configure-command` (id) to it; `Settings.tsx` switches to Extensions and passes a `reveal`
+  request (adjusted during render, cleared when switching sections by hand).
 - Plugin-specific actions: `Plugin::actions()` (default `default_actions(open_title)`) +
   `Plugin::run_action(key, action)`; `run_action` handles `disable` itself (panel stays open and
   refreshes) and delegates the rest to the plugin, then hides the panel. Apps: `apps::hide` matches
