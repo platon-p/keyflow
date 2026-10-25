@@ -26,6 +26,7 @@ objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
 block2 = "0.6"
 rusqlite = { version = "0.41", features = ["bundled"] }
+objc2-vision = { version = "0.3", default-features = false, features = ["std", "VNRequest", "VNDetectBarcodesRequest", "VNRequestHandler", "VNObservation", "VNTypes", "objc2-core-foundation"] }
 
 
 [profile.release]

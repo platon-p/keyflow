@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "toast",
+  "description": "Capability for the toast window: listens to toast only",
+  "windows": ["toast"],
+  "permissions": ["core:event:default"]
+}

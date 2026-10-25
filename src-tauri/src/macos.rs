@@ -84,6 +84,15 @@ unsafe extern "C" {
     fn CGEventPost(tap: u32, event: *mut std::ffi::c_void);
     fn CGEventPostToPid(pid: i32, event: *mut std::ffi::c_void);
     fn CFRelease(object: *const std::ffi::c_void);
+    fn CGPreflightScreenCaptureAccess() -> bool;
+    fn CGRequestScreenCaptureAccess() -> bool;
+}
+
+/// Whether keyflow may capture the screen (Screen Recording). If not, asks macOS for it: the first
+/// time it shows the permission dialog, later ones do nothing and keep returning `false`.
+pub fn screen_capture_allowed() -> bool {
+    // SAFETY: plain CoreGraphics calls without arguments.
+    unsafe { CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() }
 }
 
 /// Whether keyflow may post key events (Accessibility). With `prompt`, macOS shows its "allow in

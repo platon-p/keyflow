@@ -124,6 +124,21 @@ export function onGuidesUpdate(handler: (guides: GuidesUpdate) => void): Promise
   return listen<GuidesUpdate>("guides-update", (e) => handler(e.payload));
 }
 
+// Toast window.
+
+/** A toast (src-tauri/src/toast.rs); `null` clears the view after it was hidden. */
+export interface Toast {
+  /** Changes with every toast. */
+  id: number;
+  kind: "success" | "failure";
+  title: string;
+  message: string | null;
+}
+
+export function onToast(handler: (toast: Toast | null) => void): Promise<UnlistenFn> {
+  return listen<Toast | null>("toast", (e) => handler(e.payload));
+}
+
 // Settings window.
 
 /** Opens the Settings window (or brings it forward) and hides the panel. */

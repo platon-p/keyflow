@@ -7,6 +7,7 @@
 pub mod apps;
 pub mod clipboard;
 mod history;
+mod qr;
 mod rank;
 mod system_settings;
 mod usage;
@@ -132,6 +133,7 @@ impl Plugins {
                 Box::new(apps::AppsPlugin),
                 Box::new(system_settings::SystemSettingsPlugin::new()),
                 Box::new(clipboard::ClipboardPlugin),
+                Box::new(qr::QrPlugin),
             ],
         }
     }

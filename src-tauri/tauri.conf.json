@@ -46,6 +46,22 @@
         "focusable": false
       },
       {
+        "label": "toast",
+        "title": "keyflow toast",
+        "url": "toast.html",
+        "width": 560,
+        "height": 120,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "resizable": false,
+        "skipTaskbar": true,
+        "alwaysOnTop": true,
+        "shadow": false,
+        "focus": false,
+        "focusable": false
+      },
+      {
         "label": "settings",
         "title": "keyflow Settings",
         "url": "settings.html",

@@ -12,7 +12,9 @@ mod positions;
 mod screens;
 mod settings;
 mod settings_window;
+mod toast;
 mod tray;
+mod vision;
 
 use tauri::menu::{Menu, PredefinedMenuItem, Submenu};
 use tauri::{ActivationPolicy, AppHandle, Manager, WindowEvent};
@@ -64,6 +66,7 @@ pub fn run() {
             plugins::clipboard::start_monitor(handle);
             panel::init(handle)?;
             guides::init(handle)?;
+            toast::init(handle)?;
             hotkey::register(handle);
             tray::init(handle)?;
             app.state::<apps::AppIndex>().refresh(handle);
