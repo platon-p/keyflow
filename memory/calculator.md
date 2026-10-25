@@ -7,11 +7,14 @@ Status: merged
 - «Сделай калькулятор. Примеры: `2*2` → `4`; `10 usd to rub` → `X rub`; `2**4` → `16`;
   `2 MiB to B` → `X B`; `240 m/s * 10s` → `2400 s`.»
 
+- «Сделай как в raycast большой result на всю ширину»
+
 ## Behavior
 
 - Plugin **Calculator** (no commands of its own; can be turned off in Settings → Extensions). When
-  the root search query is a calculation, its answer is the **first result** (calculator icon,
-  subtitle "Calculator"), above the ranked commands; ⌘1 / ↵ work on it as on any row.
+  the root search query is a calculation, its answer is the **first result**, above the ranked
+  commands: a full-width card (Raycast-like) — the query on the left, `→`, the answer on the right,
+  both large and centered in their halves; selected/hovered like a row, ⌘1 / ↵ work on it.
 - ↵ (**Copy Answer**, the only action) copies the answer as shown, hides the panel, toast "Copied to
   clipboard" with the answer. Not counted in usage / run log.
 - Arithmetic (`+ - * / ^ **`, parentheses, functions like `sqrt`), units and conversions
@@ -35,7 +38,8 @@ USD`) or symbol (`10 € to $`).
 - Platform: `Plugin::query_commands(app, query)` — commands for one query, put above the ranked
   results by `search`; `Plugin::records_usage`. Command id = `calculator:<answer>`.
 - `src-tauri/src/http.rs`: the NSURLSession GET moved out of the favicon fetcher, shared.
-- UI: only the `builtin:calculator` icon.
+- `Command.card` (`{question, answer}`) makes `ResultRow` draw the card instead of a row (generic,
+  any plugin could use it); the calculator sets it. `builtin:calculator` icon (used in ⌘K / Settings).
 
 ## Decisions
 

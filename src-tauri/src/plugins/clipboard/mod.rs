@@ -508,6 +508,7 @@ impl Plugin for ClipboardPlugin {
             file: None,
             actions: Vec::new(),
             shortcut: None,
+            card: None,
         }]
     }
 

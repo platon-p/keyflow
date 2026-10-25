@@ -94,6 +94,7 @@ mod tests {
                 file: None,
                 actions: Vec::new(),
                 shortcut: None,
+                card: None,
             })
             .collect();
         v.sort_by_key(|a| a.title.to_lowercase());

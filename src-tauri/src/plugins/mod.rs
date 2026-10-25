@@ -39,6 +39,16 @@ pub struct Command {
     pub actions: Vec<Action>,
     /// Label of the command's global shortcut (e.g. `⌃⌥T`). Filled by search.
     pub shortcut: Option<String>,
+    /// Shown as a full-width card instead of a row (a calculation's answer).
+    pub card: Option<Card>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Card {
+    /// Left half, e.g. the expression.
+    pub question: String,
+    /// Right half, e.g. the answer.
+    pub answer: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
