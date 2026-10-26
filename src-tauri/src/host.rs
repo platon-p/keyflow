@@ -24,6 +24,10 @@ impl Host for AppHost {
         panel::hide(&self.0);
     }
 
+    fn commands_changed(&self) {
+        let _ = self.0.emit("index-updated", ());
+    }
+
     fn toast(&self, kind: ToastKind, title: &str, message: Option<String>) {
         toast::show(&self.0, kind, title, message);
     }

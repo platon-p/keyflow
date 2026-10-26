@@ -28,6 +28,10 @@ block2 = "0.6"
 objc2-vision = { version = "0.3", default-features = false, features = ["std", "VNRequest", "VNDetectBarcodesRequest", "VNRequestHandler", "VNObservation", "VNTypes", "objc2-core-foundation"] }
 keyflow-macos = { path = "crates/keyflow-macos" }
 keyflow-plugin = { path = "crates/keyflow-plugin" }
+keyflow-clipboard = { path = "plugins/clipboard" }
+keyflow-quicklinks = { path = "plugins/quicklinks" }
+keyflow-window-management = { path = "plugins/window-management" }
+keyflow-calculator = { path = "plugins/calculator" }
 keyflow-system-settings = { path = "plugins/system-settings" }
 keyflow-emojis = { path = "plugins/emojis" }
 keyflow-qr = { path = "plugins/qr" }
@@ -51,6 +55,10 @@ keyflow-plugin = { workspace = true }
 keyflow-qr = { workspace = true }
 keyflow-emojis = { workspace = true }
 keyflow-system-settings = { workspace = true }
+keyflow-calculator = { workspace = true }
+keyflow-window-management = { workspace = true }
+keyflow-quicklinks = { workspace = true }
+keyflow-clipboard = { workspace = true }
 
 [profile.release]
 codegen-units = 1

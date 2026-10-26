@@ -8,11 +8,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
-use super::{Action, After, Command, OPEN, OpenView, Plugin, command_id, default_actions};
-use crate::panel;
 use keyflow_macos as macos;
+use keyflow_plugin::{Action, After, Command, OPEN, Plugin, command_id, default_actions, host};
 
 pub const ID: &str = "quicklinks";
 const CREATE: &str = "create";
@@ -210,11 +209,7 @@ impl QuicklinksPlugin {
         view: &'static str,
         id: Option<&str>,
     ) -> Result<(), String> {
-        if !panel::is_visible(app) {
-            panel::show(app);
-        }
-        app.emit("open-view", OpenView { view, id })
-            .map_err(|e| e.to_string())
+        host(app).open_view(view, id)
     }
 }
 
@@ -313,7 +308,7 @@ impl Plugin for QuicklinksPlugin {
                 .map(|()| After::KeepPanel),
             DELETE => {
                 self.quicklinks.delete(key)?;
-                let _ = app.emit("index-updated", ());
+                host(app).commands_changed();
                 Ok(After::KeepPanel)
             }
             other => Err(format!("unknown action {other:?}")),

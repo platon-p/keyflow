@@ -5,13 +5,9 @@
 //! the key means something only to its plugin (a bundle path, a pane name, …).
 
 pub mod apps;
-pub mod calculator;
-pub mod clipboard;
 mod history;
-pub mod quicklinks;
 mod rank;
 mod usage;
-mod window_management;
 
 use std::sync::Arc;
 
@@ -20,8 +16,7 @@ use tauri::{AppHandle, Manager};
 
 pub use history::{History, Origin};
 pub use keyflow_plugin::{
-    Action, After, CONFIGURE, Card, Command, DISABLE, OPEN, Plugin, command_id, default_actions,
-    now_secs,
+    Action, After, CONFIGURE, Command, DISABLE, Plugin, command_id, default_actions, now_secs,
 };
 pub use rank::rank;
 pub use usage::Usage;
@@ -48,17 +43,20 @@ pub struct Plugins {
 }
 
 impl Plugins {
-    pub fn builtin(quicklinks: Arc<quicklinks::Quicklinks>, rates: Arc<calculator::Rates>) -> Self {
+    pub fn builtin(
+        quicklinks: Arc<keyflow_quicklinks::Quicklinks>,
+        rates: Arc<keyflow_calculator::Rates>,
+    ) -> Self {
         Self {
             list: vec![
-                Box::new(calculator::CalculatorPlugin::new(rates)),
+                Box::new(keyflow_calculator::CalculatorPlugin::new(rates)),
                 Box::new(apps::AppsPlugin),
                 Box::new(keyflow_system_settings::SystemSettingsPlugin::default()),
-                Box::new(clipboard::ClipboardPlugin),
+                Box::new(keyflow_clipboard::ClipboardPlugin),
                 Box::new(keyflow_emojis::EmojisPlugin),
-                Box::new(quicklinks::QuicklinksPlugin::new(quicklinks)),
+                Box::new(keyflow_quicklinks::QuicklinksPlugin::new(quicklinks)),
                 Box::new(keyflow_qr::QrPlugin),
-                Box::new(window_management::WindowManagementPlugin),
+                Box::new(keyflow_window_management::WindowManagementPlugin),
             ],
         }
     }

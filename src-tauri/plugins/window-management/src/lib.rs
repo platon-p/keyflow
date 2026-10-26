@@ -5,11 +5,12 @@
 
 use tauri::AppHandle;
 
-use super::{Action, After, Command, Plugin, command_id};
-use crate::toast::{self, Kind};
 use keyflow_macos::geometry::{Point, Rect};
 use keyflow_macos::pasteboard;
 use keyflow_macos::{self as macos, ax, screens};
+use keyflow_plugin::{
+    Action, After, Command, Plugin, ToastKind, command_id, default_actions, host,
+};
 
 pub const ID: &str = "window-management";
 
@@ -188,9 +189,8 @@ impl WindowManagementPlugin {
             .ok_or_else(|| format!("unknown window command {key:?}"))?
             .layout;
         if !macos::accessibility_trusted(true) {
-            toast::show(
-                app,
-                Kind::Failure,
+            host(app).toast(
+                ToastKind::Failure,
                 "Accessibility is not allowed",
                 Some("Allow keyflow in System Settings → Privacy & Security".to_owned()),
             );
@@ -199,12 +199,7 @@ impl WindowManagementPlugin {
         let handle = app.clone();
         app.run_on_main_thread(move || {
             if let Err(err) = apply(&handle, layout, keep_size) {
-                toast::show(
-                    &handle,
-                    Kind::Failure,
-                    "Could not move the window",
-                    Some(err),
-                );
+                host(&handle).toast(ToastKind::Failure, "Could not move the window", Some(err));
             }
         })
         .map_err(|e| e.to_string())
@@ -251,7 +246,7 @@ impl Plugin for WindowManagementPlugin {
     }
 
     fn actions(&self, key: &str) -> Vec<Action> {
-        let mut actions = super::default_actions(self.open_title());
+        let mut actions = default_actions(self.open_title());
         if Self::entry(key).is_some_and(|e| e.layout.display_step().is_some()) {
             actions.insert(
                 1,

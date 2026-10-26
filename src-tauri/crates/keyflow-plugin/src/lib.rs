@@ -154,6 +154,8 @@ pub trait Host: Send + Sync {
     /// quicklink to edit).
     fn open_view(&self, view: &str, id: Option<&str>) -> Result<(), String>;
     fn hide_panel(&self);
+    /// The plugin's commands changed (e.g. exchange rates arrived): the panel searches again.
+    fn commands_changed(&self);
     /// A short message near the bottom of the screen, shown over every app.
     fn toast(&self, kind: ToastKind, title: &str, message: Option<String>);
     /// Whether plugin `id` is enabled in Settings → Extensions.

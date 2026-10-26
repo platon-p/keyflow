@@ -43,10 +43,10 @@ pub fn run() {
             app.manage(hotkey::Hotkey::load(&settings));
             app.manage(settings);
             let data_dir = app.path().app_data_dir();
-            let quicklinks = Arc::new(plugins::quicklinks::Quicklinks::load(
+            let quicklinks = Arc::new(keyflow_quicklinks::Quicklinks::load(
                 data_dir.as_deref().ok(),
             ));
-            let rates = plugins::calculator::Rates::load(handle.clone(), data_dir.as_deref().ok());
+            let rates = keyflow_calculator::Rates::load(handle.clone(), data_dir.as_deref().ok());
             app.manage(plugins::Plugins::builtin(quicklinks.clone(), rates));
             app.manage(quicklinks);
             app.manage(keyflow_emojis::Emojis::load(data_dir.as_deref().ok()));
@@ -57,7 +57,7 @@ pub fn run() {
                     (
                         plugins::Usage::load(&dir, |id| plugins.exists(id)),
                         plugins::History::new(&dir),
-                        plugins::clipboard::Clipboard::open(&dir),
+                        keyflow_clipboard::Clipboard::open(&dir),
                     )
                 }
                 Err(err) => {
@@ -65,14 +65,14 @@ pub fn run() {
                     (
                         plugins::Usage::default(),
                         plugins::History::default(),
-                        plugins::clipboard::Clipboard::disabled(),
+                        keyflow_clipboard::Clipboard::disabled(),
                     )
                 }
             };
             app.manage(usage);
             app.manage(history);
             app.manage(clipboard);
-            plugins::clipboard::start_monitor(handle);
+            keyflow_clipboard::start_monitor(handle);
             panel::init(handle)?;
             guides::init(handle)?;
             toast::init(handle)?;

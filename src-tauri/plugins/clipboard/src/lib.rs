@@ -18,12 +18,10 @@ use base64::Engine;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
-use super::{Command, Plugin, command_id, now_secs};
-use crate::panel;
-use crate::settings::Settings;
 use keyflow_macos as macos;
 use keyflow_macos::drag_out::Payload;
 use keyflow_macos::pasteboard::{self, Contents};
+use keyflow_plugin::{Command, Plugin, command_id, host, now_secs};
 use store::{Item, Kind, NewItem, Store};
 
 pub const ID: &str = "clipboard";
@@ -142,10 +140,7 @@ fn check(app: &AppHandle) {
         return;
     }
     // Disabling the plugin in Settings → Extensions also stops recording.
-    if app
-        .state::<Settings>()
-        .with(|s| s.disabled_plugins.contains(ID))
-    {
+    if !host(app).plugin_enabled(ID) {
         return;
     }
     let Some(contents) = pasteboard::read() else {
@@ -418,7 +413,7 @@ fn put_on_pasteboard(app: &AppHandle, id: i64, move_to_top: bool) -> Result<Kind
 /// Copies item `id` and hides the panel.
 pub fn copy(app: &AppHandle, id: i64) -> Result<(), String> {
     put_on_pasteboard(app, id, true)?;
-    panel::hide(app);
+    host(app).hide_panel();
     Ok(())
 }
 
@@ -439,7 +434,7 @@ pub fn paste(app: &AppHandle, id: i64, keep_open: bool, separate: bool) -> Resul
         macos::post_paste(Some(pid), space_first);
         return Ok(true);
     }
-    panel::hide(app);
+    host(app).hide_panel();
     std::thread::spawn(move || {
         // Let the panel go and the previous app take the keyboard back.
         std::thread::sleep(Duration::from_millis(120));
@@ -518,14 +513,7 @@ impl Plugin for ClipboardPlugin {
         if key != HISTORY {
             return Err(format!("unknown clipboard command {key:?}"));
         }
-        if !panel::is_visible(app) {
-            panel::show(app);
-        }
-        let view = super::OpenView {
-            view: VIEW,
-            id: None,
-        };
-        app.emit("open-view", view).map_err(|e| e.to_string())
+        host(app).open_view(VIEW, None)
     }
 
     fn opens_view(&self, _key: &str) -> bool {
