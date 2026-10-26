@@ -7,12 +7,9 @@
 pub mod apps;
 pub mod calculator;
 pub mod clipboard;
-pub mod emojis;
 mod history;
-mod qr;
 pub mod quicklinks;
 mod rank;
-mod system_settings;
 mod usage;
 mod window_management;
 
@@ -56,11 +53,11 @@ impl Plugins {
             list: vec![
                 Box::new(calculator::CalculatorPlugin::new(rates)),
                 Box::new(apps::AppsPlugin),
-                Box::new(system_settings::SystemSettingsPlugin::new()),
+                Box::new(keyflow_system_settings::SystemSettingsPlugin::default()),
                 Box::new(clipboard::ClipboardPlugin),
-                Box::new(emojis::EmojisPlugin),
+                Box::new(keyflow_emojis::EmojisPlugin),
                 Box::new(quicklinks::QuicklinksPlugin::new(quicklinks)),
-                Box::new(qr::QrPlugin),
+                Box::new(keyflow_qr::QrPlugin),
                 Box::new(window_management::WindowManagementPlugin),
             ],
         }

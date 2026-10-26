@@ -1971,10 +1971,12 @@ name = "keyflow"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
- "emojis",
  "fend-core",
+ "keyflow-emojis",
  "keyflow-macos",
  "keyflow-plugin",
+ "keyflow-qr",
+ "keyflow-system-settings",
  "log",
  "nucleo-matcher",
  "objc2",
@@ -1987,6 +1989,19 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-global-shortcut",
  "tauri-plugin-single-instance",
+]
+
+[[package]]
+name = "keyflow-emojis"
+version = "0.1.0"
+dependencies = [
+ "emojis",
+ "keyflow-macos",
+ "keyflow-plugin",
+ "log",
+ "serde",
+ "serde_json",
+ "tauri",
 ]
 
 [[package]]
@@ -2008,6 +2023,26 @@ name = "keyflow-plugin"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "tauri",
+]
+
+[[package]]
+name = "keyflow-qr"
+version = "0.1.0"
+dependencies = [
+ "keyflow-macos",
+ "keyflow-plugin",
+ "log",
+ "tauri",
+]
+
+[[package]]
+name = "keyflow-system-settings"
+version = "0.1.0"
+dependencies = [
+ "keyflow-macos",
+ "keyflow-plugin",
+ "log",
  "tauri",
 ]
 

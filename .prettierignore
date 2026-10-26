@@ -13,4 +13,4 @@ CLAUDE.md
 .mcp.json
 apm.yml
 apm.lock.yaml
-src-tauri/resources/emoji-keywords.json
+src-tauri/plugins/emojis/resources/emoji-keywords.json

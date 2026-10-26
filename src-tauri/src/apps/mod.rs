@@ -9,7 +9,7 @@ use std::sync::{Arc, RwLock};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
-pub use keyflow_macos::icon::{IconCache, TYPE_PREFIX as ICON_TYPE_PREFIX};
+pub use keyflow_macos::icon::IconCache;
 pub use launch::{hide, hide_if_frontmost, launch};
 
 use crate::plugins::{Plugins, Usage};

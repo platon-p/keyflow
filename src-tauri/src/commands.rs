@@ -399,19 +399,19 @@ pub async fn clipboard_favicon(app: AppHandle, url: String) -> Result<String, St
 // Emojis view.
 
 #[tauri::command]
-pub async fn emoji_grid(app: AppHandle, query: String) -> Vec<plugins::emojis::Section> {
-    plugins::emojis::grid(&app, &query)
+pub async fn emoji_grid(app: AppHandle, query: String) -> Vec<keyflow_emojis::Section> {
+    keyflow_emojis::grid(&app, &query)
 }
 
 /// Returns `false` when it only copied because Accessibility isn't granted yet.
 #[tauri::command]
 pub async fn emoji_paste(app: AppHandle, emoji: String) -> Result<bool, String> {
-    plugins::emojis::paste(&app, &emoji)
+    keyflow_emojis::paste(&app, &emoji)
 }
 
 #[tauri::command]
 pub async fn emoji_copy(app: AppHandle, emoji: String) -> Result<(), String> {
-    plugins::emojis::copy(&app, &emoji)
+    keyflow_emojis::copy(&app, &emoji)
 }
 
 #[tauri::command]

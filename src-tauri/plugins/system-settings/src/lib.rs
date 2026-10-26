@@ -9,9 +9,9 @@ use std::path::Path;
 
 use tauri::AppHandle;
 
-use super::{Command, Plugin, command_id};
-use crate::apps::ICON_TYPE_PREFIX;
 use keyflow_macos as macos;
+use keyflow_macos::icon::TYPE_PREFIX as ICON_TYPE_PREFIX;
+use keyflow_plugin::{Command, Plugin, command_id};
 
 pub const ID: &str = "system-settings";
 
@@ -110,8 +110,8 @@ pub struct SystemSettingsPlugin {
     panes: Vec<&'static Pane>,
 }
 
-impl SystemSettingsPlugin {
-    pub fn new() -> Self {
+impl Default for SystemSettingsPlugin {
+    fn default() -> Self {
         let mut panes: Vec<&Pane> = PANES
             .iter()
             .filter(|p| Path::new(&p.bundle_path()).exists())
@@ -119,7 +119,9 @@ impl SystemSettingsPlugin {
         panes.sort_by_key(|p| p.title.to_lowercase());
         Self { panes }
     }
+}
 
+impl SystemSettingsPlugin {
     fn pane(&self, key: &str) -> Option<&Pane> {
         self.panes.iter().copied().find(|p| p.key == key)
     }
