@@ -83,6 +83,24 @@ const BUILTIN: Record<string, string> = {
      <rect x="11" y="15" width="42" height="34" rx="4" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>
      <rect x="18" y="21.5" width="28" height="21" rx="2" fill="#fff"/>`,
   ),
+  "window-next-display": svg(
+    `<rect width="64" height="64" rx="14" fill="url(#g)"/>
+     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0" stop-color="#30d158"/><stop offset="1" stop-color="#248a3d"/>
+     </linearGradient></defs>
+     <rect x="9" y="19" width="20" height="16" rx="2.5" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>
+     <rect x="35" y="19" width="20" height="16" rx="2.5" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>
+     <path d="M20 46h24m-6-6 6 6-6 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  "window-previous-display": svg(
+    `<rect width="64" height="64" rx="14" fill="url(#g)"/>
+     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0" stop-color="#30d158"/><stop offset="1" stop-color="#248a3d"/>
+     </linearGradient></defs>
+     <rect x="9" y="19" width="20" height="16" rx="2.5" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>
+     <rect x="35" y="19" width="20" height="16" rx="2.5" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>
+     <path d="M44 46H20m6-6-6 6 6 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
   link: svg(
     `<rect width="64" height="64" rx="14" fill="url(#g)"/>
      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
