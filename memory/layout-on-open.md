@@ -1,6 +1,6 @@
 # Keyboard layout on open
 
-Status: implemented — change/layout-on-open
+Status: merged
 
 ## Requirements
 
@@ -34,6 +34,8 @@ Status: implemented — change/layout-on-open
 
 - Sources are matched by primary language among the _enabled_ ones, not
   `TISCopyInputSourceForLanguage`, so the user's own layout (ABC vs U.S.) is picked.
+- The select has `appearance: none` and an SVG chevron: WebKit's native `<select>` look (gradient,
+  shadow) didn't match the buttons («combobox с какими-то странными тенями»).
 - Restore compares source ids: if the current source isn't the one we selected, the user switched
   manually — keep theirs.
 
