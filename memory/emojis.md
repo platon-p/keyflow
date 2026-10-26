@@ -1,6 +1,6 @@
 # Emojis
 
-Status: implemented — change/emojis
+Status: merged
 
 ## Requirements
 
