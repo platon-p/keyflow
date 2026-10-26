@@ -5,7 +5,6 @@
 //! machine.
 
 mod favicon;
-pub mod pasteboard;
 mod store;
 
 use std::collections::hash_map::DefaultHasher;
@@ -20,10 +19,11 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
 use super::{Command, Plugin, command_id, now_secs};
-use crate::drag_out::Payload;
+use crate::panel;
 use crate::settings::Settings;
-use crate::{macos, panel};
-use pasteboard::Contents;
+use keyflow_macos as macos;
+use keyflow_macos::drag_out::Payload;
+use keyflow_macos::pasteboard::{self, Contents};
 use store::{Item, Kind, NewItem, Store};
 
 pub const ID: &str = "clipboard";

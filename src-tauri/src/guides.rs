@@ -8,9 +8,9 @@ use objc2_app_kit::{NSPopUpMenuWindowLevel, NSWindowCollectionBehavior};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
-use crate::geometry::{self, Size, SnapState};
-use crate::macos::{self, with_ns_window};
-use crate::screens::Screen;
+use keyflow_macos::geometry::{self, Size, SnapState};
+use keyflow_macos::screens::Screen;
+use keyflow_macos::{self as macos, with_ns_window};
 
 pub const LABEL: &str = "guides";
 

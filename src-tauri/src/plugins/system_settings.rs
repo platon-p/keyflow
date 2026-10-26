@@ -11,7 +11,7 @@ use tauri::AppHandle;
 
 use super::{Command, Plugin, command_id};
 use crate::apps::ICON_TYPE_PREFIX;
-use crate::macos;
+use keyflow_macos as macos;
 
 pub const ID: &str = "system-settings";
 

@@ -10,8 +10,8 @@ use std::sync::{Mutex, MutexGuard};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
-use crate::geometry::{self, Placement, Point, Size, SnapState};
-use crate::screens::Screen;
+use keyflow_macos::geometry::{self, Placement, Point, Size, SnapState};
+use keyflow_macos::screens::Screen;
 
 const FILE_NAME: &str = "positions.json";
 const VERSION: u32 = 2;

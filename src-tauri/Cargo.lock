@@ -1971,15 +1971,14 @@ name = "keyflow"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
- "block2",
  "emojis",
  "fend-core",
+ "keyflow-macos",
  "log",
  "nucleo-matcher",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
- "objc2-vision",
  "rusqlite",
  "serde",
  "serde_json",
@@ -1987,6 +1986,20 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-global-shortcut",
  "tauri-plugin-single-instance",
+]
+
+[[package]]
+name = "keyflow-macos"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "block2",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "objc2-vision",
+ "serde",
+ "tauri",
 ]
 
 [[package]]

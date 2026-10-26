@@ -14,9 +14,10 @@ use emojis::{Emoji, EmojiVersion, Group};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
-use super::clipboard::pasteboard::{self, Contents};
 use super::{Command, OpenView, Plugin, command_id};
-use crate::{macos, panel};
+use crate::panel;
+use keyflow_macos as macos;
+use keyflow_macos::pasteboard::{self, Contents};
 
 pub const ID: &str = "emojis";
 const SEARCH: &str = "search";

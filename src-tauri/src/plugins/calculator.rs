@@ -13,9 +13,10 @@ use fend_core::{Context, ExchangeRateFnV2, ExchangeRateFnV2Options, Interrupt};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
-use super::clipboard::pasteboard::{self, Contents};
 use super::{Action, Card, Command, OPEN, Plugin, command_id, now_secs};
-use crate::{http, toast};
+use crate::toast;
+use keyflow_macos::http;
+use keyflow_macos::pasteboard::{self, Contents};
 
 pub const ID: &str = "calculator";
 /// Icon drawn by the UI (`useIcon`).

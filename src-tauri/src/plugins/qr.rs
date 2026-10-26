@@ -6,10 +6,10 @@ use std::process::Command as Process;
 
 use tauri::AppHandle;
 
-use super::clipboard::pasteboard::{self, Contents};
 use super::{Command, Plugin, command_id};
 use crate::toast::{self, Kind};
-use crate::{macos, vision};
+use keyflow_macos::pasteboard::{self, Contents};
+use keyflow_macos::{self as macos, vision};
 
 pub const ID: &str = "qr";
 const SCAN: &str = "scan";

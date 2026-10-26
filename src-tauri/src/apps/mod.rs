@@ -1,6 +1,5 @@
 //! Installed applications: discovery, launching and icons. Exposed to search by the Apps plugin.
 
-mod icon;
 mod launch;
 mod scan;
 
@@ -10,7 +9,7 @@ use std::sync::{Arc, RwLock};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
-pub use icon::{IconCache, TYPE_PREFIX as ICON_TYPE_PREFIX};
+pub use keyflow_macos::icon::{IconCache, TYPE_PREFIX as ICON_TYPE_PREFIX};
 pub use launch::{hide, hide_if_frontmost, launch};
 
 use crate::plugins::{Plugins, Usage};

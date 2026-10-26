@@ -1,5 +1,5 @@
 //! The `unsafe` boundary to the Accessibility API (AXUIElement): reading and setting the frame of
-//! another app's focused window. Requires Accessibility permission ([`crate::macos::accessibility_trusted`]).
+//! another app's focused window. Requires Accessibility permission ([`crate::accessibility_trusted`]).
 
 use std::ffi::c_void;
 

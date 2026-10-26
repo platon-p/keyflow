@@ -12,23 +12,38 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
-[dependencies]
+[workspace]
+members = ["crates/*"]
+
+[workspace.dependencies]
 tauri = { version = "2", features = ["image-png", "macos-private-api", "tray-icon"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tauri-plugin-global-shortcut = "2.4.1"
-tauri-plugin-single-instance = "2.5.4"
-nucleo-matcher = "0.3.1"
 base64 = "0.23.1"
 log = "0.4.34"
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
 block2 = "0.6"
-rusqlite = { version = "0.41", features = ["bundled"] }
 objc2-vision = { version = "0.3", default-features = false, features = ["std", "VNRequest", "VNDetectBarcodesRequest", "VNRequestHandler", "VNObservation", "VNTypes", "objc2-core-foundation"] }
+keyflow-macos = { path = "crates/keyflow-macos" }
+
+[dependencies]
+tauri = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tauri-plugin-global-shortcut = "2.4.1"
+tauri-plugin-single-instance = "2.5.4"
+nucleo-matcher = "0.3.1"
+base64 = { workspace = true }
+log = { workspace = true }
+objc2 = { workspace = true }
+objc2-foundation = { workspace = true }
+objc2-app-kit = { workspace = true }
+rusqlite = { version = "0.41", features = ["bundled"] }
 fend-core = "1.5.9"
 emojis = "0.9.1"
+keyflow-macos = { workspace = true }
 
 
 [profile.release]

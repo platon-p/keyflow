@@ -1,4 +1,14 @@
-//! The shared `unsafe` boundary between tauri windows and AppKit.
+//! The shared `unsafe` boundary between tauri windows and AppKit (this module), plus the other
+//! macOS APIs keyflow uses: pasteboard, Vision, Accessibility, screens, icons, drag out, HTTP.
+
+pub mod ax;
+pub mod drag_out;
+pub mod geometry;
+pub mod http;
+pub mod icon;
+pub mod pasteboard;
+pub mod screens;
+pub mod vision;
 
 use objc2::rc::{Retained, autoreleasepool};
 use objc2::{MainThreadMarker, MainThreadOnly};

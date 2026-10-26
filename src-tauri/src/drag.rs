@@ -8,11 +8,11 @@ use std::sync::{Mutex, MutexGuard};
 
 use tauri::{AppHandle, Manager};
 
-use crate::geometry::{self, Point, Size, SnapState};
-use crate::macos::{self, with_ns_window};
 use crate::positions::Positions;
-use crate::screens::{self, Screen};
 use crate::{guides, panel};
+use keyflow_macos::geometry::{self, Point, Size, SnapState};
+use keyflow_macos::screens::{self, Screen};
+use keyflow_macos::{self as macos, with_ns_window};
 
 struct DragState {
     start_cursor: Point,

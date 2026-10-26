@@ -14,12 +14,12 @@ use objc2_foundation::NSObject;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::apps::AppIndex;
-use crate::geometry::Point;
 use crate::input_source;
-use crate::macos::{self, with_ns_window};
 use crate::positions::Positions;
-use crate::screens;
 use crate::settings::{Layout, Settings};
+use keyflow_macos::geometry::Point;
+use keyflow_macos::screens;
+use keyflow_macos::{self as macos, with_ns_window};
 
 pub const LABEL: &str = "panel";
 

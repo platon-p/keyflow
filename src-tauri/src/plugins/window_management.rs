@@ -5,11 +5,11 @@
 
 use tauri::AppHandle;
 
-use super::clipboard::pasteboard;
 use super::{Action, After, Command, Plugin, command_id};
-use crate::geometry::{Point, Rect};
 use crate::toast::{self, Kind};
-use crate::{ax, macos, screens};
+use keyflow_macos::geometry::{Point, Rect};
+use keyflow_macos::pasteboard;
+use keyflow_macos::{self as macos, ax, screens};
 
 pub const ID: &str = "window-management";
 

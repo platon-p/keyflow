@@ -11,7 +11,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
 use super::{Action, After, Command, OPEN, OpenView, Plugin, command_id, default_actions};
-use crate::{macos, panel};
+use crate::panel;
+use keyflow_macos as macos;
 
 pub const ID: &str = "quicklinks";
 const CREATE: &str = "create";
