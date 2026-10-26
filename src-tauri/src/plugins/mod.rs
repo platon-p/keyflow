@@ -1,10 +1,9 @@
 //! The plugin platform: plugins contribute commands; search ranks the commands of all enabled
 //! plugins together and running one is delegated back to its plugin.
 //!
-//! Built-in plugins are Rust modules implementing [`Plugin`]. A command id is `<plugin>:<key>`;
-//! the key means something only to its plugin (a bundle path, a pane name, …).
+//! Built-in plugins are crates in `src-tauri/plugins/` implementing [`Plugin`] (`keyflow-plugin`);
+//! they reach the app only through its [`keyflow_plugin::Host`] (`crate::host`).
 
-pub mod apps;
 mod history;
 mod rank;
 mod usage;
@@ -12,11 +11,11 @@ mod usage;
 use std::sync::Arc;
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 pub use history::{History, Origin};
 pub use keyflow_plugin::{
-    Action, After, CONFIGURE, Command, DISABLE, Plugin, command_id, default_actions, now_secs,
+    Action, After, CONFIGURE, Command, DISABLE, Plugin, command_id, now_secs,
 };
 pub use rank::rank;
 pub use usage::Usage;
@@ -50,7 +49,7 @@ impl Plugins {
         Self {
             list: vec![
                 Box::new(keyflow_calculator::CalculatorPlugin::new(rates)),
-                Box::new(apps::AppsPlugin),
+                Box::new(keyflow_apps::AppsPlugin),
                 Box::new(keyflow_system_settings::SystemSettingsPlugin::default()),
                 Box::new(keyflow_clipboard::ClipboardPlugin),
                 Box::new(keyflow_emojis::EmojisPlugin),
@@ -140,6 +139,20 @@ impl Plugins {
         all.sort_by_cached_key(|c| c.title.to_lowercase());
         all
     }
+}
+
+/// Rescans the installed apps; afterwards prunes usage of gone commands and, if the apps changed,
+/// asks the panel to search again.
+pub fn refresh_apps(app: &AppHandle) {
+    let handle = app.clone();
+    app.state::<keyflow_apps::AppIndex>()
+        .refresh(app, move |changed| {
+            let plugins = handle.state::<Plugins>();
+            handle.state::<Usage>().prune(|id| plugins.exists(id));
+            if changed {
+                let _ = handle.emit("index-updated", ());
+            }
+        });
 }
 
 /// Runs command `id` and, if it ran, records it in usage and the run log.

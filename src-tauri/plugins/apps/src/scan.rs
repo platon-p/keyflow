@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use objc2::rc::autoreleasepool;
 use objc2_foundation::{NSFileManager, NSString};
 
-use super::AppEntry;
+use crate::AppEntry;
 
 pub fn default_roots() -> Vec<PathBuf> {
     let mut roots = vec![

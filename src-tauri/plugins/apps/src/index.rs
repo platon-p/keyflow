@@ -1,18 +1,12 @@
-//! Installed applications: discovery, launching and icons. Exposed to search by the Apps plugin.
-
-mod launch;
-mod scan;
+//! The index of installed applications.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
-pub use keyflow_macos::icon::IconCache;
-pub use launch::{hide, hide_if_frontmost, launch};
-
-use crate::plugins::{Plugins, Usage};
+use crate::scan;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct AppEntry {
@@ -23,7 +17,6 @@ pub struct AppEntry {
 }
 
 /// The in-memory app index. Rescanned in the background on startup and on every panel show.
-/// Each refresh also prunes stale usage entries.
 #[derive(Default)]
 pub struct AppIndex {
     entries: RwLock<Arc<Vec<AppEntry>>>,
@@ -38,8 +31,9 @@ impl AppIndex {
         }
     }
 
-    /// Rescans in a background thread and emits `index-updated` if the set of apps changed.
-    pub fn refresh(&self, app: &AppHandle) {
+    /// Rescans in a background thread, then calls `done` with whether the set of apps changed.
+    /// Does nothing while a scan is already running.
+    pub fn refresh(&self, app: &AppHandle, done: impl FnOnce(bool) + Send + 'static) {
         if self.scanning.swap(true, Ordering::AcqRel) {
             return;
         }
@@ -59,11 +53,7 @@ impl AppIndex {
                 changed
             };
             index.scanning.store(false, Ordering::Release);
-            let plugins = tauri::Manager::state::<Plugins>(&app);
-            tauri::Manager::state::<Usage>(&app).prune(|id| plugins.exists(id));
-            if changed {
-                let _ = app.emit("index-updated", ());
-            }
+            done(changed);
         });
     }
 }

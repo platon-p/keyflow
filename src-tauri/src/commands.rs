@@ -6,12 +6,12 @@ use std::sync::Arc;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
-use crate::apps::IconCache;
 use crate::hotkey::{self, Hotkey, HotkeyInfo};
 use crate::plugins::{self, Command, Origin, Plugins, Usage};
 use crate::settings::{Layout, Settings};
 use crate::{drag, panel, settings_window, toast};
 use keyflow_macos::drag_out;
+use keyflow_macos::icon::IconCache;
 use keyflow_macos::with_ns_window;
 use keyflow_quicklinks::{Quicklink, Quicklinks};
 

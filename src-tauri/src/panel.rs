@@ -13,7 +13,6 @@ use objc2_app_kit::{
 use objc2_foundation::NSObject;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
-use crate::apps::AppIndex;
 use crate::input_source;
 use crate::positions::Positions;
 use crate::settings::{Layout, Settings};
@@ -123,7 +122,7 @@ fn show_with_layout(app: &AppHandle, layout: Option<Layout>) {
     });
     if shown.is_ok() {
         let _ = app.emit("panel-shown", ());
-        app.state::<AppIndex>().refresh(app);
+        crate::plugins::refresh_apps(app);
     }
 }
 

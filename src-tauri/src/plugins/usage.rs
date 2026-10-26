@@ -91,7 +91,7 @@ fn migrate(apps: HashMap<String, Entry>) -> HashMap<String, Entry> {
     apps.into_iter()
         .map(|(key, entry)| {
             if key.starts_with('/') {
-                (format!("{}:{key}", super::apps::ID), entry)
+                (format!("{}:{key}", keyflow_apps::ID), entry)
             } else {
                 (key, entry)
             }

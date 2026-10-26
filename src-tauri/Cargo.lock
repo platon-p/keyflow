@@ -1972,6 +1972,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "fend-core",
+ "keyflow-apps",
  "keyflow-calculator",
  "keyflow-clipboard",
  "keyflow-emojis",
@@ -1993,6 +1994,19 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-global-shortcut",
  "tauri-plugin-single-instance",
+]
+
+[[package]]
+name = "keyflow-apps"
+version = "0.1.0"
+dependencies = [
+ "keyflow-plugin",
+ "log",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "serde",
+ "tauri",
 ]
 
 [[package]]

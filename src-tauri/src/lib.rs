@@ -1,4 +1,3 @@
-mod apps;
 mod commands;
 mod drag;
 mod guides;
@@ -26,8 +25,8 @@ pub fn run() {
             panel::show_root(app)
         }))
         .plugin(hotkey::plugin())
-        .manage(apps::AppIndex::default())
-        .manage(apps::IconCache::default())
+        .manage(keyflow_apps::AppIndex::default())
+        .manage(keyflow_macos::icon::IconCache::default())
         .manage(drag::Drag::default())
         // No Quit item (Cmd+Q must not kill the launcher), but keep Edit shortcuts working in
         // the search field.
@@ -78,7 +77,7 @@ pub fn run() {
             toast::init(handle)?;
             hotkey::register(handle);
             tray::init(handle)?;
-            app.state::<apps::AppIndex>().refresh(handle);
+            plugins::refresh_apps(handle);
             Ok(())
         })
         .on_window_event(|window, event| match (window.label(), event) {

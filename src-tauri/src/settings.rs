@@ -10,7 +10,7 @@ use std::sync::{Mutex, MutexGuard};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
-use crate::plugins::{apps, command_id};
+use crate::plugins::command_id;
 
 const FILE_NAME: &str = "settings.json";
 /// v1 stored hidden apps by bundle path (`hiddenApps`); v2 hides commands of any plugin.
@@ -147,7 +147,7 @@ fn read(path: &Path) -> Option<Data> {
         }) => {
             data.hidden_commands = hidden_apps
                 .iter()
-                .map(|path| command_id(apps::ID, path))
+                .map(|path| command_id(keyflow_apps::ID, path))
                 .collect();
             Some(data)
         }
