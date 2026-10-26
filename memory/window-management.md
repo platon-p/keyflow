@@ -1,6 +1,6 @@
 # Window Management
 
-Status: implemented — change/window-displays
+Status: merged
 
 ## Requirements
 
