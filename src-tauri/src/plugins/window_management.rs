@@ -1,11 +1,12 @@
 //! The Window Management plugin: commands that move / resize the focused window of the app in
 //! front (Center, Maximize, Almost Maximize) within the usable part of its screen (no menu bar,
-//! no Dock). Uses the Accessibility API, so it needs Accessibility permission.
+//! no Dock), or move it to the next / previous display. Uses the Accessibility API, so it needs
+//! Accessibility permission.
 
 use tauri::AppHandle;
 
 use super::clipboard::pasteboard;
-use super::{Command, Plugin, command_id};
+use super::{Action, After, Command, Plugin, command_id};
 use crate::geometry::{Point, Rect};
 use crate::toast::{self, Kind};
 use crate::{ax, macos, screens};
@@ -17,6 +18,19 @@ enum Layout {
     Center,
     Maximize,
     AlmostMaximize,
+    NextDisplay,
+    PreviousDisplay,
+}
+
+impl Layout {
+    /// For the display commands: the step through the displays ordered left to right.
+    fn display_step(self) -> Option<isize> {
+        match self {
+            Layout::NextDisplay => Some(1),
+            Layout::PreviousDisplay => Some(-1),
+            _ => None,
+        }
+    }
 }
 
 struct Entry {
@@ -41,7 +55,20 @@ const ENTRIES: &[Entry] = &[
         title: "Almost Maximize",
         layout: Layout::AlmostMaximize,
     },
+    Entry {
+        key: "next-display",
+        title: "Next Display",
+        layout: Layout::NextDisplay,
+    },
+    Entry {
+        key: "previous-display",
+        title: "Previous Display",
+        layout: Layout::PreviousDisplay,
+    },
 ];
+
+/// Display commands' secondary action: scale the window to the new display.
+const SCALE: &str = "scale";
 
 /// Almost Maximize: this share of the usable screen width and height, centered.
 const ALMOST: f64 = 0.9;
@@ -49,7 +76,9 @@ const ALMOST: f64 = 0.9;
 /// Where the window goes: `window` is its current frame, `work` the usable part of its screen.
 fn target(layout: Layout, window: Rect, work: Rect) -> Rect {
     let (w, h) = match layout {
-        Layout::Center => (window.w.min(work.w), window.h.min(work.h)),
+        Layout::Center | Layout::NextDisplay | Layout::PreviousDisplay => {
+            (window.w.min(work.w), window.h.min(work.h))
+        }
         Layout::Maximize => (work.w, work.h),
         Layout::AlmostMaximize => (work.w * ALMOST, work.h * ALMOST),
     };
@@ -62,9 +91,14 @@ fn target(layout: Layout, window: Rect, work: Rect) -> Rect {
     }
 }
 
-/// The work area of the screen the window is on: the one containing its center, else the one it
-/// overlaps most, else the first.
+/// The work area of the screen the window is on (see [`screen_of`]).
 fn work_area(window: Rect, screens: &[(Rect, Rect)]) -> Option<Rect> {
+    screen_of(window, screens).map(|i| screens[i].1)
+}
+
+/// Index of the screen the window is on: the one containing its center, else the one it overlaps
+/// most, else the first.
+fn screen_of(window: Rect, screens: &[(Rect, Rect)]) -> Option<usize> {
     let center = Point {
         x: window.x + window.w / 2.0,
         y: window.y + window.h / 2.0,
@@ -76,17 +110,48 @@ fn work_area(window: Rect, screens: &[(Rect, Rect)]) -> Option<Rect> {
     };
     screens
         .iter()
-        .find(|(rect, _)| rect.contains(center))
+        .position(|(rect, _)| rect.contains(center))
         .or_else(|| {
-            screens
-                .iter()
-                .max_by(|a, b| overlap(&a.0).total_cmp(&overlap(&b.0)))
+            (0..screens.len())
+                .max_by(|&a, &b| overlap(&screens[a].0).total_cmp(&overlap(&screens[b].0)))
         })
-        .map(|(_, work)| *work)
 }
 
-/// Applies `layout` to the focused window of the app in front. Main thread (monitor lookup).
-fn apply(app: &AppHandle, layout: Layout) -> Result<(), String> {
+/// Work areas of the window's screen and of the one `step` away in left-to-right order (top to
+/// bottom on equal x), wrapping around. `None` with fewer than two screens.
+fn neighbor(window: Rect, screens: &[(Rect, Rect)], step: isize) -> Option<(Rect, Rect)> {
+    if screens.len() < 2 {
+        return None;
+    }
+    let current = screen_of(window, screens)?;
+    let mut order: Vec<usize> = (0..screens.len()).collect();
+    order.sort_by(|&a, &b| {
+        let (a, b) = (screens[a].0, screens[b].0);
+        a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y))
+    });
+    let pos = order.iter().position(|&i| i == current)?;
+    let next = order[(pos as isize + step).rem_euclid(order.len() as isize) as usize];
+    Some((screens[current].1, screens[next].1))
+}
+
+/// The window moved from work area `from` to `to`: with `keep_size` the same size, centered;
+/// otherwise its position and size scaled to the new area.
+fn move_to(window: Rect, from: Rect, to: Rect, keep_size: bool) -> Rect {
+    if keep_size {
+        return target(Layout::Center, window, to);
+    }
+    let (sx, sy) = (to.w / from.w, to.h / from.h);
+    Rect {
+        x: (to.x + (window.x - from.x) * sx).round(),
+        y: (to.y + (window.y - from.y) * sy).round(),
+        w: (window.w * sx).round(),
+        h: (window.h * sy).round(),
+    }
+}
+
+/// Applies `layout` to the focused window of the app in front (`keep_size`: see [`move_to`]).
+/// Main thread (monitor lookup).
+fn apply(app: &AppHandle, layout: Layout, keep_size: bool) -> Result<(), String> {
     let pid = pasteboard::frontmost_pid().ok_or("No app in front")?;
     let window = ax::Window::focused(pid)?;
     let frame = window.frame()?;
@@ -95,8 +160,18 @@ fn apply(app: &AppHandle, layout: Layout) -> Result<(), String> {
         .into_iter()
         .map(|s| (s.rect, s.work))
         .collect();
-    let work = work_area(frame, &screens).ok_or("No screen")?;
-    window.set_frame(target(layout, frame, work))
+    let new = match layout.display_step() {
+        Some(step) => {
+            let (from, to) = neighbor(frame, &screens, step).ok_or("Only one display")?;
+            move_to(frame, from, to, keep_size)
+        }
+        None => target(
+            layout,
+            frame,
+            work_area(frame, &screens).ok_or("No screen")?,
+        ),
+    };
+    window.set_frame(new)
 }
 
 pub struct WindowManagementPlugin;
@@ -104,6 +179,35 @@ pub struct WindowManagementPlugin;
 impl WindowManagementPlugin {
     fn entry(key: &str) -> Option<&'static Entry> {
         ENTRIES.iter().find(|e| e.key == key)
+    }
+
+    /// Moves the window on the main thread; failures show as a toast. Without Accessibility
+    /// permission macOS is asked for it.
+    fn perform(app: &AppHandle, key: &str, keep_size: bool) -> Result<(), String> {
+        let layout = Self::entry(key)
+            .ok_or_else(|| format!("unknown window command {key:?}"))?
+            .layout;
+        if !macos::accessibility_trusted(true) {
+            toast::show(
+                app,
+                Kind::Failure,
+                "Accessibility is not allowed",
+                Some("Allow keyflow in System Settings → Privacy & Security".to_owned()),
+            );
+            return Ok(());
+        }
+        let handle = app.clone();
+        app.run_on_main_thread(move || {
+            if let Err(err) = apply(&handle, layout, keep_size) {
+                toast::show(
+                    &handle,
+                    Kind::Failure,
+                    "Could not move the window",
+                    Some(err),
+                );
+            }
+        })
+        .map_err(|e| e.to_string())
     }
 }
 
@@ -134,33 +238,8 @@ impl Plugin for WindowManagementPlugin {
         commands
     }
 
-    /// Moves the window on the main thread; failures show as a toast. Without Accessibility
-    /// permission macOS is asked for it.
     fn run(&self, app: &AppHandle, key: &str) -> Result<(), String> {
-        let layout = Self::entry(key)
-            .ok_or_else(|| format!("unknown window command {key:?}"))?
-            .layout;
-        if !macos::accessibility_trusted(true) {
-            toast::show(
-                app,
-                Kind::Failure,
-                "Accessibility is not allowed",
-                Some("Allow keyflow in System Settings → Privacy & Security".to_owned()),
-            );
-            return Ok(());
-        }
-        let handle = app.clone();
-        app.run_on_main_thread(move || {
-            if let Err(err) = apply(&handle, layout) {
-                toast::show(
-                    &handle,
-                    Kind::Failure,
-                    "Could not move the window",
-                    Some(err),
-                );
-            }
-        })
-        .map_err(|e| e.to_string())
+        Self::perform(app, key, true)
     }
 
     fn exists(&self, key: &str) -> bool {
@@ -169,6 +248,29 @@ impl Plugin for WindowManagementPlugin {
 
     fn open_title(&self) -> &'static str {
         "Apply"
+    }
+
+    fn actions(&self, key: &str) -> Vec<Action> {
+        let mut actions = super::default_actions(self.open_title());
+        if Self::entry(key).is_some_and(|e| e.layout.display_step().is_some()) {
+            actions.insert(
+                1,
+                Action {
+                    id: SCALE,
+                    title: "Apply, scale proportionally",
+                    shortcut: Some("super+Enter"),
+                    group: 0,
+                },
+            );
+        }
+        actions
+    }
+
+    fn run_action(&self, app: &AppHandle, key: &str, action: &str) -> Result<After, String> {
+        match action {
+            SCALE => Self::perform(app, key, false).map(|()| After::HidePanel),
+            other => Err(format!("unknown action {other:?}")),
+        }
     }
 }
 
