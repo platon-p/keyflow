@@ -44,7 +44,7 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
         .tooltip("keyflow")
         .menu(&menu(app)?)
         .on_menu_event(|app, event| match event.id().as_ref() {
-            SHOW => panel::show(app),
+            SHOW => panel::show_root(app),
             SETTINGS => settings_window::open(app),
             QUIT => app.exit(0),
             _ => {}

@@ -12,6 +12,7 @@ interface Props {
 export function General({ shown }: Props) {
   const [info, setInfo] = useState<ipc.HotkeyInfo | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [layout, setLayout] = useState<ipc.Layout | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const recorder = useShortcutRecorder(apply);
   const recording = recorder.recording;
@@ -21,6 +22,16 @@ export function General({ shown }: Props) {
       .hotkeyInfo()
       .then(setInfo)
       .catch((e: unknown) => setMessage({ text: String(e), error: true }));
+    ipc
+      .layoutOnOpen()
+      .then(setLayout)
+      .catch((e: unknown) => setMessage({ text: String(e), error: true }));
+  }
+
+  function changeLayout(value: string) {
+    const next = value === "en" || value === "ru" ? value : null;
+    setLayout(next);
+    ipc.setLayoutOnOpen(next).catch((e: unknown) => setMessage({ text: String(e), error: true }));
   }
 
   useEffect(() => {
@@ -87,6 +98,23 @@ export function General({ shown }: Props) {
         )}
         {recorder.hint && <p className={styles.hint}>{recorder.hint}</p>}
         {message && <p className={message.error ? styles.error : styles.hint}>{message.text}</p>}
+      </div>
+      <div className={`${styles.field} ${styles.spaced}`}>
+        <div className={styles.label}>
+          <div>Keyboard layout on open</div>
+          <div className={styles.hint}>
+            Switches to this layout when the launcher opens and back when it hides.
+          </div>
+        </div>
+        <select
+          className={styles.select}
+          value={layout ?? ""}
+          onChange={(e) => changeLayout(e.target.value)}
+        >
+          <option value="">—</option>
+          <option value="en">EN</option>
+          <option value="ru">RU</option>
+        </select>
       </div>
     </section>
   );

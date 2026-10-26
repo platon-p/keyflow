@@ -11,7 +11,7 @@ use crate::hotkey::{self, Hotkey, HotkeyInfo};
 use crate::macos::with_ns_window;
 use crate::plugins::quicklinks::{Quicklink, Quicklinks};
 use crate::plugins::{self, Command, Origin, Plugins, Usage};
-use crate::settings::Settings;
+use crate::settings::{Layout, Settings};
 use crate::{drag, drag_out, panel, settings_window, toast};
 
 #[derive(Serialize)]
@@ -232,6 +232,16 @@ pub async fn pause_hotkey(app: AppHandle) {
 #[tauri::command]
 pub async fn resume_hotkey(app: AppHandle) {
     hotkey::resume(&app);
+}
+
+#[tauri::command]
+pub fn layout_on_open(settings: State<'_, Settings>) -> Option<Layout> {
+    settings.with(|s| s.layout_on_open)
+}
+
+#[tauri::command]
+pub fn set_layout_on_open(settings: State<'_, Settings>, layout: Option<Layout>) {
+    settings.update(|s| std::mem::replace(&mut s.layout_on_open, layout) != layout);
 }
 
 #[derive(Serialize)]

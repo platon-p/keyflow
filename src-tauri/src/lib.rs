@@ -7,6 +7,7 @@ mod geometry;
 mod guides;
 mod hotkey;
 mod http;
+mod input_source;
 mod macos;
 mod panel;
 mod plugins;
@@ -28,7 +29,7 @@ pub fn run() {
     tauri::Builder::default()
         // Must be the first plugin: a second launch just shows the running instance's panel.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            panel::show(app)
+            panel::show_root(app)
         }))
         .plugin(hotkey::plugin())
         .manage(apps::AppIndex::default())
@@ -108,6 +109,8 @@ pub fn run() {
             commands::set_hotkey,
             commands::pause_hotkey,
             commands::resume_hotkey,
+            commands::layout_on_open,
+            commands::set_layout_on_open,
             commands::extensions,
             commands::set_plugin_enabled,
             commands::set_command_hidden,
