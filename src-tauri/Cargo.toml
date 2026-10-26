@@ -27,6 +27,7 @@ objc2-app-kit = "0.3"
 block2 = "0.6"
 objc2-vision = { version = "0.3", default-features = false, features = ["std", "VNRequest", "VNDetectBarcodesRequest", "VNRequestHandler", "VNObservation", "VNTypes", "objc2-core-foundation"] }
 keyflow-macos = { path = "crates/keyflow-macos" }
+keyflow-plugin = { path = "crates/keyflow-plugin" }
 
 [dependencies]
 tauri = { workspace = true }
@@ -44,6 +45,7 @@ rusqlite = { version = "0.41", features = ["bundled"] }
 fend-core = "1.5.9"
 emojis = "0.9.1"
 keyflow-macos = { workspace = true }
+keyflow-plugin = { workspace = true }
 
 
 [profile.release]

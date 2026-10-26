@@ -4,9 +4,10 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
+
+use super::now_secs;
 
 /// When the sum of all counts exceeds this, every count is decayed by [`DECAY_FACTOR`].
 const MAX_TOTAL_COUNT: f64 = 1_000.0;
@@ -83,12 +84,6 @@ fn recency(age_secs: u64) -> f64 {
         a if a < MONTH => 0.5,
         _ => 0.25,
     }
-}
-
-pub fn now_secs() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs())
 }
 
 /// Before plugins, usage was keyed by bundle path; those are now Apps plugin command ids.

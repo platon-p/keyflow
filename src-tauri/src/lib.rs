@@ -2,6 +2,7 @@ mod apps;
 mod commands;
 mod drag;
 mod guides;
+mod host;
 mod hotkey;
 mod input_source;
 mod panel;
@@ -34,6 +35,9 @@ pub fn run() {
         .setup(|app| {
             app.set_activation_policy(ActivationPolicy::Accessory);
             let handle = app.handle();
+            app.manage(keyflow_plugin::HostState(Box::new(host::AppHost(
+                handle.clone(),
+            ))));
             app.manage(positions::Positions::load(handle));
             let settings = settings::Settings::load(handle);
             app.manage(hotkey::Hotkey::load(&settings));

@@ -1,0 +1,9 @@
+[package]
+name = "keyflow-plugin"
+version = "0.1.0"
+description = "keyflow's plugin API: the Plugin trait, commands, actions and the Host"
+edition = "2024"
+
+[dependencies]
+tauri = { workspace = true }
+serde = { workspace = true }

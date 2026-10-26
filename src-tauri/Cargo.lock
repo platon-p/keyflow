@@ -1974,6 +1974,7 @@ dependencies = [
  "emojis",
  "fend-core",
  "keyflow-macos",
+ "keyflow-plugin",
  "log",
  "nucleo-matcher",
  "objc2",
@@ -1998,6 +1999,14 @@ dependencies = [
  "objc2-app-kit",
  "objc2-foundation",
  "objc2-vision",
+ "serde",
+ "tauri",
+]
+
+[[package]]
+name = "keyflow-plugin"
+version = "0.1.0"
+dependencies = [
  "serde",
  "tauri",
 ]

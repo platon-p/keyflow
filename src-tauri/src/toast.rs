@@ -22,12 +22,7 @@ const HEIGHT: f64 = 120.0;
 const BOTTOM_GAP: f64 = 110.0;
 const DURATION: Duration = Duration::from_millis(2200);
 
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Kind {
-    Success,
-    Failure,
-}
+pub use keyflow_plugin::ToastKind as Kind;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
