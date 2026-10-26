@@ -31,6 +31,26 @@ pub struct Data {
     /// Global shortcuts: command id → spec (`control+alt+KeyT`).
     #[serde(default)]
     pub command_shortcuts: BTreeMap<String, String>,
+    /// Keyboard layout to switch to when root search opens; `None` = leave it alone.
+    #[serde(default)]
+    pub layout_on_open: Option<Layout>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Layout {
+    En,
+    Ru,
+}
+
+impl Layout {
+    /// The input source language code.
+    pub fn language(self) -> &'static str {
+        match self {
+            Layout::En => "en",
+            Layout::Ru => "ru",
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]

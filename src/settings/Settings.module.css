@@ -30,6 +30,7 @@
 
 .item:focus-visible,
 .recorder:focus-visible,
+.select:focus-visible,
 .button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
@@ -88,7 +89,8 @@
 }
 
 .recorder,
-.button {
+.button,
+.select {
   padding: 6px 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -110,6 +112,14 @@
 .button:disabled,
 .recorder:disabled {
   opacity: 0.5;
+}
+
+.select {
+  min-width: 80px;
+}
+
+.spaced {
+  margin-top: 24px;
 }
 
 .notes p {

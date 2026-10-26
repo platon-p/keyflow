@@ -15,9 +15,11 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::apps::AppIndex;
 use crate::geometry::Point;
+use crate::input_source;
 use crate::macos::{self, with_ns_window};
 use crate::positions::Positions;
 use crate::screens;
+use crate::settings::{Layout, Settings};
 
 pub const LABEL: &str = "panel";
 
@@ -86,6 +88,16 @@ pub fn is_visible(app: &AppHandle) -> bool {
 /// Shows the panel on the monitor under the cursor, at the position saved for that monitor or the
 /// default one, and gives it keyboard focus without activating keyflow.
 pub fn show(app: &AppHandle) {
+    show_with_layout(app, None);
+}
+
+/// [`show`] for root search: also switches to the keyboard layout chosen in Settings.
+pub fn show_root(app: &AppHandle) {
+    let layout = app.state::<Settings>().with(|s| s.layout_on_open);
+    show_with_layout(app, layout);
+}
+
+fn show_with_layout(app: &AppHandle, layout: Option<Layout>) {
     let Ok(window) = window(app) else {
         return;
     };
@@ -105,6 +117,9 @@ pub fn show(app: &AppHandle) {
             ns_window.orderFrontRegardless();
             ns_window.makeKeyWindow();
         });
+        if let Some(layout) = layout {
+            input_source::switch_to(layout.language());
+        }
     });
     if shown.is_ok() {
         let _ = app.emit("panel-shown", ());
@@ -118,6 +133,7 @@ pub fn hide(app: &AppHandle) {
     };
     let _ = app.run_on_main_thread(move || {
         let _ = with_ns_window(&window, |ns_window| ns_window.orderOut(None));
+        input_source::restore();
     });
 }
 
@@ -125,7 +141,7 @@ pub fn toggle(app: &AppHandle) {
     if is_visible(app) {
         hide(app);
     } else {
-        show(app);
+        show_root(app);
     }
 }
 

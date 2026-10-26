@@ -186,6 +186,17 @@ export function setHotkey(spec: string): Promise<HotkeyInfo> {
   return invoke<HotkeyInfo>("set_hotkey", { spec });
 }
 
+/** Keyboard layout selected when root search opens; `null` = leave the layout alone. */
+export type Layout = "en" | "ru";
+
+export function layoutOnOpen(): Promise<Layout | null> {
+  return invoke<Layout | null>("layout_on_open");
+}
+
+export function setLayoutOnOpen(layout: Layout | null): Promise<void> {
+  return invoke("set_layout_on_open", { layout });
+}
+
 /** Releases the global hotkey while a new one is recorded, so pressing it reaches the page. */
 export function pauseHotkey(): Promise<void> {
   return invoke("pause_hotkey");
