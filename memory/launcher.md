@@ -1,6 +1,6 @@
 # Launcher (panel, search, menu bar app)
 
-Status: implemented — change/layout-search (other-layout search); rest merged
+Status: merged
 
 ## Requirements
 
