@@ -6,7 +6,9 @@ use objc2_app_kit::{
     NSHapticFeedbackManager, NSHapticFeedbackPattern, NSHapticFeedbackPerformanceTime,
     NSHapticFeedbackPerformer, NSScreen, NSWindow, NSWorkspace,
 };
-use objc2_foundation::{NSDictionary, NSNumber, NSPoint, NSRect, NSSize, NSString, NSURL};
+use objc2_foundation::{
+    NSDictionary, NSNumber, NSPoint, NSProcessInfo, NSRect, NSSize, NSString, NSURL,
+};
 use tauri::WebviewWindow;
 
 use crate::geometry::{Point, Rect};
@@ -117,6 +119,12 @@ pub fn accessibility_trusted(prompt: bool) -> bool {
         // SAFETY: a CFDictionary with the documented key; toll-free bridged from NSDictionary.
         unsafe { AXIsProcessTrustedWithOptions(Retained::as_ptr(&options).cast()) }
     })
+}
+
+/// The running macOS version as `(major, minor)`, e.g. `(15, 2)`.
+pub fn os_version() -> (isize, isize) {
+    let version = NSProcessInfo::processInfo().operatingSystemVersion();
+    (version.majorVersion, version.minorVersion)
 }
 
 /// Posts ⌘V to the app with keyboard focus, or straight to process `pid` (which then needn't have the

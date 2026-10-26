@@ -23,6 +23,7 @@ update it in the same commit as the code.
 | [calculator.md](calculator.md)               | Calculator: math, units, currencies as the first result                       | merged  |
 | [window-management.md](window-management.md) | Window Management: center, maximize, almost maximize, next/previous display   | merged  |
 | [layout-on-open.md](layout-on-open.md)       | Switch keyboard layout (EN/RU) when root search opens, restore on hide        | planned |
+| [emojis.md](emojis.md)                       | Emojis plugin: emoji grid view, ↵ paste, ⌘↵ copy, recently used               | merged  |
 
 Status values: `planned` (agreed, no code), `implemented — <branch>` (code done, manual check may be
 pending, not merged into `main`), `merged` (in `main`).

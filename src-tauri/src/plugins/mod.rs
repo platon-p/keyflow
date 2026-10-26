@@ -7,6 +7,7 @@
 pub mod apps;
 pub mod calculator;
 pub mod clipboard;
+pub mod emojis;
 mod history;
 mod qr;
 pub mod quicklinks;
@@ -177,6 +178,7 @@ impl Plugins {
                 Box::new(apps::AppsPlugin),
                 Box::new(system_settings::SystemSettingsPlugin::new()),
                 Box::new(clipboard::ClipboardPlugin),
+                Box::new(emojis::EmojisPlugin),
                 Box::new(quicklinks::QuicklinksPlugin::new(quicklinks)),
                 Box::new(qr::QrPlugin),
                 Box::new(window_management::WindowManagementPlugin),

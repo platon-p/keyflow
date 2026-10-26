@@ -251,7 +251,7 @@ export function setCommandHidden(id: string, hidden: boolean): Promise<void> {
 // Panel views opened by commands (e.g. the clipboard history).
 
 export interface OpenView {
-  view: "clipboard" | "quicklinks" | "quicklink";
+  view: "clipboard" | "quicklinks" | "quicklink" | "emojis";
   /** What the view is about, e.g. the quicklink to edit (`null`: create one). */
   id: string | null;
 }
@@ -259,6 +259,36 @@ export interface OpenView {
 /** A command asked the panel to show one of its views. */
 export function onOpenView(handler: (view: OpenView) => void): Promise<UnlistenFn> {
   return listen<OpenView>("open-view", (e) => handler(e.payload));
+}
+
+// Emojis (src-tauri/src/plugins/emojis.rs).
+
+export interface EmojiItem {
+  emoji: string;
+  name: string;
+}
+
+export interface EmojiSection {
+  /** Empty for search results. */
+  title: string;
+  emojis: EmojiItem[];
+}
+
+/** Recently used and the groups for an empty query, else one section of matches. */
+export function emojiGrid(query: string): Promise<EmojiSection[]> {
+  return invoke<EmojiSection[]>("emoji_grid", { query });
+}
+
+/**
+ * Copies `emoji`, hides the panel and pastes it with ⌘V. Resolves `false` when it only copied
+ * because Accessibility isn't granted yet.
+ */
+export function emojiPaste(emoji: string): Promise<boolean> {
+  return invoke<boolean>("emoji_paste", { emoji });
+}
+
+export function emojiCopy(emoji: string): Promise<void> {
+  return invoke("emoji_copy", { emoji });
 }
 
 // Quicklinks (src-tauri/src/plugins/quicklinks.rs).
