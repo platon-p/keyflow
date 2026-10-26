@@ -6,7 +6,8 @@ Status: implemented — change/emojis
 
 - «Сделай расширение emojis. это grid эмодзи, primary - paste, secondary - copy»
 - Clarified with the user:
-  - Search by **English** names / shortcodes only (no Russian keywords).
+  - Search in **English** only (no Russian keywords).
+  - «like не показывает thumbs up» → search also by emojilib keywords.
   - Empty query: **Recently used** section, then the categories with headers; a query shows a flat
     grid of matches.
   - **No skin tone** picker for now (default yellow emojis only).
@@ -19,8 +20,9 @@ Status: implemented — change/emojis
   panel shows first if hidden, e.g. from the command's global shortcut).
 - Search field "Search emojis…"; below, a grid of 8 columns. Empty query: "Recently used" (last 16
   pasted/copied, newest first; absent when empty), then Smileys & Emotion, People & Body, … Flags.
-  A query: a flat grid — emojis whose name starts with it first, then a word of the name or a
-  shortcode starting with it, then a substring match (Unicode order within each).
+  A query: a flat grid — emojis whose name starts with it first, then a word of the name, a
+  shortcode or a keyword starting with it (`like` → 👍, ❤️), then a substring match (Unicode order
+  within each).
 - The selected emoji's name shows at the bottom.
 - Keys: ←→ previous/next emoji, ↑↓ the same column in the row above/below (across section
   headers; a shorter row clamps to its last emoji); **↵ Paste** (copy, hide the panel, ⌘V into the
@@ -34,7 +36,8 @@ Status: implemented — change/emojis
 - `src-tauri/src/plugins/emojis.rs`: plugin, managed `Emojis` state (recently used, persisted in
   `emoji-recent.json`), pure `search` / `push_recent` (unit-tested), `grid` / `paste` / `copy`. Data
   from the `emojis` crate (CLDR names, groups, GitHub shortcodes; `iter()` has default skin tones
-  only).
+  only) plus emojilib's keywords, `src-tauri/resources/emoji-keywords.json` (MIT, v4.0.3, 265 KB,
+  `include_str!`, parsed on first search; prettier-ignored).
 - Paste writes the pasteboard on the main thread **without** updating the clipboard monitor's
   `seen`, so the monitor records it; then `panel::hide`, 120 ms, `macos::post_paste`.
 - Supported emoji version from the macOS version (`macos::os_version`, table in `emojis.rs`).
@@ -44,6 +47,7 @@ Status: implemented — change/emojis
 ## Decisions
 
 - `emojis` crate instead of our own table: it already carries names, groups and shortcodes.
+- Keywords from emojilib, not CLDR annotations: CLDR has no "like" for 👍; emojilib does.
 - macOS → emoji version table (assumption from Apple release notes: 14.4 → 15.1, 15.4 → 16.0,
   26.4 → 17.0); rejected: font glyph coverage checks (don't work for ZWJ sequences).
 

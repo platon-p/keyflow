@@ -1,11 +1,13 @@
 //! The Emojis plugin: "Search Emojis" opens a grid of emojis in the panel; one is pasted into the
 //! app in front or copied. The emoji stays on the clipboard, so Clipboard History records it.
 //!
-//! Data: the `emojis` crate (CLDR names and groups, GitHub shortcodes). Storage: `emoji-recent.json`
+//! Data: the `emojis` crate (CLDR names and groups, GitHub shortcodes) and emojilib's keywords
+//! (`resources/emoji-keywords.json`, MIT, v4.0.3: "like" → 👍). Storage: `emoji-recent.json`
 //! (recently used) in the app data dir.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
 use emojis::{Emoji, EmojiVersion, Group};
@@ -100,20 +102,51 @@ fn push_recent(recent: &mut Vec<String>, emoji: &str, limit: usize) {
     recent.truncate(limit);
 }
 
+/// Search keywords per emoji, keyed by the `emojis` crate's form of the emoji.
+type Keywords = HashMap<&'static str, Vec<String>>;
+
+/// emojilib's keywords, parsed on first use (empty if the bundled file is broken, logged).
+fn keywords() -> &'static Keywords {
+    static KEYWORDS: OnceLock<Keywords> = OnceLock::new();
+    KEYWORDS.get_or_init(|| {
+        let raw: HashMap<String, Vec<String>> =
+            serde_json::from_str(include_str!("../../resources/emoji-keywords.json"))
+                .inspect_err(|e| log::warn!("could not parse emoji keywords: {e}"))
+                .unwrap_or_default();
+        raw.into_iter()
+            // The same emoji may be written with or without variation selectors.
+            .filter_map(|(emoji, words)| Some((emojis::get(&emoji)?.as_str(), words)))
+            .collect()
+    })
+}
+
 /// Emojis matching `query` (lowercase, trimmed, non-empty): name prefix first, then a word of the
-/// name or a shortcode starting with it, then a substring; Unicode order within each.
-fn search<'a>(all: impl Iterator<Item = &'a Emoji>, query: &str) -> Vec<&'a Emoji> {
+/// name, a shortcode or a keyword starting with it, then a substring; Unicode order within each.
+fn search<'a>(
+    all: impl Iterator<Item = &'a Emoji>,
+    query: &str,
+    keywords: &Keywords,
+) -> Vec<&'a Emoji> {
     let rank = |e: &Emoji| {
         let name = e.name();
+        let words = || {
+            e.shortcodes().chain(
+                keywords
+                    .get(e.as_str())
+                    .into_iter()
+                    .flatten()
+                    .map(String::as_str),
+            )
+        };
         if name.starts_with(query) {
             Some(0)
         } else if name
             .split(|c: char| !c.is_alphanumeric())
-            .chain(e.shortcodes())
+            .chain(words())
             .any(|w| w.starts_with(query))
         {
             Some(1)
-        } else if name.contains(query) || e.shortcodes().any(|s| s.contains(query)) {
+        } else if name.contains(query) || words().any(|w| w.contains(query)) {
             Some(2)
         } else {
             None
@@ -167,7 +200,7 @@ pub fn grid(app: &AppHandle, query: &str) -> Vec<Section> {
     let supported = move |e: &&'static Emoji| e.emoji_version() <= max;
     let query = query.trim().to_lowercase();
     if !query.is_empty() {
-        let emojis = search(emojis::iter().filter(supported), &query);
+        let emojis = search(emojis::iter().filter(supported), &query, keywords());
         return vec![Section {
             title: "",
             emojis: emojis.into_iter().map(Item::from).collect(),
@@ -285,7 +318,7 @@ mod tests {
     use super::*;
 
     fn found(query: &str) -> Vec<&'static str> {
-        search(emojis::iter(), query)
+        search(emojis::iter(), query, keywords())
             .into_iter()
             .map(Emoji::as_str)
             .collect()
@@ -300,6 +333,7 @@ mod tests {
         let red = position("❤️").unwrap();
         assert!(suit < red);
         assert!(found("thumbsup").contains(&"👍"), "shortcodes match");
+        assert!(found("like").contains(&"👍"), "emojilib keywords match");
         assert!(found("zzzqqq").is_empty());
     }
 
