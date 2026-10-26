@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use base64::Engine;
 
-use crate::http;
+use keyflow_macos::http;
 
 const TIMEOUT: Duration = Duration::from_secs(6);
 /// Page bytes scanned for `<link rel=icon>` (they live in `<head>`).

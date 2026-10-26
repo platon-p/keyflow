@@ -6,13 +6,14 @@ use std::sync::Arc;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
-use crate::apps::IconCache;
 use crate::hotkey::{self, Hotkey, HotkeyInfo};
-use crate::macos::with_ns_window;
-use crate::plugins::quicklinks::{Quicklink, Quicklinks};
 use crate::plugins::{self, Command, Origin, Plugins, Usage};
 use crate::settings::{Layout, Settings};
-use crate::{drag, drag_out, panel, settings_window, toast};
+use crate::{drag, panel, settings_window, toast};
+use keyflow_macos::drag_out;
+use keyflow_macos::icon::IconCache;
+use keyflow_macos::with_ns_window;
+use keyflow_quicklinks::{Quicklink, Quicklinks};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -73,8 +74,8 @@ pub async fn search_quicklinks(
     query: String,
     request_id: u32,
 ) -> Result<SearchResponse, String> {
-    let mut commands = plugins.commands(&app, |p| p == plugins::quicklinks::ID);
-    commands.retain(|c| plugins::quicklinks::is_link(&c.id));
+    let mut commands = plugins.commands(&app, |p| p == keyflow_quicklinks::ID);
+    commands.retain(|c| keyflow_quicklinks::is_link(&c.id));
     Ok(SearchResponse {
         request_id,
         results: ranked(&commands, &query, &usage, &hotkey),
@@ -340,13 +341,13 @@ pub async fn set_command_hidden(
 pub async fn clipboard_items(
     app: AppHandle,
     query: String,
-) -> Result<Vec<plugins::clipboard::Summary>, String> {
-    plugins::clipboard::list(&app, &query)
+) -> Result<Vec<keyflow_clipboard::Summary>, String> {
+    keyflow_clipboard::list(&app, &query)
 }
 
 #[tauri::command]
-pub async fn clipboard_item(app: AppHandle, id: i64) -> Result<plugins::clipboard::Detail, String> {
-    plugins::clipboard::detail(&app, id)
+pub async fn clipboard_item(app: AppHandle, id: i64) -> Result<keyflow_clipboard::Detail, String> {
+    keyflow_clipboard::detail(&app, id)
 }
 
 /// Returns `false` when it only copied because Accessibility isn't granted yet.
@@ -357,22 +358,22 @@ pub async fn clipboard_paste(
     keep_open: bool,
     separate: bool,
 ) -> Result<bool, String> {
-    plugins::clipboard::paste(&app, id, keep_open, separate)
+    keyflow_clipboard::paste(&app, id, keep_open, separate)
 }
 
 #[tauri::command]
 pub async fn clipboard_copy(app: AppHandle, id: i64) -> Result<(), String> {
-    plugins::clipboard::copy(&app, id)
+    keyflow_clipboard::copy(&app, id)
 }
 
 #[tauri::command]
 pub async fn clipboard_pin(app: AppHandle, id: i64, pinned: bool) -> Result<(), String> {
-    plugins::clipboard::set_pinned(&app, id, pinned)
+    keyflow_clipboard::set_pinned(&app, id, pinned)
 }
 
 #[tauri::command]
 pub async fn clipboard_delete(app: AppHandle, id: i64) -> Result<(), String> {
-    plugins::clipboard::delete(&app, id)
+    keyflow_clipboard::delete(&app, id)
 }
 
 /// Starts a system drag of clipboard item `id` (text, its image file, or its files). Call while the
@@ -380,7 +381,7 @@ pub async fn clipboard_delete(app: AppHandle, id: i64) -> Result<(), String> {
 #[tauri::command]
 pub fn clipboard_drag_out(app: AppHandle, id: i64) {
     on_main(&app, "clipboard_drag_out", move |app| {
-        let payload = plugins::clipboard::drag_payload(app, id)?;
+        let payload = keyflow_clipboard::drag_payload(app, id)?;
         let window = panel::window(app).map_err(|e| e.to_string())?;
         with_ns_window(&window, |ns_window| drag_out::begin(ns_window, &payload))
             .map_err(|e| e.to_string())?
@@ -390,7 +391,7 @@ pub fn clipboard_drag_out(app: AppHandle, id: i64) {
 /// Data URL of a link's site icon (fetched from the site, cached).
 #[tauri::command]
 pub async fn clipboard_favicon(app: AppHandle, url: String) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || plugins::clipboard::favicon(&app, &url))
+    tauri::async_runtime::spawn_blocking(move || keyflow_clipboard::favicon(&app, &url))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -398,19 +399,19 @@ pub async fn clipboard_favicon(app: AppHandle, url: String) -> Result<String, St
 // Emojis view.
 
 #[tauri::command]
-pub async fn emoji_grid(app: AppHandle, query: String) -> Vec<plugins::emojis::Section> {
-    plugins::emojis::grid(&app, &query)
+pub async fn emoji_grid(app: AppHandle, query: String) -> Vec<keyflow_emojis::Section> {
+    keyflow_emojis::grid(&app, &query)
 }
 
 /// Returns `false` when it only copied because Accessibility isn't granted yet.
 #[tauri::command]
 pub async fn emoji_paste(app: AppHandle, emoji: String) -> Result<bool, String> {
-    plugins::emojis::paste(&app, &emoji)
+    keyflow_emojis::paste(&app, &emoji)
 }
 
 #[tauri::command]
 pub async fn emoji_copy(app: AppHandle, emoji: String) -> Result<(), String> {
-    plugins::emojis::copy(&app, &emoji)
+    keyflow_emojis::copy(&app, &emoji)
 }
 
 #[tauri::command]

@@ -20,28 +20,30 @@ Status: current
   through `src/lib/ipc.ts`.
 - macOS only. pnpm. Node ≥ 22.12 (Vite 8).
 
-## Module map (Rust, `src-tauri/src/`)
+## Module map (Rust)
 
-| Module               | Role                                                                                                                                                        |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib.rs`             | Builder: plugins (single-instance first), managed state, Edit-only app menu, setup, window events, commands                                                 |
-| `panel.rs`           | Launcher window as a non-activating `NSPanel` (class swap), show/hide/toggle, positioning                                                                   |
-| `hotkey.rs`          | All global shortcuts: launcher hotkey + per-command shortcuts; `sync` re-registers all; pause/resume                                                        |
-| `tray.rs`            | Menu bar item: Show / (Hotkey unavailable) / Settings… / Quit; rebuilt on hotkey change                                                                     |
-| `settings.rs`        | `settings.json` store (hotkey, hidden commands, disabled plugins, command shortcuts; v1→v2 migration)                                                       |
-| `settings_window.rs` | Settings window show/hide (regular window, created hidden at startup)                                                                                       |
-| `apps/`              | `scan` (discover `.app`s), `launch` / `hide` (NSWorkspace), `icon` (PNG data URLs, cached), `AppIndex`                                                      |
-| `plugins/`           | Platform: `Command`, `Action`, `Plugin` trait, `Plugins` registry, `run`, `rank`, `usage`, `history`                                                        |
-| `plugins/apps.rs` …  | Plugins: `apps`, `system_settings`, `clipboard/` (`store` SQLite, `pasteboard`, `favicon`), `qr`, `quicklinks`, `calculator`, `window_management`, `emojis` |
-| `toast.rs`           | Click-through toast window (HUD at the bottom of the cursor's screen), `toast::show` from any thread                                                        |
-| `http.rs`            | Blocking HTTP GET through NSURLSession (favicons, exchange rates)                                                                                           |
-| `ax.rs`              | Unsafe Accessibility (AXUIElement) boundary: focused window frame of another app                                                                            |
-| `vision.rs`          | Unsafe Vision boundary: QR codes in an image file                                                                                                           |
-| `commands.rs`        | Thin `#[tauri::command]`s; typed wrappers in `src/lib/ipc.ts`                                                                                               |
-| `macos.rs`           | Shared unsafe AppKit/CG boundary: frames, haptics, `open_url`, Accessibility check, posting ⌘V                                                              |
-| `drag_out.rs`        | Native drag sessions out of the panel (`Payload::Files` / `Text`)                                                                                           |
+`src-tauri/` is a Cargo workspace: the app crate (`src/`), shared crates (`crates/`) and one crate
+per plugin (`plugins/`). Dependencies only point down: app → plugins → `keyflow-plugin` +
+`keyflow-macos`. A plugin never depends on the app or another plugin.
 
-Window drag (see window-drag.md): `drag.rs`, `geometry.rs`, `screens.rs`, `guides.rs`, `positions.rs`.
+| Crate / module                 | Role                                                                                                                                                                                                                                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crates/keyflow-plugin`        | Plugin API: `Plugin` trait, `Command`, `Action`, `After`, `default_actions`, `command_id`, `now_secs`; `Host` trait (open view, hide panel, toast, commands changed, plugin enabled) + `host(app)`                                                                                             |
+| `crates/keyflow-macos`         | All `unsafe` macOS interop: AppKit/CG (crate root: frames, haptics, `open_url`, Accessibility, posting ⌘V, `os_version`), `pasteboard`, `vision`, `ax`, `http` (NSURLSession GET), `screens`, `geometry` (snapping, unit-tested), `drag_out` (`Payload::Files` / `Text`), `icon` (`IconCache`) |
+| `plugins/<name>` (`keyflow-…`) | `apps` (`AppIndex`, `scan`, `launch`), `system-settings`, `calculator`, `clipboard` (`store` SQLite, `favicon`), `emojis`, `quicklinks`, `qr`, `window-management`                                                                                                                             |
+| app `lib.rs`                   | Builder: plugins (single-instance first), managed state (incl. `HostState`), Edit-only app menu, setup, window events, commands                                                                                                                                                                |
+| app `host.rs`                  | `AppHost`: the app's `Host` on top of the panel, toasts and settings                                                                                                                                                                                                                           |
+| app `plugins/`                 | Platform: `Plugins` registry, `run`, `refresh_apps`, `rank`, `usage`, `history`, `OpenView` event                                                                                                                                                                                              |
+| app `panel.rs`                 | Launcher window as a non-activating `NSPanel` (class swap), show/hide/toggle, positioning                                                                                                                                                                                                      |
+| app `hotkey.rs`                | All global shortcuts: launcher hotkey + per-command shortcuts; `sync` re-registers all; pause/resume                                                                                                                                                                                           |
+| app `tray.rs`                  | Menu bar item: Show / (Hotkey unavailable) / Settings… / Quit; rebuilt on hotkey change                                                                                                                                                                                                        |
+| app `settings.rs`              | `settings.json` store (hotkey, hidden commands, disabled plugins, command shortcuts; v1→v2 migration)                                                                                                                                                                                          |
+| app `settings_window.rs`       | Settings window show/hide (regular window, created hidden at startup)                                                                                                                                                                                                                          |
+| app `toast.rs`                 | Click-through toast window (HUD at the bottom of the cursor's screen), `toast::show` from any thread                                                                                                                                                                                           |
+| app `commands.rs`              | Thin `#[tauri::command]`s (plugins' too); typed wrappers in `src/lib/ipc.ts`                                                                                                                                                                                                                   |
+
+Window drag (see window-drag.md): app `drag.rs`, `guides.rs`, `positions.rs`; `keyflow-macos`
+`geometry`, `screens`.
 
 UI (`src/`): `App.tsx` (command list state, keyboard, views), `components/` (`SearchField`,
 `ResultList`, `ResultRow`, `ActionPanel` — the ⌘K popup), `clipboard/ClipboardView.tsx` (a command
@@ -82,7 +84,15 @@ dev and release builds: `settings.json`, `positions.json`, `usage.json` (frecenc
   own icons (`builtin:` SVGs, favicons) are drawn with the same margin (inset viewBox in
   `useIcon`; favicons wrapped in a rounded SVG), and the panel's Cmd hint badges are 26 px.
 - **Unsafe AppKit interop only in dedicated modules** behind a safe API; AppKit calls on the main
-  thread.
+  thread. Everything except the panel/guides/toast window setup lives in `keyflow-macos`.
+- **Crates for boundaries** («ради границ»): each plugin is its own crate depending only on
+  `keyflow-plugin` and `keyflow-macos`, so the compiler enforces that plugins don't reach into the
+  app or each other. What a plugin needs from the app goes through the `Host` trait (managed
+  `HostState`, `keyflow_plugin::host(app)`), not through `Plugin` method parameters — the trait's
+  signatures stayed as they were. Plugins' Tauri commands stay thin wrappers in the app's
+  `commands.rs`. `AppIndex::refresh` takes a `done(changed)` callback so usage pruning (app logic)
+  stays in the app. `pnpm check` runs clippy/tests with `--workspace` (cargo defaults to the root
+  package only).
 - **Testing:** only logic that silently degrades (ranking, snapping geometry, migrations, clipboard
   store, favicon `<link>` parsing) gets unit tests; the rest is verified by running the app.
 

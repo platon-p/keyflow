@@ -46,7 +46,7 @@ Status: merged
 
 ## Implementation
 
-- `src-tauri/src/plugins/clipboard/`: `mod.rs` (plugin, managed `Clipboard` state, monitor thread,
+- `src-tauri/plugins/clipboard/`: `lib.rs` (plugin, managed `Clipboard` state, monitor thread,
   record / list / detail / copy / paste / pin / delete), `store.rs` (SQLite via `rusqlite` bundled:
   `clipboard.sqlite`, table `items`, unique content hash; unit-tested dedupe, order, search,
   retention), `pasteboard.rs` (AppKit read/write, ignored marker types, size caps: text 1 MB, image
@@ -60,7 +60,7 @@ Status: merged
   no hide; ⌘V goes straight to the frontmost app's process (`CGEventPostToPid`), since keyflow's panel
   keeps the keyboard. The view remembers a keep-open paste happened (reset when the view remounts, i.e.
   every panel show) and asks for `separate`; Rust then types a space (keycode 49) before ⌘V for text.
-- Favicons: `plugins/clipboard/favicon.rs` fetches in Rust (NSURLSession) because many sites send
+- Favicons: `plugins/clipboard/src/favicon.rs` fetches in Rust (NSURLSession) because many sites send
   `Cross-Origin-Resource-Policy: same-origin`, which blocked loading `/favicon.ico` in the web view
   (Instagram didn't show). Cached per origin in memory and in `clipboard-favicons/` (an empty file =
   "no icon", not asked again). The `<link>` parsing is unit-tested.

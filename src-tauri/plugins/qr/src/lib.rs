@@ -6,10 +6,9 @@ use std::process::Command as Process;
 
 use tauri::AppHandle;
 
-use super::clipboard::pasteboard::{self, Contents};
-use super::{Command, Plugin, command_id};
-use crate::toast::{self, Kind};
-use crate::{macos, vision};
+use keyflow_macos::pasteboard::{self, Contents};
+use keyflow_macos::{self as macos, vision};
+use keyflow_plugin::{Command, Plugin, ToastKind, command_id, host};
 
 pub const ID: &str = "qr";
 const SCAN: &str = "scan";
@@ -47,9 +46,8 @@ impl Plugin for QrPlugin {
             return Err(format!("unknown QR Code command {key:?}"));
         }
         if !macos::screen_capture_allowed() {
-            toast::show(
-                app,
-                Kind::Failure,
+            host(app).toast(
+                ToastKind::Failure,
                 "Screen Recording is not allowed",
                 Some("Allow keyflow in System Settings → Privacy & Security".to_owned()),
             );
@@ -76,12 +74,12 @@ fn scan(app: &AppHandle) {
         // Selection cancelled (Esc): nothing to report.
         Ok(None) => {}
         Ok(Some(codes)) if codes.is_empty() => {
-            toast::show(app, Kind::Failure, "No QR code found", None);
+            host(app).toast(ToastKind::Failure, "No QR code found", None);
         }
         Ok(Some(codes)) => copy(app, codes.join("\n")),
         Err(err) => {
             log::warn!("QR scan failed: {err}");
-            toast::show(app, Kind::Failure, "Could not scan QR code", Some(err));
+            host(app).toast(ToastKind::Failure, "Could not scan QR code", Some(err));
         }
     }
 }
@@ -106,10 +104,10 @@ fn copy(app: &AppHandle, text: String) {
     let preview = preview(&text);
     let copied = app.run_on_main_thread(move || {
         pasteboard::write(&Contents::Text(text));
-        toast::show(&handle, Kind::Success, "Copied to clipboard", Some(preview));
+        host(&handle).toast(ToastKind::Success, "Copied to clipboard", Some(preview));
     });
     if let Err(err) = copied {
-        toast::show(app, Kind::Failure, "Could not copy", Some(err.to_string()));
+        host(app).toast(ToastKind::Failure, "Could not copy", Some(err.to_string()));
     }
 }
 

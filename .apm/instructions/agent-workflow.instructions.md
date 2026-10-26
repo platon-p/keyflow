@@ -46,7 +46,7 @@ requirements (quoted), agreed behavior, implementation, decisions, open items. A
   Settings (the user's is ⌃⌥Space, saved in `settings.json`, shared by dev and release builds);
   `KEYFLOW_HOTKEY=…` overrides and locks it. Only one keyflow instance can run (single-instance).
 - Check: `pnpm check` = Prettier, ESLint, `tsc`, `cargo fmt --check`, `cargo clippy -D warnings`,
-  `cargo test`. Parts: `pnpm format`, `pnpm lint`, `cargo test --manifest-path src-tauri/Cargo.toml`.
+  `cargo test`. Parts: `pnpm format`, `pnpm lint`, `cargo test --manifest-path src-tauri/Cargo.toml --workspace`.
 - Build: `pnpm build` (web), `pnpm tauri build` (app bundle).
 
 ## Rules

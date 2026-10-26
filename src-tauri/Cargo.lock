@@ -1971,15 +1971,22 @@ name = "keyflow"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
- "block2",
- "emojis",
  "fend-core",
+ "keyflow-apps",
+ "keyflow-calculator",
+ "keyflow-clipboard",
+ "keyflow-emojis",
+ "keyflow-macos",
+ "keyflow-plugin",
+ "keyflow-qr",
+ "keyflow-quicklinks",
+ "keyflow-system-settings",
+ "keyflow-window-management",
  "log",
  "nucleo-matcher",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
- "objc2-vision",
  "rusqlite",
  "serde",
  "serde_json",
@@ -1987,6 +1994,122 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-global-shortcut",
  "tauri-plugin-single-instance",
+]
+
+[[package]]
+name = "keyflow-apps"
+version = "0.1.0"
+dependencies = [
+ "keyflow-plugin",
+ "log",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "serde",
+ "tauri",
+]
+
+[[package]]
+name = "keyflow-calculator"
+version = "0.1.0"
+dependencies = [
+ "fend-core",
+ "keyflow-macos",
+ "keyflow-plugin",
+ "log",
+ "serde",
+ "serde_json",
+ "tauri",
+]
+
+[[package]]
+name = "keyflow-clipboard"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "keyflow-macos",
+ "keyflow-plugin",
+ "log",
+ "rusqlite",
+ "serde",
+ "tauri",
+]
+
+[[package]]
+name = "keyflow-emojis"
+version = "0.1.0"
+dependencies = [
+ "emojis",
+ "keyflow-macos",
+ "keyflow-plugin",
+ "log",
+ "serde",
+ "serde_json",
+ "tauri",
+]
+
+[[package]]
+name = "keyflow-macos"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "block2",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "objc2-vision",
+ "serde",
+ "tauri",
+]
+
+[[package]]
+name = "keyflow-plugin"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "tauri",
+]
+
+[[package]]
+name = "keyflow-qr"
+version = "0.1.0"
+dependencies = [
+ "keyflow-macos",
+ "keyflow-plugin",
+ "log",
+ "tauri",
+]
+
+[[package]]
+name = "keyflow-quicklinks"
+version = "0.1.0"
+dependencies = [
+ "keyflow-macos",
+ "keyflow-plugin",
+ "log",
+ "serde",
+ "serde_json",
+ "tauri",
+]
+
+[[package]]
+name = "keyflow-system-settings"
+version = "0.1.0"
+dependencies = [
+ "keyflow-macos",
+ "keyflow-plugin",
+ "log",
+ "tauri",
+]
+
+[[package]]
+name = "keyflow-window-management"
+version = "0.1.0"
+dependencies = [
+ "keyflow-macos",
+ "keyflow-plugin",
+ "log",
+ "tauri",
 ]
 
 [[package]]

@@ -11,11 +11,11 @@ use std::time::{Duration, Instant};
 
 use fend_core::{Context, ExchangeRateFnV2, ExchangeRateFnV2Options, Interrupt};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
-use super::clipboard::pasteboard::{self, Contents};
-use super::{Action, Card, Command, OPEN, Plugin, command_id, now_secs};
-use crate::{http, toast};
+use keyflow_macos::http;
+use keyflow_macos::pasteboard::{self, Contents};
+use keyflow_plugin::{Action, Card, Command, OPEN, Plugin, ToastKind, command_id, host, now_secs};
 
 pub const ID: &str = "calculator";
 /// Icon drawn by the UI (`useIcon`).
@@ -115,7 +115,7 @@ impl Rates {
         }
         *self.lock() = table;
         // The panel re-runs its query, so a conversion typed before the rates arrived shows up.
-        let _ = self.app.emit("index-updated", ());
+        host(&self.app).commands_changed();
     }
 }
 
@@ -229,12 +229,7 @@ impl Plugin for CalculatorPlugin {
         let handle = app.clone();
         app.run_on_main_thread(move || {
             pasteboard::write(&Contents::Text(answer.clone()));
-            toast::show(
-                &handle,
-                toast::Kind::Success,
-                "Copied to clipboard",
-                Some(answer),
-            );
+            host(&handle).toast(ToastKind::Success, "Copied to clipboard", Some(answer));
         })
         .map_err(|e| e.to_string())
     }

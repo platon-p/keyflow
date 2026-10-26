@@ -1,23 +1,16 @@
-mod apps;
-mod ax;
 mod commands;
 mod drag;
-mod drag_out;
-mod geometry;
 mod guides;
+mod host;
 mod hotkey;
-mod http;
 mod input_source;
-mod macos;
 mod panel;
 mod plugins;
 mod positions;
-mod screens;
 mod settings;
 mod settings_window;
 mod toast;
 mod tray;
-mod vision;
 
 use std::sync::Arc;
 
@@ -32,8 +25,8 @@ pub fn run() {
             panel::show_root(app)
         }))
         .plugin(hotkey::plugin())
-        .manage(apps::AppIndex::default())
-        .manage(apps::IconCache::default())
+        .manage(keyflow_apps::AppIndex::default())
+        .manage(keyflow_macos::icon::IconCache::default())
         .manage(drag::Drag::default())
         // No Quit item (Cmd+Q must not kill the launcher), but keep Edit shortcuts working in
         // the search field.
@@ -41,18 +34,21 @@ pub fn run() {
         .setup(|app| {
             app.set_activation_policy(ActivationPolicy::Accessory);
             let handle = app.handle();
+            app.manage(keyflow_plugin::HostState(Box::new(host::AppHost(
+                handle.clone(),
+            ))));
             app.manage(positions::Positions::load(handle));
             let settings = settings::Settings::load(handle);
             app.manage(hotkey::Hotkey::load(&settings));
             app.manage(settings);
             let data_dir = app.path().app_data_dir();
-            let quicklinks = Arc::new(plugins::quicklinks::Quicklinks::load(
+            let quicklinks = Arc::new(keyflow_quicklinks::Quicklinks::load(
                 data_dir.as_deref().ok(),
             ));
-            let rates = plugins::calculator::Rates::load(handle.clone(), data_dir.as_deref().ok());
+            let rates = keyflow_calculator::Rates::load(handle.clone(), data_dir.as_deref().ok());
             app.manage(plugins::Plugins::builtin(quicklinks.clone(), rates));
             app.manage(quicklinks);
-            app.manage(plugins::emojis::Emojis::load(data_dir.as_deref().ok()));
+            app.manage(keyflow_emojis::Emojis::load(data_dir.as_deref().ok()));
             // Usage must be managed before the first index refresh (which prunes it).
             let (usage, history, clipboard) = match data_dir {
                 Ok(dir) => {
@@ -60,7 +56,7 @@ pub fn run() {
                     (
                         plugins::Usage::load(&dir, |id| plugins.exists(id)),
                         plugins::History::new(&dir),
-                        plugins::clipboard::Clipboard::open(&dir),
+                        keyflow_clipboard::Clipboard::open(&dir),
                     )
                 }
                 Err(err) => {
@@ -68,20 +64,20 @@ pub fn run() {
                     (
                         plugins::Usage::default(),
                         plugins::History::default(),
-                        plugins::clipboard::Clipboard::disabled(),
+                        keyflow_clipboard::Clipboard::disabled(),
                     )
                 }
             };
             app.manage(usage);
             app.manage(history);
             app.manage(clipboard);
-            plugins::clipboard::start_monitor(handle);
+            keyflow_clipboard::start_monitor(handle);
             panel::init(handle)?;
             guides::init(handle)?;
             toast::init(handle)?;
             hotkey::register(handle);
             tray::init(handle)?;
-            app.state::<apps::AppIndex>().refresh(handle);
+            plugins::refresh_apps(handle);
             Ok(())
         })
         .on_window_event(|window, event| match (window.label(), event) {

@@ -1,0 +1,13 @@
+[package]
+name = "keyflow-clipboard"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tauri = { workspace = true }
+keyflow-plugin = { workspace = true }
+keyflow-macos = { workspace = true }
+log = { workspace = true }
+serde = { workspace = true }
+base64 = { workspace = true }
+rusqlite = { version = "0.41", features = ["bundled"] }

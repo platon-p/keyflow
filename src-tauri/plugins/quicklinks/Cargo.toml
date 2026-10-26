@@ -1,0 +1,12 @@
+[package]
+name = "keyflow-quicklinks"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tauri = { workspace = true }
+keyflow-plugin = { workspace = true }
+keyflow-macos = { workspace = true }
+log = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

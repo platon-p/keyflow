@@ -12,11 +12,11 @@ use std::time::Duration;
 
 use emojis::{Emoji, EmojiVersion, Group};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 
-use super::clipboard::pasteboard::{self, Contents};
-use super::{Command, OpenView, Plugin, command_id};
-use crate::{macos, panel};
+use keyflow_macos as macos;
+use keyflow_macos::pasteboard::{self, Contents};
+use keyflow_plugin::{Command, Plugin, command_id, host};
 
 pub const ID: &str = "emojis";
 const SEARCH: &str = "search";
@@ -110,7 +110,7 @@ fn keywords() -> &'static Keywords {
     static KEYWORDS: OnceLock<Keywords> = OnceLock::new();
     KEYWORDS.get_or_init(|| {
         let raw: HashMap<String, Vec<String>> =
-            serde_json::from_str(include_str!("../../resources/emoji-keywords.json"))
+            serde_json::from_str(include_str!("../resources/emoji-keywords.json"))
                 .inspect_err(|e| log::warn!("could not parse emoji keywords: {e}"))
                 .unwrap_or_default();
         raw.into_iter()
@@ -243,7 +243,7 @@ fn put_on_pasteboard(app: &AppHandle, emoji: &str) -> Result<(), String> {
 /// Copies `emoji` and hides the panel.
 pub fn copy(app: &AppHandle, emoji: &str) -> Result<(), String> {
     put_on_pasteboard(app, emoji)?;
-    panel::hide(app);
+    host(app).hide_panel();
     Ok(())
 }
 
@@ -255,7 +255,7 @@ pub fn paste(app: &AppHandle, emoji: &str) -> Result<bool, String> {
     if !macos::accessibility_trusted(true) {
         return Ok(false);
     }
-    panel::hide(app);
+    host(app).hide_panel();
     std::thread::spawn(|| {
         // Let the panel go and the previous app take the keyboard back.
         std::thread::sleep(Duration::from_millis(120));
@@ -294,14 +294,7 @@ impl Plugin for EmojisPlugin {
         if key != SEARCH {
             return Err(format!("unknown Emojis command {key:?}"));
         }
-        if !panel::is_visible(app) {
-            panel::show(app);
-        }
-        let view = OpenView {
-            view: VIEW,
-            id: None,
-        };
-        app.emit("open-view", view).map_err(|e| e.to_string())
+        host(app).open_view(VIEW, None)
     }
 
     fn opens_view(&self, _key: &str) -> bool {

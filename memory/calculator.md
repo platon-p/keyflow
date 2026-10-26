@@ -31,13 +31,13 @@ USD`) or symbol (`10 € to $`).
 
 ## Implementation
 
-- `src-tauri/src/plugins/calculator.rs`: `fend-core` `evaluate_preview_with_interrupt` (50 ms
+- `src-tauri/plugins/calculator/`: `fend-core` `evaluate_preview_with_interrupt` (50 ms
   budget per keystroke; the preview mode already drops echoes, long and multi-line output); `Rates`
   (managed by the plugin, `ExchangeRateFnV2` handler, refresh thread, `index-updated` after a
   refresh); `tidy` (unit-tested).
 - Platform: `Plugin::query_commands(app, query)` — commands for one query, put above the ranked
   results by `search`; `Plugin::records_usage`. Command id = `calculator:<answer>`.
-- `src-tauri/src/http.rs`: the NSURLSession GET moved out of the favicon fetcher, shared.
+- `keyflow-macos` `http`: the NSURLSession GET moved out of the favicon fetcher, shared.
 - `Command.card` (`{question, answer}`) makes `ResultRow` draw the card instead of a row (generic,
   any plugin could use it); the calculator sets it. `builtin:calculator` icon (used in ⌘K / Settings).
 

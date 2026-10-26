@@ -9,9 +9,9 @@ use objc2_app_kit::{NSPopUpMenuWindowLevel, NSWindowCollectionBehavior};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
-use crate::geometry::Rect;
-use crate::macos::{self, with_ns_window};
-use crate::screens;
+use keyflow_macos::geometry::Rect;
+use keyflow_macos::screens;
+use keyflow_macos::{self as macos, with_ns_window};
 
 pub const LABEL: &str = "toast";
 const EVENT: &str = "toast";
@@ -22,12 +22,7 @@ const HEIGHT: f64 = 120.0;
 const BOTTOM_GAP: f64 = 110.0;
 const DURATION: Duration = Duration::from_millis(2200);
 
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Kind {
-    Success,
-    Failure,
-}
+pub use keyflow_plugin::ToastKind as Kind;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

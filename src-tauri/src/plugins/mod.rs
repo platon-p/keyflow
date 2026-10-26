@@ -1,75 +1,24 @@
 //! The plugin platform: plugins contribute commands; search ranks the commands of all enabled
 //! plugins together and running one is delegated back to its plugin.
 //!
-//! Built-in plugins are Rust modules implementing [`Plugin`]. A command id is `<plugin>:<key>`;
-//! the key means something only to its plugin (a bundle path, a pane name, …).
+//! Built-in plugins are crates in `src-tauri/plugins/` implementing [`Plugin`] (`keyflow-plugin`);
+//! they reach the app only through its [`keyflow_plugin::Host`] (`crate::host`).
 
-pub mod apps;
-pub mod calculator;
-pub mod clipboard;
-pub mod emojis;
 mod history;
-mod qr;
-pub mod quicklinks;
 mod rank;
-mod system_settings;
 mod usage;
-mod window_management;
 
 use std::sync::Arc;
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 pub use history::{History, Origin};
+pub use keyflow_plugin::{
+    Action, After, CONFIGURE, Command, DISABLE, Plugin, command_id, now_secs,
+};
 pub use rank::rank;
-pub use usage::{Usage, now_secs};
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Command {
-    /// `<plugin>:<key>`, unique.
-    pub id: String,
-    pub title: String,
-    /// The kind of command, shown next to the title (e.g. "Application").
-    pub subtitle: &'static str,
-    /// Icon key for `app_icon`: a bundle path or `type:<uniform type id>`.
-    pub icon: String,
-    /// A file the row can be dragged out as (apps only).
-    pub file: Option<String>,
-    /// What the actions popup (⌘K) offers; the first one is the default (↵). Filled by [`Plugins`].
-    pub actions: Vec<Action>,
-    /// Label of the command's global shortcut (e.g. `⌃⌥T`). Filled by search.
-    pub shortcut: Option<String>,
-    /// Shown as a full-width card instead of a row (a calculation's answer).
-    pub card: Option<Card>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Card {
-    /// Left half, e.g. the expression.
-    pub question: String,
-    /// Right half, e.g. the answer.
-    pub answer: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Action {
-    /// [`OPEN`], [`DISABLE`] or a plugin-specific id.
-    pub id: &'static str,
-    pub title: &'static str,
-    /// Key combo in global-hotkey format (`Enter`, `control+KeyX`).
-    pub shortcut: Option<&'static str>,
-    /// Actions are listed by group; the popup draws a divider where the group changes.
-    pub group: u8,
-}
-
-/// Runs the command (the default action).
-pub const OPEN: &str = "open";
-/// Hides the command from search results.
-pub const DISABLE: &str = "disable";
-/// Opens Settings → Extensions on the command.
-pub const CONFIGURE: &str = "configure";
+pub use usage::Usage;
 
 /// Added after every command's own actions, below a divider.
 const CONFIGURE_ACTION: Action = Action {
@@ -79,90 +28,12 @@ const CONFIGURE_ACTION: Action = Action {
     group: 1,
 };
 
-pub trait Plugin: Send + Sync {
-    fn id(&self) -> &'static str;
-    fn title(&self) -> &'static str;
-    /// The plugin's current commands, sorted by title.
-    fn commands(&self, app: &AppHandle) -> Vec<Command>;
-    /// Runs the command with this key (the id without the `<plugin>:` prefix).
-    fn run(&self, app: &AppHandle, key: &str) -> Result<(), String>;
-    /// Whether a command with this key may still exist; usage of gone commands is dropped.
-    fn exists(&self, key: &str) -> bool;
-
-    /// Commands for this query only, shown above the ranked results (e.g. a calculation's answer).
-    fn query_commands(&self, _app: &AppHandle, _query: &str) -> Vec<Command> {
-        Vec::new()
-    }
-
-    /// Whether running this plugin's commands counts in usage and the run log.
-    fn records_usage(&self) -> bool {
-        true
-    }
-
-    /// Whether running the command opens a panel view (the panel then stays open).
-    fn opens_view(&self, _key: &str) -> bool {
-        false
-    }
-
-    /// Runs the command from its global shortcut. Returns `false` if it did something else instead
-    /// (e.g. hid an app that was already in front), which then isn't counted as a run.
-    fn run_from_shortcut(&self, app: &AppHandle, key: &str) -> Result<bool, String> {
-        self.run(app, key).map(|()| true)
-    }
-
-    /// Title of the default action of this plugin's commands.
-    fn open_title(&self) -> &'static str {
-        "Open command"
-    }
-
-    /// Runs a plugin-specific action (one of [`Plugin::actions`] other than [`OPEN`] / [`DISABLE`]).
-    fn run_action(&self, _app: &AppHandle, _key: &str, action: &str) -> Result<After, String> {
-        Err(format!("unknown action {action:?}"))
-    }
-
-    /// Actions offered for the command with this key, default first.
-    fn actions(&self, _key: &str) -> Vec<Action> {
-        default_actions(self.open_title())
-    }
-}
-
-/// What the panel does after a plugin-specific action.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum After {
-    HidePanel,
-    /// The action changed the commands or opened a view; the panel stays.
-    KeepPanel,
-}
-
 /// The `open-view` event: a command asks the panel to show one of its views.
 #[derive(Debug, Clone, Serialize)]
 pub struct OpenView<'a> {
-    pub view: &'static str,
+    pub view: &'a str,
     /// What the view is about (e.g. the quicklink to edit).
     pub id: Option<&'a str>,
-}
-
-/// The actions every command has: open (default, titled `open_title`) and disable.
-pub fn default_actions(open_title: &'static str) -> Vec<Action> {
-    vec![
-        Action {
-            id: OPEN,
-            title: open_title,
-            shortcut: Some("Enter"),
-            group: 0,
-        },
-        Action {
-            id: DISABLE,
-            title: "Disable",
-            shortcut: Some("control+KeyX"),
-            group: 0,
-        },
-    ]
-}
-
-/// Builds the id of `plugin`'s command `key`.
-pub fn command_id(plugin: &str, key: &str) -> String {
-    format!("{plugin}:{key}")
 }
 
 /// Managed state: all plugins, in the order the Settings window lists them.
@@ -171,17 +42,20 @@ pub struct Plugins {
 }
 
 impl Plugins {
-    pub fn builtin(quicklinks: Arc<quicklinks::Quicklinks>, rates: Arc<calculator::Rates>) -> Self {
+    pub fn builtin(
+        quicklinks: Arc<keyflow_quicklinks::Quicklinks>,
+        rates: Arc<keyflow_calculator::Rates>,
+    ) -> Self {
         Self {
             list: vec![
-                Box::new(calculator::CalculatorPlugin::new(rates)),
-                Box::new(apps::AppsPlugin),
-                Box::new(system_settings::SystemSettingsPlugin::new()),
-                Box::new(clipboard::ClipboardPlugin),
-                Box::new(emojis::EmojisPlugin),
-                Box::new(quicklinks::QuicklinksPlugin::new(quicklinks)),
-                Box::new(qr::QrPlugin),
-                Box::new(window_management::WindowManagementPlugin),
+                Box::new(keyflow_calculator::CalculatorPlugin::new(rates)),
+                Box::new(keyflow_apps::AppsPlugin),
+                Box::new(keyflow_system_settings::SystemSettingsPlugin::default()),
+                Box::new(keyflow_clipboard::ClipboardPlugin),
+                Box::new(keyflow_emojis::EmojisPlugin),
+                Box::new(keyflow_quicklinks::QuicklinksPlugin::new(quicklinks)),
+                Box::new(keyflow_qr::QrPlugin),
+                Box::new(keyflow_window_management::WindowManagementPlugin),
             ],
         }
     }
@@ -265,6 +139,20 @@ impl Plugins {
         all.sort_by_cached_key(|c| c.title.to_lowercase());
         all
     }
+}
+
+/// Rescans the installed apps; afterwards prunes usage of gone commands and, if the apps changed,
+/// asks the panel to search again.
+pub fn refresh_apps(app: &AppHandle) {
+    let handle = app.clone();
+    app.state::<keyflow_apps::AppIndex>()
+        .refresh(app, move |changed| {
+            let plugins = handle.state::<Plugins>();
+            handle.state::<Usage>().prune(|id| plugins.exists(id));
+            if changed {
+                let _ = handle.emit("index-updated", ());
+            }
+        });
 }
 
 /// Runs command `id` and, if it ran, records it in usage and the run log.

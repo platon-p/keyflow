@@ -33,9 +33,9 @@ Status: merged
 
 ## Implementation
 
-- `src-tauri/src/ax.rs` — unsafe AXUIElement boundary: `Window::focused(pid)`, `frame`,
+- `keyflow-macos` `ax` — unsafe AXUIElement boundary: `Window::focused(pid)`, `frame`,
   `set_frame` (size → position → size, as apps clamp a size to the screen they're still on).
-- `src-tauri/src/plugins/window_management.rs` — `target(layout, window, work)` and
+- `src-tauri/plugins/window-management/` — `target(layout, window, work)` and
   `work_area(window, screens)` are pure (unit-tested); `apply` runs on the main thread.
   Displays: `neighbor` (order + wrap) and `move_to` (proportional / keep size) — pure, not
   unit-tested on purpose («можно без теста, достаточно зафиксировать в памяти текущее поведение»);

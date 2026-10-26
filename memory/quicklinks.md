@@ -38,7 +38,7 @@ Status: merged
 
 ## Implementation
 
-- `src-tauri/src/plugins/quicklinks.rs`: `Quicklinks` (managed `Arc`, shared with the plugin) holds
+- `src-tauri/plugins/quicklinks/`: `Quicklinks` (managed `Arc`, shared with the plugin) holds
   `quicklinks.json` in the data dir (`[{id, name, link}]`, written via tmp + rename); id = hex
   millis. `normalize_link` (unit-tested) adds `https://` unless the link is a path or has a scheme
   (`host:port` isn't a scheme). Paths open with `macos::open_path` (`~` expanded), the rest with
