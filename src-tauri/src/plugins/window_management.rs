@@ -67,8 +67,8 @@ const ENTRIES: &[Entry] = &[
     },
 ];
 
-/// Display commands' secondary action: move without scaling, centered.
-const KEEP_SIZE: &str = "keep-size";
+/// Display commands' secondary action: scale the window to the new display.
+const SCALE: &str = "scale";
 
 /// Almost Maximize: this share of the usable screen width and height, centered.
 const ALMOST: f64 = 0.9;
@@ -239,7 +239,7 @@ impl Plugin for WindowManagementPlugin {
     }
 
     fn run(&self, app: &AppHandle, key: &str) -> Result<(), String> {
-        Self::perform(app, key, false)
+        Self::perform(app, key, true)
     }
 
     fn exists(&self, key: &str) -> bool {
@@ -256,8 +256,8 @@ impl Plugin for WindowManagementPlugin {
             actions.insert(
                 1,
                 Action {
-                    id: KEEP_SIZE,
-                    title: "Apply, keep size",
+                    id: SCALE,
+                    title: "Apply, scale proportionally",
                     shortcut: Some("super+Enter"),
                     group: 0,
                 },
@@ -268,7 +268,7 @@ impl Plugin for WindowManagementPlugin {
 
     fn run_action(&self, app: &AppHandle, key: &str, action: &str) -> Result<After, String> {
         match action {
-            KEEP_SIZE => Self::perform(app, key, true).map(|()| After::HidePanel),
+            SCALE => Self::perform(app, key, false).map(|()| After::HidePanel),
             other => Err(format!("unknown action {other:?}")),
         }
     }

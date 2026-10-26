@@ -7,7 +7,8 @@ Status: implemented — change/window-displays
 - «Сделай плагин window management. Для начала: `center`, `maximize` (100%), `almost maximize`
   (90%).»
 - «добавь в window management `next/previous display`». Order: left to right, wrapping around.
-  Placement: «дефолтное действие (enter) - пропорционально; `cmd+enter` - тот же размер».
+  Placement: «дефолтное действие (enter) - пропорционально; `cmd+enter` - тот же размер», then
+  swapped: «поменяй primary и secondary action».
 
 ## Behavior
 
@@ -22,11 +23,10 @@ Status: implemented — change/window-displays
 - **Next Display** / **Previous Display** move the window to the neighbouring display. Displays are
   ordered left to right by their position in Displays (top to bottom on equal x), wrapping around
   (next from the rightmost goes to the leftmost). The current display is found as above.
-  - `↵` "Apply" (and the command's global shortcut): proportional — position and size scaled from
-    the old work area to the new one (a maximized window stays maximized, a left half stays a left
-    half).
-  - `⌘↵` "Apply, keep size" (also in ⌘K): same size in points (shrunk to fit), centered on the new
-    display.
+  - `↵` "Apply" (and the command's global shortcut): same size in points (shrunk to fit), centered
+    on the new display.
+  - `⌘↵` "Apply, scale proportionally" (also in ⌘K): position and size scaled from the old work area
+    to the new one (a maximized window stays maximized, a left half stays a left half).
   - One display → failure toast "Could not move the window — Only one display".
 - Needs Accessibility permission: without it macOS is asked and a failure toast says to allow
   keyflow. No window / app refuses → failure toast "Could not move the window" with the reason.
@@ -39,7 +39,7 @@ Status: implemented — change/window-displays
   `work_area(window, screens)` are pure (unit-tested); `apply` runs on the main thread.
   Displays: `neighbor` (order + wrap) and `move_to` (proportional / keep size) — pure, not
   unit-tested on purpose («можно без теста, достаточно зафиксировать в памяти текущее поведение»);
-  the behavior above is the spec. The keep-size action is `KEEP_SIZE` (`super+Enter`) via
+  the behavior above is the spec. The proportional action is `SCALE` (`super+Enter`) via
   `actions` / `run_action`, only on the display commands.
 - `screens::Screen.work` — Tauri's `Monitor::work_area`, converted to logical points like the frame;
   AX coordinates are the same global top-left-origin points.
@@ -53,8 +53,8 @@ Status: implemented — change/window-displays
 
 Manual checks (not done):
 
-- Next / Previous Display with two monitors: wraps around; `↵` keeps the relative layout
-  (maximized stays maximized); `⌘↵` keeps the size, centered; one display → toast.
+- Next / Previous Display with two monitors: wraps around; `↵` keeps the size, centered;
+  `⌘↵` keeps the relative layout (maximized stays maximized); one display → toast.
 
 - Each command on a normal window (Safari, Finder) from the panel and from a global shortcut.
 - Screen with the Dock at the bottom / side and auto-hide: the area excludes it.
