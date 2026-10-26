@@ -45,6 +45,17 @@ const BUILTIN: Record<string, string> = {
        <rect x="36" y="45" width="5" height="5"/><rect x="45" y="45" width="5" height="5"/>
      </g>`,
   ),
+  emoji: svg(
+    `<rect width="64" height="64" rx="14" fill="url(#g)"/>
+     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0" stop-color="#ffd60a"/><stop offset="1" stop-color="#ff9f0a"/>
+     </linearGradient></defs>
+     <circle cx="32" cy="32" r="19" fill="#fff"/>
+     <g fill="#ff9f0a">
+       <circle cx="25" cy="28" r="2.8"/><circle cx="39" cy="28" r="2.8"/>
+     </g>
+     <path d="M23 36.5c2 4 5.4 6 9 6s7-2 9-6" fill="none" stroke="#ff9f0a" stroke-width="3" stroke-linecap="round"/>`,
+  ),
   calculator: svg(
     `<rect width="64" height="64" rx="14" fill="url(#g)"/>
      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">

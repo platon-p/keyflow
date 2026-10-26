@@ -52,6 +52,7 @@ pub fn run() {
             let rates = plugins::calculator::Rates::load(handle.clone(), data_dir.as_deref().ok());
             app.manage(plugins::Plugins::builtin(quicklinks.clone(), rates));
             app.manage(quicklinks);
+            app.manage(plugins::emojis::Emojis::load(data_dir.as_deref().ok()));
             // Usage must be managed before the first index refresh (which prunes it).
             let (usage, history, clipboard) = match data_dir {
                 Ok(dir) => {
@@ -123,6 +124,9 @@ pub fn run() {
             commands::clipboard_delete,
             commands::clipboard_drag_out,
             commands::clipboard_favicon,
+            commands::emoji_grid,
+            commands::emoji_paste,
+            commands::emoji_copy,
             commands::quicklink,
             commands::search_quicklinks,
             commands::save_quicklink,

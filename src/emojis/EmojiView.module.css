@@ -1,0 +1,88 @@
+.view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 10px 10px;
+  overflow-y: auto;
+}
+
+.header {
+  margin: 10px 4px 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 64px;
+  border-radius: 10px;
+  font-size: 36px;
+  line-height: 1;
+  user-select: none;
+}
+
+.cell:hover {
+  background: var(--hover);
+}
+
+.selected,
+.selected:hover {
+  background: var(--selection);
+}
+
+.empty {
+  padding: 16px 8px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.message {
+  padding: 6px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.error {
+  color: var(--error);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.footer kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--selection);
+  font: inherit;
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
