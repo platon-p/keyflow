@@ -9,9 +9,10 @@ keyflow is a keyboard-first launcher (Raycast/Spotlight-like) for **macOS only**
 - **Shell:** Tauri 2. Rust core in `src-tauri/`, web UI in `src/`.
 - **Rust (`src-tauri/`)** owns everything system-level and performance-sensitive: global hotkeys,
   the launcher panel window (own `NSPanel` code in `src-tauri/src/panel.rs`, no plugin), the plugin
-  platform (`src-tauri/src/plugins/`: commands, actions, views), fuzzy search (`nucleo-matcher`),
+  platform (Cargo workspace: API in `src-tauri/crates/keyflow-plugin`, one crate per plugin in
+  `src-tauri/plugins/`, registry in `src-tauri/src/plugins/`), fuzzy search (`nucleo-matcher`),
   launching, persistence (JSON files, SQLite via `rusqlite` for the clipboard history), macOS APIs
-  (`objc2-*` crates, raw FFI for CoreGraphics/ApplicationServices in `macos.rs`).
+  (`objc2-*` crates, raw FFI for CoreGraphics/ApplicationServices in `src-tauri/crates/keyflow-macos`).
 - **TypeScript (`src/`)** owns rendering only: React 19 + React Compiler, Vite, strict TS,
   CSS Modules + CSS variables. Headless primitives (Base UI / Radix) when menus/popovers are needed; no
   styled component kits. No business logic that needs

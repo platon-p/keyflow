@@ -33,14 +33,14 @@ Status: merged
 
 ## Implementation
 
-- `src-tauri/src/plugins/emojis.rs`: plugin, managed `Emojis` state (recently used, persisted in
+- `src-tauri/plugins/emojis/`: plugin, managed `Emojis` state (recently used, persisted in
   `emoji-recent.json`), pure `search` / `push_recent` (unit-tested), `grid` / `paste` / `copy`. Data
   from the `emojis` crate (CLDR names, groups, GitHub shortcodes; `iter()` has default skin tones
-  only) plus emojilib's keywords, `src-tauri/resources/emoji-keywords.json` (MIT, v4.0.3, 265 KB,
+  only) plus emojilib's keywords, `src-tauri/plugins/emojis/resources/emoji-keywords.json` (MIT, v4.0.3, 265 KB,
   `include_str!`, parsed on first search; prettier-ignored).
 - Paste writes the pasteboard on the main thread **without** updating the clipboard monitor's
   `seen`, so the monitor records it; then `panel::hide`, 120 ms, `macos::post_paste`.
-- Supported emoji version from the macOS version (`macos::os_version`, table in `emojis.rs`).
+- Supported emoji version from the macOS version (`macos::os_version`, table in the emojis crate).
 - Commands `emoji_grid`, `emoji_paste`, `emoji_copy`; UI `src/emojis/EmojiView.tsx` (+ CSS module),
   grid navigation in `src/emojis/grid.ts`.
 

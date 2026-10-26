@@ -27,10 +27,10 @@ Status: merged
 
 ## Implementation
 
-- `src-tauri/src/plugins/qr.rs` — plugin; `run` checks the permission and spawns a thread that runs
+- `src-tauri/plugins/qr/` — plugin; `run` checks the permission and spawns a thread that runs
   `/usr/sbin/screencapture -i <tmp>/keyflow-qr-<pid>.png`, decodes, writes the pasteboard (main
   thread, `clipboard::pasteboard::write`), shows the toast; the temp image is deleted.
-- `src-tauri/src/vision.rs` — the unsafe Vision boundary: `qr_codes(path)` (`VNDetectBarcodesRequest`
+- `keyflow-macos` `vision` — the unsafe Vision boundary: `qr_codes(path)` (`VNDetectBarcodesRequest`
   limited to QR, `VNImageRequestHandler initWithURL`), deduplicated payload strings. Crate
   `objc2-vision`.
 - `macos::screen_capture_allowed` — `CGPreflightScreenCaptureAccess || CGRequestScreenCaptureAccess`.

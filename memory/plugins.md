@@ -71,7 +71,7 @@ Status: merged
 - Search builds the merged command list per query (all plugins, sorted by title) and filters disabled
   plugins / hidden commands before `rank`, so the 50 cap counts visible commands.
 - System Settings panes are opened with `NSWorkspace openURL` (`macos::open_url`); the table lives in
-  `plugins/system_settings.rs` (43 panes; presence checked against
+  `plugins/system-settings/` (43 panes; presence checked against
   `/System/Library/ExtensionKit/Extensions/<bundle>` at startup).
 
 ## Decisions
