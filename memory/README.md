@@ -6,24 +6,25 @@ update it in the same commit as the code.
 
 ## Index
 
-| File                                         | Feature                                                                       | Status  |
-| -------------------------------------------- | ----------------------------------------------------------------------------- | ------- |
-| [architecture.md](architecture.md)           | Stack, module map, cross-cutting technical decisions, gotchas                 | current |
-| [launcher.md](launcher.md)                   | Menu bar app, hotkey panel, app search & launch, keyboard navigation          | merged  |
-| [quick-open.md](quick-open.md)               | Cmd+1…9 quick open, number hints with animation                               | merged  |
-| [window-drag.md](window-drag.md)             | Movable panel, guides, snapping + haptics, remembered position, drag apps out | merged  |
-| [usage-ranking.md](usage-ranking.md)         | Frequently used apps ranked higher (frecency), run log                        | merged  |
-| [settings.md](settings.md)                   | Settings window: General (hotkey recorder), Extensions table, look            | merged  |
-| [clipboard-history.md](clipboard-history.md) | Clipboard History plugin: text/images/files, paste, pin, drag, favicons       | merged  |
-| [command-shortcuts.md](command-shortcuts.md) | Global per-command shortcuts, Shortcut column in Extensions, panel hint       | merged  |
-| [actions.md](actions.md)                     | ⌘K actions popup: open / hide / disable / configure, shortcuts, filter        | merged  |
-| [plugins.md](plugins.md)                     | Plugin platform: commands, views; Apps / System Settings plugins; Extensions  | merged  |
-| [qr-code.md](qr-code.md)                     | QR Code plugin: scan a screen area, copy the content; toasts                  | merged  |
-| [quicklinks.md](quicklinks.md)               | Quicklinks plugin: named links as commands, create/edit form in the panel     | merged  |
-| [calculator.md](calculator.md)               | Calculator: math, units, currencies as the first result                       | merged  |
-| [window-management.md](window-management.md) | Window Management: center, maximize, almost maximize, next/previous display   | merged  |
-| [layout-on-open.md](layout-on-open.md)       | Switch keyboard layout (EN/RU) when root search opens, restore on hide        | planned |
-| [emojis.md](emojis.md)                       | Emojis plugin: emoji grid view, ↵ paste, ⌘↵ copy, recently used               | merged  |
+| File                                         | Feature                                                                       | Status                            |
+| -------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------- |
+| [architecture.md](architecture.md)           | Stack, module map, cross-cutting technical decisions, gotchas                 | current                           |
+| [launcher.md](launcher.md)                   | Menu bar app, hotkey panel, app search & launch, keyboard navigation          | merged                            |
+| [quick-open.md](quick-open.md)               | Cmd+1…9 quick open, number hints with animation                               | merged                            |
+| [window-drag.md](window-drag.md)             | Movable panel, guides, snapping + haptics, remembered position, drag apps out | merged                            |
+| [usage-ranking.md](usage-ranking.md)         | Frequently used apps ranked higher (frecency), run log                        | merged                            |
+| [settings.md](settings.md)                   | Settings window: General (hotkey recorder), Extensions table, look            | merged                            |
+| [clipboard-history.md](clipboard-history.md) | Clipboard History plugin: text/images/files, paste, pin, drag, favicons       | merged                            |
+| [command-shortcuts.md](command-shortcuts.md) | Global per-command shortcuts, Shortcut column in Extensions, panel hint       | merged                            |
+| [actions.md](actions.md)                     | ⌘K actions popup: open / hide / disable / configure, shortcuts, filter        | merged                            |
+| [plugins.md](plugins.md)                     | Plugin platform: commands, views; Apps / System Settings plugins; Extensions  | merged                            |
+| [qr-code.md](qr-code.md)                     | QR Code plugin: scan a screen area, copy the content; toasts                  | merged                            |
+| [quicklinks.md](quicklinks.md)               | Quicklinks plugin: named links as commands, create/edit form in the panel     | merged                            |
+| [calculator.md](calculator.md)               | Calculator: math, units, currencies as the first result                       | merged                            |
+| [window-management.md](window-management.md) | Window Management: center, maximize, almost maximize, next/previous display   | merged                            |
+| [image-search.md](image-search.md)           | Image Search plugin: clipboard image → Yandex Images in the browser           | implemented — change/image-search |
+| [layout-on-open.md](layout-on-open.md)       | Switch keyboard layout (EN/RU) when root search opens, restore on hide        | planned                           |
+| [emojis.md](emojis.md)                       | Emojis plugin: emoji grid view, ↵ paste, ⌘↵ copy, recently used               | merged                            |
 
 Status values: `planned` (agreed, no code), `implemented — <branch>` (code done, manual check may be
 pending, not merged into `main`), `merged` (in `main`).

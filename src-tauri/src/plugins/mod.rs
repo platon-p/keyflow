@@ -55,6 +55,7 @@ impl Plugins {
                 Box::new(keyflow_emojis::EmojisPlugin),
                 Box::new(keyflow_quicklinks::QuicklinksPlugin::new(quicklinks)),
                 Box::new(keyflow_qr::QrPlugin),
+                Box::new(keyflow_image_search::ImageSearchPlugin),
                 Box::new(keyflow_window_management::WindowManagementPlugin),
             ],
         }

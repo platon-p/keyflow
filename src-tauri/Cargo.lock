@@ -1976,6 +1976,7 @@ dependencies = [
  "keyflow-calculator",
  "keyflow-clipboard",
  "keyflow-emojis",
+ "keyflow-image-search",
  "keyflow-macos",
  "keyflow-plugin",
  "keyflow-qr",
@@ -2044,6 +2045,17 @@ dependencies = [
  "keyflow-plugin",
  "log",
  "serde",
+ "serde_json",
+ "tauri",
+]
+
+[[package]]
+name = "keyflow-image-search"
+version = "0.1.0"
+dependencies = [
+ "keyflow-macos",
+ "keyflow-plugin",
+ "log",
  "serde_json",
  "tauri",
 ]
