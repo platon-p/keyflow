@@ -122,6 +122,17 @@ const BUILTIN: Record<string, string> = {
        <path d="M35 29a8 8 0 0 0-11.3 0l-7 7a8 8 0 0 0 11.3 11.3l2.5-2.5"/>
      </g>`,
   ),
+  note: svg(
+    `<rect width="64" height="64" rx="14" fill="url(#g)"/>
+     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ffc300"/>
+     </linearGradient></defs>
+     <rect x="16" y="12" width="32" height="40" rx="4" fill="#fff"/>
+     <rect x="22" y="21" width="20" height="3" rx="1.5" fill="#d9a400"/>
+     <rect x="22" y="29" width="20" height="3" rx="1.5" fill="#d9a400" opacity=".55"/>
+     <rect x="22" y="37" width="20" height="3" rx="1.5" fill="#d9a400" opacity=".55"/>
+     <rect x="22" y="45" width="12" height="3" rx="1.5" fill="#d9a400" opacity=".55"/>`,
+  ),
 };
 
 /** `favicon:<url>` keys: the site's icon, else the generic link icon. */

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { ClipboardView } from "./clipboard/ClipboardView";
 import { ActionPanel } from "./components/ActionPanel";
 import { EmojiView } from "./emojis/EmojiView";
+import { NotesView } from "./notes/NotesView";
 import { ResultList, rowId } from "./components/ResultList";
 import { QuicklinkForm } from "./quicklinks/QuicklinkForm";
 import { QuicklinksView } from "./quicklinks/QuicklinksView";
@@ -234,6 +235,8 @@ export default function App() {
         <ClipboardView onBack={back} />
       ) : view?.view === "emojis" ? (
         <EmojiView onBack={back} />
+      ) : view?.view === "notes" ? (
+        <NotesView onBack={back} />
       ) : view?.view === "quicklinks" ? (
         <QuicklinksView
           onCreate={() => setViews((vs) => [...vs, { view: "quicklink", id: null }])}
