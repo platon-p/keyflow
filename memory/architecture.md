@@ -30,7 +30,7 @@ per plugin (`plugins/`). Dependencies only point down: app → plugins → `keyf
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `crates/keyflow-plugin`        | Plugin API: `Plugin` trait, `Command`, `Action`, `After`, `default_actions`, `command_id`, `now_secs`; `Host` trait (open view, hide panel, toast, commands changed, plugin enabled) + `host(app)`                                                                                             |
 | `crates/keyflow-macos`         | All `unsafe` macOS interop: AppKit/CG (crate root: frames, haptics, `open_url`, Accessibility, posting ⌘V, `os_version`), `pasteboard`, `vision`, `ax`, `http` (NSURLSession GET), `screens`, `geometry` (snapping, unit-tested), `drag_out` (`Payload::Files` / `Text`), `icon` (`IconCache`) |
-| `plugins/<name>` (`keyflow-…`) | `apps` (`AppIndex`, `scan`, `launch`), `system-settings`, `calculator`, `clipboard` (`store` SQLite, `favicon`), `emojis`, `quicklinks`, `qr`, `window-management`                                                                                                                             |
+| `plugins/<name>` (`keyflow-…`) | `apps` (`AppIndex`, `scan`, `launch`), `system-settings`, `calculator`, `clipboard` (`store` SQLite, `favicon`), `emojis`, `quicklinks`, `qr`, `window-management`, `notes` (`store` `.md` files, Notes window)                                                                                |
 | app `lib.rs`                   | Builder: plugins (single-instance first), managed state (incl. `HostState`), Edit-only app menu, setup, window events, commands                                                                                                                                                                |
 | app `host.rs`                  | `AppHost`: the app's `Host` on top of the panel, toasts and settings                                                                                                                                                                                                                           |
 | app `plugins/`                 | Platform: `Plugins` registry, `run`, `refresh_apps`, `rank`, `usage`, `history`, `OpenView` event                                                                                                                                                                                              |
@@ -47,15 +47,15 @@ Window drag (see window-drag.md): app `drag.rs`, `guides.rs`, `positions.rs`; `k
 
 UI (`src/`): `App.tsx` (command list state, keyboard, views), `components/` (`SearchField`,
 `ResultList`, `ResultRow`, `ActionPanel` — the ⌘K popup), `clipboard/ClipboardView.tsx` (a command
-view), `settings/` (`Settings`, `General`, `Extensions` tree table, `useShortcutRecorder`), `guides/`,
+view), `notes/` (Notes window, Manage Notes view, shared Tiptap `editor.ts`), `settings/` (`Settings`, `General`, `Extensions` tree table, `useShortcutRecorder`), `guides/`,
 `lib/` (`ipc`, `navigation`, `shortcut` — specs/format/match, `useIcon` — icon cache + `builtin:` SVGs,
-`format`). `toast/`. Vite entries: `index.html`, `guides.html`, `settings.html`, `toast.html`.
+`format`). `toast/`. Vite entries: `index.html`, `guides.html`, `settings.html`, `toast.html`, `notes.html`.
 
 ## Data on disk
 
 All in `~/Library/Application Support/com.keyflow.app/` (config and data dir are the same), shared by
 dev and release builds: `settings.json`, `positions.json`, `usage.json` (frecency), `history.jsonl`
-(append-only run log), `clipboard.sqlite` + `clipboard-images/`, `clipboard-favicons/`, `quicklinks.json`, `exchange-rates.json`, `emoji-recent.json`.
+(append-only run log), `clipboard.sqlite` + `clipboard-images/`, `clipboard-favicons/`, `quicklinks.json`, `exchange-rates.json`, `emoji-recent.json`, `notes/` (one `<id>.md` per note), `notes-window.json` (Notes window: always on top, frame).
 
 ## Decisions
 

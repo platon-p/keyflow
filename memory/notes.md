@@ -1,6 +1,6 @@
 # Notes
 
-Status: planned
+Status: implemented — change/notes
 
 ## Requirements
 
@@ -43,34 +43,47 @@ Status: planned
   clears the search, then goes back to the command list. Double click opens.
 - Notes are not watched for outside edits; a note is read from its file each time it is opened.
 
-## Implementation (planned)
+## Implementation
 
-- **Plugin crate** `src-tauri/plugins/notes` (`keyflow-notes`), depends only on `keyflow-plugin` /
-  `keyflow-macos` (see architecture.md):
-  - `store.rs`: notes dir `<app data>/notes/`, file `<id>.md` (id: time-based, sortable, e.g.
-    `20261105-143012-ab12`), `list(query)` (modified desc, filter title/content, case-insensitive),
-    `read`, `save` (blank content → delete the file), `delete`. Pure helpers `title(markdown)` and
-    the list ordering/filter are unit-tested; file IO is not.
-  - `lib.rs`: `NotesPlugin` (commands `create`, `manage`; Manage opens the panel view `notes` via
-    `host(app).open_view`; Create hides the panel via `host` and shows the window), managed
-    `Notes` state, window functions: `show(app, id, is_new)` (show + focus the `notes` window, emit
-    `notes-open { id, isNew }` to it), `hide`, `set_always_on_top(bool)` (Tauri
-    `set_always_on_top`, persisted), window frame persistence in `notes-window.json`
-    (`{ alwaysOnTop, frame }`, restored at startup).
-- **App**: `notes` window in `tauri.conf.json` (hidden at startup, `url: notes.html`, ~560×640,
-  resizable with a min size, `alwaysOnTop: true`, `skipTaskbar`, transparent title bar / overlay
-  style, vibrancy like Settings), `capabilities/notes.json`, `notes.html` Vite entry; `lib.rs`:
-  register state, `on_window_event` for `notes` — `CloseRequested` → prevent + hide, `Moved` /
-  `Resized` → persist frame; thin commands in `commands.rs` (`notes_list`, `note`, `note_save`,
+- **Plugin crate** `src-tauri/plugins/notes` (`keyflow-notes`, depends only on `keyflow-plugin`):
+  - `store.rs`: `Store` over `<app data>/notes/<id>.md`. `list(query)` reads every `.md` file
+    (title + content filter, case-insensitive; mtime desc, then id desc), `read`, `save` (atomic
+    tmp + rename; blank content removes the file), `delete`, `new_id` (milliseconds since the
+    epoch, bumped until no file has it). Ids are file stems, so `.md` files dropped in from
+    elsewhere show up too; ids with `/`, `\`, NUL or a leading `.` are rejected. Unit tests:
+    `title` and the list order/filter (`matching`).
+  - `lib.rs`: managed `Notes` (store + `notes-window.json` `{ alwaysOnTop, frame }`, default
+    always on top). `NotesPlugin` (Create Note → `show(new_id, isNew: true)`, the app hides the
+    panel after the run; Manage Notes → `host(app).open_view("notes")`). `init` (startup) applies
+    always-on-top and the saved frame (logical points; skipped if its top-left is on no connected
+    screen). `on_window_event` (the app forwards the `notes` window's events): `CloseRequested` →
+    prevent + `hide`; `Moved`/`Resized` → frame written (only when it changed). `show` = show +
+    focus + emit `notes-open { id, isNew }`; `hide` = hide + emit `notes-hidden`; `open` (Manage
+    → ↵) hides the panel first. `set_always_on_top` via Tauri's `set_always_on_top`, persisted.
+- **App**: `notes` window in `tauri.conf.json` (560×640, min 360×260, hidden, centered,
+  `alwaysOnTop`, `skipTaskbar`, no minimize/maximize, `titleBarStyle: Overlay` + `hiddenTitle`,
+  popover vibrancy like Settings), `capabilities/notes.json` (`core:default` +
+  `core:window:allow-start-dragging` for the title bar drag region), `notes.html` Vite entry;
+  `lib.rs` manages `Notes`, calls `keyflow_notes::init` after the other windows, forwards the
+  window's events; thin commands in `commands.rs` (`notes_list`, `note`, `note_save`,
   `note_delete`, `note_open`, `notes_window_hide`, `notes_set_always_on_top`,
-  `notes_window_state`) + wrappers in `src/lib/ipc.ts`; registry entry; `builtin:note` icon in
-  `useIcon`.
-- **UI**: `src/notes/` — `main.tsx` + `NotesWindow.tsx` (Tiptap editor, listens to `notes-open`,
-  debounced save ~400 ms + save on hide, pin button, Esc/⌘W/⇧⌘T), `NotesView.tsx` (Manage Notes
-  panel view, list + read-only Tiptap preview), shared `editor.ts` (Tiptap extensions + markdown
-  conversion, used by both). Tiptap (ProseMirror) with StarterKit, TaskList/TaskItem, Link,
-  Placeholder and a markdown extension (official `@tiptap/markdown` if it is stable, else
-  `tiptap-markdown`) — headless, styled with our CSS modules.
+  `notes_window_state`) with wrappers in `src/lib/ipc.ts`; registry entry after Emojis;
+  `builtin:note` icon in `useIcon`.
+- **UI** (`src/notes/`):
+  - `editor.ts`: Tiptap 3 extensions shared by both editors — StarterKit (headings 1–3, no
+    underline, Link without open-on-click, autolink), TaskList + TaskItem (nested), Placeholder,
+    `@tiptap/markdown`; ⌘⇧X → strikethrough; a `[ ] ` / `[x] ` input rule inside a bullet item
+    lifts that item out and turns it into a task (so `- [ ] ` makes a task, not a bullet with a
+    nested task list). `content.module.css` styles the rendered markdown.
+  - `NotesWindow.tsx`: drag-region title bar with the pin button (top right), the editor
+    (`NoteEditor`, recreated on every `notes-open` — fresh content from the file and a fresh undo
+    history), Esc / ⌘W → `notesWindowHide`, ⇧⌘T → toggle pin. Saves 400 ms after the last change,
+    on `notes-hidden`, and before switching notes (save finishes before the next note is read); an
+    empty editor saves `""` (file removed).
+  - `NotesView.tsx` (panel view `notes`): search, list (title + relative time), read-only Tiptap
+    preview, ↵ / double click open, ⌃X twice within 3 s deletes (message line asks; any other
+    non-modifier key cancels), ⌘K Open / Delete (Delete from the popup = the first ⌃X), Esc
+    clears the search then goes back.
 
 ## Decisions
 
@@ -80,6 +93,19 @@ Status: planned
   declaration (`tauri.conf.json`, capability, HTML entry) lives in the app. `Host` doesn't grow.
 - A regular window (not an `NSPanel`) so it can take the keyboard like Settings; always-on-top via
   Tauri's safe API — no new `unsafe`.
+- **`@tiptap/markdown`** (official, versioned with Tiptap 3) instead of `tiptap-markdown` (0.9,
+  built for Tiptap 2). Round-trip of headings, emphasis, strike, code, links, nested / ordered /
+  task lists, quotes, code blocks and rules checked headlessly with its `MarkdownManager`: only
+  blank lines get normalized.
+- **Tiptap pinned to 3.32.2**, not the latest 3.33.0: pnpm's minimum release age refused 3.33.0
+  (published the same day) and auto-wrote a `pnpm-workspace.yaml` exclusion list; the gate was
+  kept and the exclusions dropped.
+- **Note id = milliseconds since the epoch** instead of the planned `YYYYMMDD-HHMMSS-xxxx`: equally
+  time-based and sortable, no date formatting code (local time would need a time zone crate).
+- **Save on hide is done by the window**: Rust hides the window and emits `notes-hidden`, the page
+  flushes its pending save — one path for Esc, ⌘W and the close button.
+- **Frame is written on every `Moved`/`Resized` that changes it** (small JSON, atomic write), so
+  it survives a quit without a hide.
 
 ## Open
 
@@ -91,3 +117,9 @@ Manual checks (not done):
   behind), state survives restart; Esc / ⌘W hide; size/position survive restart.
 - Manage Notes lists notes newest first, search by content works, ↵ opens, ⌃X ⌃X deletes.
 - A markdown file round-trips without losing formatting (headings, lists, tasks, code, links).
+- Typing `- [ ] ` in a new line and in the middle of an existing bullet list makes a task item;
+  task checkboxes toggle by click; ⌘B / ⌘I / ⌘⇧X / ⌘E / ⌘Z / ⇧⌘Z work (the app menu's Edit
+  Undo/Redo items must not swallow ⌘Z).
+- After Esc / ⌘W the previously active app may not get the keyboard back (keyflow stays active
+  with no visible window) — check; Settings behaves the same today.
+- The pin button and the title bar drag the window / don't steal the editor's cursor.
