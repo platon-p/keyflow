@@ -53,6 +53,7 @@ impl Plugins {
                 Box::new(keyflow_system_settings::SystemSettingsPlugin::default()),
                 Box::new(keyflow_clipboard::ClipboardPlugin),
                 Box::new(keyflow_emojis::EmojisPlugin),
+                Box::new(keyflow_notes::NotesPlugin),
                 Box::new(keyflow_quicklinks::QuicklinksPlugin::new(quicklinks)),
                 Box::new(keyflow_qr::QrPlugin),
                 Box::new(keyflow_window_management::WindowManagementPlugin),
