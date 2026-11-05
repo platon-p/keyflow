@@ -1,0 +1,48 @@
+.window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Under the transparent title bar (traffic lights on the left); drags the window. */
+.titleBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  height: 32px;
+  padding: 0 8px;
+}
+
+.pin {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.pin:hover {
+  background: var(--hover);
+}
+
+.pinned {
+  color: var(--accent);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.error {
+  padding: 6px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--error);
+  font-size: 12px;
+}

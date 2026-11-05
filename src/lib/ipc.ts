@@ -251,7 +251,7 @@ export function setCommandHidden(id: string, hidden: boolean): Promise<void> {
 // Panel views opened by commands (e.g. the clipboard history).
 
 export interface OpenView {
-  view: "clipboard" | "quicklinks" | "quicklink" | "emojis";
+  view: "clipboard" | "quicklinks" | "quicklink" | "emojis" | "notes";
   /** What the view is about, e.g. the quicklink to edit (`null`: create one). */
   id: string | null;
 }
@@ -401,4 +401,72 @@ export function clipboardDragOut(id: number): Promise<void> {
 /** The clipboard history changed (new copy, pin, delete). */
 export function onClipboardUpdated(handler: () => void): Promise<UnlistenFn> {
   return listen("clipboard-updated", handler);
+}
+
+// Notes (src-tauri/plugins/notes).
+
+export interface NoteSummary {
+  id: string;
+  /** First line of the note without markdown markers; "Untitled" if empty. */
+  title: string;
+  /** Unix seconds. */
+  modified: number;
+}
+
+export interface Note {
+  id: string;
+  /** Markdown. */
+  content: string;
+  /** Unix seconds. */
+  modified: number;
+}
+
+/** Notes matching `query` in title or content, newest modified first. */
+export function notesList(query: string): Promise<NoteSummary[]> {
+  return invoke<NoteSummary[]>("notes_list", { query });
+}
+
+/** Reads the note from its file. */
+export function note(id: string): Promise<Note> {
+  return invoke<Note>("note", { id });
+}
+
+/** Writes the note's markdown; blank content deletes its file. */
+export function noteSave(id: string, content: string): Promise<void> {
+  return invoke("note_save", { id, content });
+}
+
+export function noteDelete(id: string): Promise<void> {
+  return invoke("note_delete", { id });
+}
+
+/** Hides the panel and shows the note in the Notes window. */
+export function noteOpen(id: string): Promise<void> {
+  return invoke("note_open", { id });
+}
+
+/** Hides the Notes window (it then gets `onNotesHidden` and saves). */
+export function notesWindowHide(): Promise<void> {
+  return invoke("notes_window_hide");
+}
+
+/** Keeps the Notes window above other apps (or not); remembered. */
+export function notesSetAlwaysOnTop(on: boolean): Promise<void> {
+  return invoke("notes_set_always_on_top", { on });
+}
+
+export function notesWindowState(): Promise<{ alwaysOnTop: boolean }> {
+  return invoke<{ alwaysOnTop: boolean }>("notes_window_state");
+}
+
+/** The Notes window should show note `id` (`isNew`: a new note with no file yet). */
+export function onNotesOpen(
+  handler: (open: { id: string; isNew: boolean }) => void,
+): Promise<UnlistenFn> {
+  return listen<{ id: string; isNew: boolean }>("notes-open", (e) => handler(e.payload));
+}
+
+/** The Notes window was hidden. */
+export function onNotesHidden(handler: () => void): Promise<UnlistenFn> {
+  return listen("notes-hidden", handler);
 }

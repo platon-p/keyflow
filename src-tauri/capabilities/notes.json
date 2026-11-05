@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "notes",
+  "description": "Capability for the Notes window: events, plus dragging the window by its title bar",
+  "windows": ["notes"],
+  "permissions": ["core:default", "core:window:allow-start-dragging"]
+}

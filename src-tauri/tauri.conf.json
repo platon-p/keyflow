@@ -79,6 +79,28 @@
           "effects": ["popover"],
           "state": "active"
         }
+      },
+      {
+        "label": "notes",
+        "title": "Notes",
+        "url": "notes.html",
+        "width": 560,
+        "height": 640,
+        "minWidth": 360,
+        "minHeight": 260,
+        "visible": false,
+        "center": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "minimizable": false,
+        "maximizable": false,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "transparent": true,
+        "windowEffects": {
+          "effects": ["popover"],
+          "state": "active"
+        }
       }
     ],
     "security": {
