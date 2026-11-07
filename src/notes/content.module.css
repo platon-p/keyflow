@@ -118,7 +118,8 @@
   text-decoration: line-through;
 }
 
-.content p:global(.is-editor-empty):first-child::before {
+.content p:global(.is-editor-empty):first-child::before,
+.content :is(h1, h2, h3):global(.is-empty)::before {
   content: attr(data-placeholder);
   float: left;
   height: 0;

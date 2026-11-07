@@ -1,6 +1,6 @@
 # Notes
 
-Status: implemented — change/notes
+Status: merged
 
 ## Requirements
 
@@ -14,6 +14,10 @@ Status: implemented — change/notes
   - Storage: **`.md` files**, one per note.
   - Scope: only **Create Note** and **Manage Notes** — no ⌘N/⌘P in the window, no pins, no
     Recently Deleted («ничего»).
+
+- «хочу видеть у заметочного окна верхушку. macos "светофорчик", название и кнопка pin. первый показывается только если мышь наведена на окошко»
+- «внизу полоска с characters (видно постоянно)»
+- «еще хочу чтобы после `##<space>` был не просто курсор побольше а еще плейсхолдер»
 
 ## Behavior
 
@@ -29,8 +33,14 @@ Status: implemented — change/notes
     rules. Typing markdown syntax converts it (`# ` → heading, `- [ ] ` → task, `**x**` → bold);
     the usual shortcuts work (⌘B, ⌘I, ⌘⇧X strikethrough, ⌘E inline code, ⌘Z / ⇧⌘Z).
   - The note's title is its first line (markdown markers stripped); an empty note is "Untitled".
+  - Empty headings show `Heading 1` / `Heading 2` / `Heading 3` while the cursor is in them,
+    including after typing a markdown heading marker and space. Typing text hides the placeholder.
   - Saved automatically (shortly after typing stops, and when the window hides). A note left empty
     is not kept (no file).
+  - A permanent top bar shows the current note title and pin. Native macOS traffic lights appear
+    only while the pointer is over the window (including when another app is active).
+  - A permanent bottom bar shows the live character count of the rendered plain text, including
+    spaces and line breaks, excluding markdown syntax.
   - **Always on top by default**: stays above other apps' windows when you switch away. A pin
     button in the window's top-right corner and **⇧⌘T** toggle it; the choice is remembered.
   - **Esc** or **⌘W** or the close button hides the window (the note is saved). Size and position
@@ -69,13 +79,21 @@ Status: implemented — change/notes
   `note_delete`, `note_open`, `notes_window_hide`, `notes_set_always_on_top`,
   `notes_window_state`) with wrappers in `src/lib/ipc.ts`; registry entry after Emojis;
   `builtin:note` icon in `useIcon`.
+- **Native chrome** `src-tauri/src/notes_window.rs`: a content-view tracking area toggles the
+  native Close / Miniaturize / Zoom buttons on pointer enter/exit, active even when another app
+  has focus. Its zero-size owner view is retained by the content view and does not intercept input.
+  Focus rechecks pointer position for reopening under a stationary cursor.
 - **UI** (`src/notes/`):
   - `editor.ts`: Tiptap 3 extensions shared by both editors — StarterKit (headings 1–3, no
     underline, Link without open-on-click, autolink), TaskList + TaskItem (nested), Placeholder,
     `@tiptap/markdown`; ⌘⇧X → strikethrough; a `[ ] ` / `[x] ` input rule inside a bullet item
     lifts that item out and turns it into a task (so `- [ ] ` makes a task, not a bullet with a
     nested task list). `content.module.css` styles the rendered markdown.
-  - `NotesWindow.tsx`: drag-region title bar with the pin button (top right), the editor
+    Placeholder text adapts to heading level; empty-heading CSS uses the node's `is-empty` class,
+    so it also works beyond the first block and in nonempty notes.
+  - `NotesWindow.tsx`: permanent drag-region title bar with live plain-text title (ellipsis for
+    long titles) and pin button (top right); permanent footer with Unicode code-point count from
+    plain editor text (spaces and single line breaks included), updated on editor create/update; the editor
     (`NoteEditor`, recreated on every `notes-open` — fresh content from the file and a fresh undo
     history), Esc / ⌘W → `notesWindowHide`, ⇧⌘T → toggle pin. Saves 400 ms after the last change,
     on `notes-hidden`, and before switching notes (save finishes before the next note is read); an
@@ -109,7 +127,12 @@ Status: implemented — change/notes
 
 ## Open
 
-Manual checks (not done):
+`pnpm check` passed (format, lint, TypeScript, Rust fmt/clippy, workspace tests).
+
+User accepted the window chrome, character footer and heading placeholders. Heading placeholders
+were confirmed after restarting the app (the existing editor retained old options through HMR).
+
+Remaining manual checks (not independently verified):
 
 - Create Note → window opens with the cursor in an empty note; typing `# Title`, `- [ ] task`,
   `**bold**` formats live; the file appears in `notes/`; an empty note leaves no file.

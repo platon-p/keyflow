@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
+import type { Editor } from "@tiptap/core";
 import * as ipc from "../lib/ipc";
 import { noteExtensions } from "./editor";
 import content from "./content.module.css";
@@ -22,6 +23,7 @@ export function NotesWindow() {
   const [opened, setOpened] = useState<Opened | null>(null);
   const [pinned, setPinned] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [details, setDetails] = useState({ title: "Untitled", characters: 0 });
   const pinnedRef = useRef(true);
   // The latest unsaved markdown of the open note.
   const pending = useRef<{ id: string; markdown: string } | null>(null);
@@ -92,6 +94,9 @@ export function NotesWindow() {
   return (
     <div className={styles.window}>
       <header className={styles.titleBar} data-tauri-drag-region>
+        <span className={styles.title} data-tauri-drag-region title={details.title}>
+          {details.title}
+        </span>
         <button
           type="button"
           className={pinned ? `${styles.pin} ${styles.pinned}` : styles.pin}
@@ -110,14 +115,35 @@ export function NotesWindow() {
           key={opened.seq}
           note={opened}
           onChange={(markdown) => changed(opened.id, markdown)}
+          onDetails={setDetails}
         />
       )}
       {error && <div className={styles.error}>{error}</div>}
+      <footer className={styles.statusBar}>{details.characters.toLocaleString()} characters</footer>
     </div>
   );
 }
 
-function NoteEditor({ note, onChange }: { note: Opened; onChange: (markdown: string) => void }) {
+function NoteEditor({
+  note,
+  onChange,
+  onDetails,
+}: {
+  note: Opened;
+  onChange: (markdown: string) => void;
+  onDetails: (details: { title: string; characters: number }) => void;
+}) {
+  function updateDetails(editor: Editor) {
+    const text = editor.getText({ blockSeparator: "\n" });
+    onDetails({
+      title:
+        text
+          .split("\n")
+          .find((line) => line.trim())
+          ?.trim() || "Untitled",
+      characters: Array.from(text).length,
+    });
+  }
   const editor = useEditor({
     extensions: noteExtensions("Start writing…"),
     content: note.content,
@@ -125,7 +151,11 @@ function NoteEditor({ note, onChange }: { note: Opened; onChange: (markdown: str
     autofocus: note.isNew ? "start" : "end",
     editorProps: { attributes: { class: content.content ?? "" } },
     // An emptied note saves as "" so it isn't kept.
-    onUpdate: ({ editor }) => onChange(editor.isEmpty ? "" : editor.getMarkdown()),
+    onCreate: ({ editor }) => updateDetails(editor),
+    onUpdate: ({ editor }) => {
+      onChange(editor.isEmpty ? "" : editor.getMarkdown());
+      updateDetails(editor);
+    },
   });
   return <EditorContent editor={editor} className={styles.scroll} />;
 }

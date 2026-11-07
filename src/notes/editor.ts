@@ -54,7 +54,10 @@ export function noteExtensions(placeholder?: string): Extensions {
     TaskList,
     Task.configure({ nested: true }),
     StrikeShortcut,
-    Placeholder.configure({ placeholder: placeholder ?? "" }),
+    Placeholder.configure({
+      placeholder: ({ node }) =>
+        node.type.name === "heading" ? `Heading ${node.attrs.level}` : (placeholder ?? ""),
+    }),
     Markdown,
   ];
 }

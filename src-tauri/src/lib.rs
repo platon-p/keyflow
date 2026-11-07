@@ -4,6 +4,7 @@ mod guides;
 mod host;
 mod hotkey;
 mod input_source;
+mod notes_window;
 mod panel;
 mod plugins;
 mod positions;
@@ -76,6 +77,7 @@ pub fn run() {
             panel::init(handle)?;
             guides::init(handle)?;
             toast::init(handle)?;
+            notes_window::init(handle)?;
             if let Err(err) = keyflow_notes::init(handle) {
                 log::warn!("could not restore the Notes window: {err}");
             }
@@ -91,7 +93,12 @@ pub fn run() {
                 api.prevent_close();
                 settings_window::close(window.app_handle());
             }
-            (keyflow_notes::WINDOW, event) => keyflow_notes::on_window_event(window, event),
+            (keyflow_notes::WINDOW, event) => {
+                if matches!(event, WindowEvent::Focused(true)) {
+                    notes_window::refresh(window.app_handle());
+                }
+                keyflow_notes::on_window_event(window, event);
+            }
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
