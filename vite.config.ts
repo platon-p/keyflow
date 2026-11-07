@@ -20,7 +20,8 @@ export default defineConfig(() => ({
     hmr: host ? { protocol: "ws", host, port: port + 1 } : undefined,
     watch: { ignored: ["**/src-tauri/**"] },
   },
-  // Pages: the launcher panel, the drag alignment guides window, the Settings window and toasts.
+  // Pages: the launcher panel, the drag alignment guides window, the Settings window, toasts and
+  // the Notes window.
   build: {
     rolldownOptions: {
       input: {
@@ -28,6 +29,7 @@ export default defineConfig(() => ({
         guides: fileURLToPath(new URL("guides.html", import.meta.url)),
         settings: fileURLToPath(new URL("settings.html", import.meta.url)),
         toast: fileURLToPath(new URL("toast.html", import.meta.url)),
+        notes: fileURLToPath(new URL("notes.html", import.meta.url)),
       },
     },
   },

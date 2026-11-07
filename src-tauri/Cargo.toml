@@ -36,6 +36,7 @@ keyflow-calculator = { path = "plugins/calculator" }
 keyflow-system-settings = { path = "plugins/system-settings" }
 keyflow-emojis = { path = "plugins/emojis" }
 keyflow-qr = { path = "plugins/qr" }
+keyflow-notes = { path = "plugins/notes" }
 
 [dependencies]
 tauri = { workspace = true }
@@ -61,6 +62,7 @@ keyflow-window-management = { workspace = true }
 keyflow-quicklinks = { workspace = true }
 keyflow-clipboard = { workspace = true }
 keyflow-apps = { workspace = true }
+keyflow-notes = { workspace = true }
 
 [profile.release]
 codegen-units = 1

@@ -1,0 +1,128 @@
+/* A note's rendered markdown (the ProseMirror element), in the Notes window and the preview. */
+.content {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 4px 22px 24px;
+  outline: none;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.content > :first-child {
+  margin-top: 0;
+}
+
+.content p {
+  margin: 0.35em 0;
+}
+
+.content h1,
+.content h2,
+.content h3 {
+  margin: 0.9em 0 0.35em;
+  line-height: 1.25;
+}
+
+.content h1 {
+  font-size: 1.6em;
+}
+
+.content h2 {
+  font-size: 1.3em;
+}
+
+.content h3 {
+  font-size: 1.1em;
+}
+
+.content a {
+  color: var(--accent, #0a84ff);
+  text-decoration: underline;
+}
+
+.content code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--selection);
+  font:
+    0.9em ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+}
+
+.content pre {
+  margin: 0.6em 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--selection);
+}
+
+.content pre code {
+  padding: 0;
+  background: none;
+}
+
+.content blockquote {
+  margin: 0.6em 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--border);
+  color: var(--text-muted);
+}
+
+.content hr {
+  margin: 1em 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.content ul,
+.content ol {
+  margin: 0.35em 0;
+  padding-left: 1.4em;
+}
+
+.content li > p {
+  margin: 0.1em 0;
+}
+
+.content ul[data-type="taskList"] {
+  padding-left: 0.1em;
+  list-style: none;
+}
+
+.content ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.content ul[data-type="taskList"] li > label {
+  flex: none;
+  margin-top: 0.25em;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.content ul[data-type="taskList"] li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.content ul[data-type="taskList"] li[data-checked="true"] > div {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.content p:global(.is-editor-empty):first-child::before,
+.content :is(h1, h2, h3):global(.is-empty)::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--text-muted);
+  pointer-events: none;
+}

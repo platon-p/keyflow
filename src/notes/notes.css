@@ -1,0 +1,14 @@
+/* Same native vibrancy as Settings (windowEffects in tauri.conf.json); --bg tints it. */
+:root {
+  --accent: #0a84ff;
+}
+
+html,
+body {
+  background: transparent;
+}
+
+#root {
+  height: 100%;
+  background: var(--bg);
+}

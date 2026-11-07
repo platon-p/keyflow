@@ -1,0 +1,71 @@
+.window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Reserve equal space for native traffic lights and pin, keeping the title centered. */
+.titleBar {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 72px;
+  flex: none;
+  align-items: center;
+  height: 38px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.title {
+  grid-column: 2;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.pin {
+  grid-column: 3;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.pin:hover {
+  background: var(--hover);
+}
+
+.pinned {
+  color: var(--accent);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.statusBar {
+  flex: none;
+  padding: 7px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  padding: 6px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--error);
+  font-size: 12px;
+}

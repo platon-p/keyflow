@@ -4,6 +4,7 @@ mod guides;
 mod host;
 mod hotkey;
 mod input_source;
+mod notes_window;
 mod panel;
 mod plugins;
 mod positions;
@@ -49,6 +50,7 @@ pub fn run() {
             app.manage(plugins::Plugins::builtin(quicklinks.clone(), rates));
             app.manage(quicklinks);
             app.manage(keyflow_emojis::Emojis::load(data_dir.as_deref().ok()));
+            app.manage(keyflow_notes::Notes::load(data_dir.as_deref().ok()));
             // Usage must be managed before the first index refresh (which prunes it).
             let (usage, history, clipboard) = match data_dir {
                 Ok(dir) => {
@@ -75,6 +77,10 @@ pub fn run() {
             panel::init(handle)?;
             guides::init(handle)?;
             toast::init(handle)?;
+            notes_window::init(handle)?;
+            if let Err(err) = keyflow_notes::init(handle) {
+                log::warn!("could not restore the Notes window: {err}");
+            }
             hotkey::register(handle);
             tray::init(handle)?;
             plugins::refresh_apps(handle);
@@ -86,6 +92,12 @@ pub fn run() {
             (settings_window::LABEL, WindowEvent::CloseRequested { api, .. }) => {
                 api.prevent_close();
                 settings_window::close(window.app_handle());
+            }
+            (keyflow_notes::WINDOW, event) => {
+                if matches!(event, WindowEvent::Focused(true)) {
+                    notes_window::refresh(window.app_handle());
+                }
+                keyflow_notes::on_window_event(window, event);
             }
             _ => {}
         })
@@ -126,6 +138,14 @@ pub fn run() {
             commands::quicklink,
             commands::search_quicklinks,
             commands::save_quicklink,
+            commands::notes_list,
+            commands::note,
+            commands::note_save,
+            commands::note_delete,
+            commands::note_open,
+            commands::notes_window_hide,
+            commands::notes_set_always_on_top,
+            commands::notes_window_state,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

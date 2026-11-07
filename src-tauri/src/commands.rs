@@ -448,3 +448,58 @@ pub async fn save_quicklink(
     );
     Ok(())
 }
+
+// Notes (Manage Notes view and the Notes window).
+
+#[tauri::command]
+pub async fn notes_list(
+    app: AppHandle,
+    query: String,
+) -> Result<Vec<keyflow_notes::Summary>, String> {
+    keyflow_notes::list(&app, &query)
+}
+
+#[tauri::command]
+pub async fn note(app: AppHandle, id: String) -> Result<keyflow_notes::Note, String> {
+    keyflow_notes::read(&app, &id)
+}
+
+/// Saves the note; blank content deletes it.
+#[tauri::command]
+pub async fn note_save(app: AppHandle, id: String, content: String) -> Result<(), String> {
+    keyflow_notes::save(&app, &id, &content)
+}
+
+#[tauri::command]
+pub async fn note_delete(app: AppHandle, id: String) -> Result<(), String> {
+    keyflow_notes::delete(&app, &id)
+}
+
+/// Hides the panel and shows the note in the Notes window.
+#[tauri::command]
+pub async fn note_open(app: AppHandle, id: String) -> Result<(), String> {
+    keyflow_notes::open(&app, &id)
+}
+
+#[tauri::command]
+pub async fn notes_window_hide(app: AppHandle) -> Result<(), String> {
+    keyflow_notes::hide(&app)
+}
+
+#[tauri::command]
+pub async fn notes_set_always_on_top(app: AppHandle, on: bool) -> Result<(), String> {
+    keyflow_notes::set_always_on_top(&app, on)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NotesWindowState {
+    always_on_top: bool,
+}
+
+#[tauri::command]
+pub fn notes_window_state(app: AppHandle) -> NotesWindowState {
+    NotesWindowState {
+        always_on_top: keyflow_notes::always_on_top(&app),
+    }
+}
