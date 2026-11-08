@@ -66,7 +66,6 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  transition: opacity 100ms ease-out;
 }
 
 .subtitle {
@@ -75,7 +74,7 @@
   font-size: 12px;
 }
 
-/* While Cmd is held the number pops in over the icon; the icon and title dim. */
+/* While Cmd is held the number pops in over the icon; only the icon dims. */
 .covered {
   opacity: 0.18;
   transition-delay: calc(var(--hint-index, 0) * 10ms);
@@ -141,8 +140,7 @@
     animation: none;
   }
 
-  .icon,
-  .name {
+  .icon {
     transition: none;
   }
 }

@@ -99,9 +99,7 @@ export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
             <span className={styles.icon} />
           )}
           <span className={styles.nameGroup}>
-            <span className={covered(styles.name)} style={hintStyle}>
-              {command.title}
-            </span>
+            <span className={styles.name}>{command.title}</span>
             {command.shortcut && (
               <kbd className={styles.shortcut} aria-label="Global shortcut">
                 {command.shortcut}

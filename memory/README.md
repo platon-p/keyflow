@@ -10,7 +10,7 @@ update it in the same commit as the code.
 | -------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------- |
 | [architecture.md](architecture.md)           | Stack, module map, cross-cutting technical decisions, gotchas                 | current                             |
 | [launcher.md](launcher.md)                   | Menu bar app, hotkey panel, app search & launch, keyboard navigation          | merged                              |
-| [quick-open.md](quick-open.md)               | Cmd+1…9 quick open, number hints with animation                               | merged                              |
+| [quick-open.md](quick-open.md)               | Cmd+1…9 quick open, number hints with animation                               | implemented — change/shortcut-label |
 | [window-drag.md](window-drag.md)             | Movable panel, guides, snapping + haptics, remembered position, drag apps out | merged                              |
 | [usage-ranking.md](usage-ranking.md)         | Frequently used apps ranked higher (frecency), run log                        | merged                              |
 | [settings.md](settings.md)                   | Settings window: General (hotkey recorder), Extensions table, look            | merged                              |
