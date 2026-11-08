@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type UIEvent } from "react";
 import { ActionPanel } from "../components/ActionPanel";
 import { SearchField } from "../components/SearchField";
 import { dateTime, fileSize, relativeTime } from "../lib/format";
@@ -17,6 +17,8 @@ const rowId = (id: number) => `clip-${id}`;
 
 /** Pointer travel (CSS px) with the button down that turns a press into a drag out. */
 const DRAG_THRESHOLD = 4;
+const NUMBERED_ROWS = 9;
+const HINT_DELAY_MS = 100;
 
 const PASTE: ipc.Action = { id: "paste", title: "Paste", shortcut: "Enter" };
 
@@ -39,12 +41,29 @@ export function ClipboardView({ onBack }: Props) {
   const [detail, setDetail] = useState<ipc.ClipboardDetail | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [showActions, setShowActions] = useState(false);
+  const [showHints, setShowHints] = useState(false);
+  const [firstVisible, setFirstVisible] = useState(0);
+  const hintTimer = useRef<number | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
   const queryRef = useRef("");
   // Something was pasted while the panel stayed open: the next paste is separated by a space.
   const pastedKeepingOpen = useRef(false);
   // Responses for anything but the latest request are dropped.
   const lastRequest = useRef(0);
+
+  function hideHints() {
+    window.clearTimeout(hintTimer.current);
+    hintTimer.current = undefined;
+    setShowHints(false);
+  }
+
+  useEffect(() => {
+    window.addEventListener("blur", hideHints);
+    return () => {
+      window.removeEventListener("blur", hideHints);
+      window.clearTimeout(hintTimer.current);
+    };
+  }, []);
 
   function load(q: string) {
     const request = ++lastRequest.current;
@@ -89,10 +108,12 @@ export function ClipboardView({ onBack }: Props) {
     queryRef.current = q;
     setQuery(q);
     setSelectedId(null);
+    setFirstVisible(0);
     load(q);
   }
 
   function run(item: ipc.ClipboardSummary, action: ipc.Action) {
+    hideHints();
     setShowActions(false);
     inputRef.current?.focus();
     setMessage(null);
@@ -132,14 +153,43 @@ export function ClipboardView({ onBack }: Props) {
   }
 
   function onKeyDown(e: KeyboardEvent) {
+    if (e.defaultPrevented) return;
+    // Selection can direct keys outside the React panel, including its window shortcuts.
+    if (e.metaKey && (e.code === "KeyW" || e.code === "KeyQ")) {
+      e.preventDefault();
+      void ipc.hidePanel();
+      return;
+    }
+    if (e.metaKey && e.code === "Comma") {
+      e.preventDefault();
+      void ipc.openSettings();
+      return;
+    }
+    if (showActions) return;
+    if (e.key === "Meta") {
+      if (hintTimer.current === undefined) {
+        hintTimer.current = window.setTimeout(() => setShowHints(true), HINT_DELAY_MS);
+      }
+      return;
+    }
+    // Modified arrows keep native text-selection behavior in the preview/search field.
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && (e.shiftKey || e.metaKey || e.altKey))
+      return;
+    const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
     const action = current
-      ? actionsFor(current).find((a) => a.shortcut && matchesShortcut(e.nativeEvent, a.shortcut))
+      ? actionsFor(current).find((a) => a.shortcut && matchesShortcut(e, a.shortcut))
       : undefined;
-    if (e.key === "ArrowDown" || (e.ctrlKey && e.code === "KeyN")) {
+    if (e.metaKey && digit) {
+      const item = items[firstVisible + Number(digit) - 1];
+      if (item) run(item, PASTE);
+    } else if (e.key === "ArrowDown" || (e.ctrlKey && e.code === "KeyN")) {
+      inputRef.current?.focus({ preventScroll: true });
       setSelectedId(items[moveSelection(selectedIndex, 1, items.length)]?.id ?? null);
     } else if (e.key === "ArrowUp" || (e.ctrlKey && e.code === "KeyP")) {
+      inputRef.current?.focus({ preventScroll: true });
       setSelectedId(items[moveSelection(selectedIndex, -1, items.length)]?.id ?? null);
     } else if (e.metaKey && e.code === "KeyK") {
+      hideHints();
       if (current) setShowActions(true);
     } else if (current && action) {
       run(current, action);
@@ -147,15 +197,38 @@ export function ClipboardView({ onBack }: Props) {
       if (query) changeQuery("");
       else onBack();
     } else {
-      // Window-level keys (⌘W, ⌘,) go on to the panel.
+      // Native text-selection shortcuts, including ⌘C, remain untouched.
       return;
     }
     e.preventDefault();
     e.stopPropagation();
   }
 
+  // WebKit can target the document after selecting preview text, outside the React view.
+  useEffect(() => {
+    function onKeyUp(e: KeyboardEvent) {
+      if (e.key === "Meta") hideHints();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  });
+
+  function onScroll(e: UIEvent<HTMLUListElement>) {
+    const list = e.currentTarget;
+    const top = list.getBoundingClientRect().top;
+    const first = Array.from(list.children).findIndex((row) => {
+      const rect = row.getBoundingClientRect();
+      return rect.top + rect.height / 2 >= top;
+    });
+    setFirstVisible(Math.max(first, 0));
+  }
+
   return (
-    <div className={styles.view} onKeyDown={onKeyDown}>
+    <div className={styles.view}>
       <SearchField
         ref={inputRef}
         value={query}
@@ -165,13 +238,27 @@ export function ClipboardView({ onBack }: Props) {
         controls="clipboard-items"
       />
       <div className={styles.body}>
-        <ul id="clipboard-items" className={styles.list} role="listbox" aria-label="Clipboard">
-          {items.map((item) => (
+        <ul
+          id="clipboard-items"
+          className={styles.list}
+          role="listbox"
+          aria-label="Clipboard"
+          onScroll={onScroll}
+        >
+          {items.map((item, index) => (
             <Row
               key={item.id}
               item={item}
               selected={item === current}
-              onSelect={setSelectedId}
+              hint={
+                showHints && index >= firstVisible && index < firstVisible + NUMBERED_ROWS
+                  ? index - firstVisible + 1
+                  : undefined
+              }
+              onSelect={(id) => {
+                inputRef.current?.focus({ preventScroll: true });
+                setSelectedId(id);
+              }}
               onPaste={(i) => run(i, PASTE)}
             />
           ))}
@@ -221,6 +308,7 @@ export function ClipboardView({ onBack }: Props) {
 interface RowProps {
   item: ipc.ClipboardSummary;
   selected: boolean;
+  hint: number | undefined;
   onSelect: (id: number) => void;
   onPaste: (item: ipc.ClipboardSummary) => void;
 }
@@ -244,13 +332,15 @@ function useFavicon(url: string | null): string | undefined {
   return url && loaded?.url === url ? loaded.icon : undefined;
 }
 
-function Row({ item, selected, onSelect, onPaste }: RowProps) {
+function Row({ item, selected, hint, onSelect, onPaste }: RowProps) {
   const ref = useRef<HTMLLIElement>(null);
   const appIcon = useIcon(item.sourcePath ?? undefined);
   // Links show their site's icon; until it loads, or without one, the source app's.
   const icon = useFavicon(item.url) ?? appIcon;
   // Where the button went down, while a drag out may still start.
   const press = useRef<{ x: number; y: number } | null>(null);
+  const hintStyle =
+    hint === undefined ? undefined : ({ "--hint-index": hint - 1 } as CSSProperties);
 
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: "nearest" });
@@ -290,9 +380,20 @@ function Row({ item, selected, onSelect, onPaste }: RowProps) {
       onDoubleClick={() => onPaste(item)}
     >
       {icon ? (
-        <img className={styles.icon} src={icon} alt="" draggable={false} />
+        <img
+          className={hint === undefined ? styles.icon : `${styles.icon} ${styles.covered}`}
+          style={hintStyle}
+          src={icon}
+          alt=""
+          draggable={false}
+        />
       ) : (
         <span className={styles.icon} />
+      )}
+      {hint !== undefined && (
+        <kbd className={styles.hint} style={hintStyle} aria-label={`Paste item ${hint}`}>
+          {hint}
+        </kbd>
       )}
       <span className={styles.title}>{item.title}</span>
       {item.pinned && (

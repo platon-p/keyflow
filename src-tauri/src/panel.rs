@@ -6,13 +6,13 @@
 
 use std::sync::{Mutex, MutexGuard};
 
-use objc2::runtime::AnyObject;
-use objc2::{ClassType, MainThreadOnly, define_class};
+use objc2::runtime::{AnyObject, Bool};
+use objc2::{ClassType, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSPanel, NSPopUpMenuWindowLevel, NSResponder, NSWindow, NSWindowCollectionBehavior,
     NSWindowStyleMask,
 };
-use objc2_foundation::NSObject;
+use objc2_foundation::{NSObject, NSObjectProtocol};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
@@ -96,6 +96,15 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
         let panel = unsafe { &*(ns_window as *const NSWindow).cast::<NSPanel>() };
 
         panel.setStyleMask(panel.styleMask() | NSWindowStyleMask::NonactivatingPanel);
+        // Adding the style after NSWindow creation may leave click activation enabled.
+        // https://github.com/wine-mirror/wine/blob/master/dlls/winemac.drv/cocoa_window.m
+        if panel.respondsToSelector(sel!(_setPreventsActivation:)) {
+            // SAFETY: this private AppKit setter takes an Objective-C BOOL. The selector is
+            // checked above, and with_ns_window runs this call on the main thread.
+            unsafe {
+                let _: () = msg_send![panel, _setPreventsActivation: Bool::YES];
+            }
+        }
         panel.setFloatingPanel(true);
         panel.setLevel(NSPopUpMenuWindowLevel);
         panel.setCollectionBehavior(
