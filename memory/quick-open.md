@@ -16,9 +16,9 @@ Status: merged
   nine visible rows. Release Cmd, panel blur or panel show hides them. A quick Cmd+A shows nothing.
 - Badges pop in (100 ms, slight overshoot, scale + 4 px slide) staggered 10 ms per row from the top;
   no animation with "Reduce motion".
-- Badges sit at the **left edge**, over the row's icon (the number centered on it), followed by the
-  global shortcut badge if any, over the start of the title; icon and title dim (opacity 0.18, same
-  stagger) — «сделай подсказку number (и shortcut) с левой стороны. левее number, дальше шорткат»,
+- Number badges sit at the **left edge**, over the row's icon (the number centered on it);
+  icon and title dim (opacity 0.18, same stagger). Global shortcuts are always visible after the
+  title (see command-shortcuts.md). Earlier: «сделай подсказку number (и shortcut) с левой стороны. левее number, дальше шорткат»,
   clarified: over the icon, not pushing the row. (Before: over the subtitle on the right — «Пусть
   анимация номеров будет поверх подписи … с небольшим затемнением второго».) Slide-in from the left.
 
