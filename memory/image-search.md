@@ -1,6 +1,6 @@
 # Image search
 
-Status: implemented — change/image-search
+Status: merged
 
 ## Requirements
 
