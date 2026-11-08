@@ -1,6 +1,6 @@
 # Launcher (panel, search, menu bar app)
 
-Status: implemented — change/panel-ready
+Status: merged
 
 ## Requirements
 
@@ -73,8 +73,8 @@ Status: implemented — change/panel-ready
 
 ## Open
 
-- Manual regression check for `change/panel-ready`: query → ⌘W → reopen; query → launch → reopen;
-  Clipboard History → paste → reopen; direct Clipboard History shortcut; rapid open/close.
+- User accepted the panel preparation fix after trying the dev build («всё супер, мерж»).
+  Direct Clipboard History shortcut and rapid open/close remain explicit manual checks.
 
 - **Known issue, won't fix (for now):** after the panel is dismissed (⌘W / Esc / hotkey), typing
   sometimes goes nowhere when the previous app was Raycast (it hides its panel when keyflow opens but
