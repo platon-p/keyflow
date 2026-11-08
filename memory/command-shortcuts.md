@@ -1,6 +1,6 @@
 # Command shortcuts
 
-Status: implemented — change/shortcut-label
+Status: merged
 
 ## Requirements
 

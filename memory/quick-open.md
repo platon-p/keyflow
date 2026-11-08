@@ -1,6 +1,6 @@
 # Quick open by number
 
-Status: implemented — change/shortcut-label
+Status: merged
 
 ## Requirements
 
