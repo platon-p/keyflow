@@ -8,6 +8,8 @@ Status: merged
 - «Сделай закрытие по cmd w».
 - Background must reflect what's behind the panel live («подложка будто бы запоминает фон при
   открытии»).
+- «ввести в строку поиска текст, cmd+w, открыть снова» must not briefly show the old query or view.
+  Agreed fix: prepare the next UI state while concealed and reveal only after rendering.
 
 - «поиск `tel` выдаёт telegram — круто. сделай чтобы `еуд` (соответствующие буквы на клаве в другой
   раскладке) давал тот же результат»
@@ -21,7 +23,8 @@ Status: merged
   (750×475) on the screen under the cursor: centered horizontally, top edge at 20% of screen height.
   The panel never activates keyflow: the previous app stays active and gets keys again after hiding;
   it appears over full-screen apps and on every Space. Clicking outside hides it.
-- Each show: empty query, search field focused, index rescanned in the background.
+- Each show: empty query, search field focused, index rescanned in the background. The first visible
+  frame must contain the prepared state; reopening after Clipboard History must not flash that view.
 - Search: apps from `/Applications`, `/System/Applications` (+ one subfolder level, e.g. Utilities)
   and `~/Applications`, localized display names, icons. Fuzzy, case-insensitive; best match first,
   prefix/word-start above scattered, ties → shorter name → A–Z. Max 50 results. Empty query → A–Z.
@@ -37,6 +40,12 @@ Status: merged
 
 ## Implementation
 
+- `panel.rs` emits `panel-prepare` with an opening id and optional target view. React resets root
+  state, replaces old search results and remounts a directly opened view for that session. After
+  commit and two animation frames it acknowledges `panel_ready`; Rust reveals and focuses the panel.
+  Hide cancels pending openings; stale acknowledgements are ignored. The initial subscription also
+  reads any pending preparation so early hotkeys are not lost. Visible view navigation keeps its stack.
+
 - Rust: `panel.rs`, `hotkey.rs`, `tray.rs`, `apps/{scan,rank,launch,icon,mod}.rs`, `commands.rs`.
   Index = `Arc<Vec<AppEntry>>` behind a `RwLock`, rescanned on a thread at startup and on every show;
   emits `index-updated` if the set changed. `search` is an async command (off the main thread);
@@ -45,10 +54,16 @@ Status: merged
 - Launch: `NSWorkspace.openApplicationAtURL` with `activates = true`; path checked first.
 - Icons: `NSWorkspace.iconForFile` → 128 px PNG data URL, cached per path in Rust and as promises in
   `ipc.ts`; rows request icons on mount.
-- UI: `App.tsx` owns query/results/selection; keydown on the panel root; events `panel-shown`,
+- UI: `App.tsx` owns query/results/selection; keydown on the panel root; events `panel-prepare`,
   `index-updated`.
 
 ## Decisions
+
+- Prepare in a fully transparent, mouse-ignoring panel without taking keyboard focus, then reveal it
+  after the render acknowledgement. A scratch native WKWebView probe confirmed that an ordered-out
+  window runs timers but no animation frames; ordering it in at alpha 0 allows both frames to run.
+- No automated UI/OS-glue regression test: it would not assert the native first visible frame.
+  The user's minimal manual repro (query → ⌘W → reopen) is the acceptance check.
 
 - Rescan on every show instead of FSEvents/NSMetadataQuery: a few ms, no watcher complexity; meets
   "new/removed apps visible on next show".
@@ -57,6 +72,9 @@ Status: merged
 - Tray icon is the default app icon for now (not a template icon).
 
 ## Open
+
+- User accepted the panel preparation fix after trying the dev build («всё супер, мерж»).
+  Direct Clipboard History shortcut and rapid open/close remain explicit manual checks.
 
 - **Known issue, won't fix (for now):** after the panel is dismissed (⌘W / Esc / hotkey), typing
   sometimes goes nowhere when the previous app was Raycast (it hides its panel when keyflow opens but
