@@ -4,6 +4,8 @@
 //! its class to `KeyflowPanel`, an `NSPanel` subclass, so it can take keyboard focus without
 //! activating keyflow. All `unsafe` AppKit interop for the window lives in this module.
 
+use std::sync::{Mutex, MutexGuard};
+
 use objc2::runtime::AnyObject;
 use objc2::{ClassType, MainThreadOnly, define_class};
 use objc2_app_kit::{
@@ -11,6 +13,7 @@ use objc2_app_kit::{
     NSWindowStyleMask,
 };
 use objc2_foundation::NSObject;
+use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::input_source;
@@ -21,6 +24,36 @@ use keyflow_macos::screens;
 use keyflow_macos::{self as macos, with_ns_window};
 
 pub const LABEL: &str = "panel";
+
+#[derive(Clone, Serialize)]
+pub struct View {
+    view: String,
+    id: Option<String>,
+}
+
+#[derive(Clone, Serialize)]
+pub struct Preparation {
+    id: u32,
+    view: Option<View>,
+    #[serde(skip)]
+    layout: Option<Layout>,
+}
+
+#[derive(Default)]
+struct PresentationData {
+    generation: u32,
+    pending: Option<Preparation>,
+}
+
+/// An opening stays pending until React has prepared and rendered the requested screen.
+#[derive(Default)]
+pub struct Presentation(Mutex<PresentationData>);
+
+impl Presentation {
+    fn lock(&self) -> MutexGuard<'_, PresentationData> {
+        self.0.lock().unwrap_or_else(|err| err.into_inner())
+    }
+}
 
 define_class!(
     // SAFETY (class swap in `init`): NSPanel adds no instance variables to NSWindow (both are
@@ -81,57 +114,127 @@ pub fn window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 }
 
 pub fn is_visible(app: &AppHandle) -> bool {
-    window(app).and_then(|w| w.is_visible()).unwrap_or(false)
+    pending(app).is_some() || window(app).and_then(|w| w.is_visible()).unwrap_or(false)
 }
 
-/// Shows the panel on the monitor under the cursor, at the position saved for that monitor or the
-/// default one, and gives it keyboard focus without activating keyflow.
-pub fn show(app: &AppHandle) {
-    show_with_layout(app, None);
+/// Also returned after the UI subscribes, so an early hotkey cannot lose its prepare event.
+pub fn pending(app: &AppHandle) -> Option<Preparation> {
+    app.state::<Presentation>().lock().pending.clone()
 }
 
-/// [`show`] for root search: also switches to the keyboard layout chosen in Settings.
+/// Prepare root search before revealing the panel, then apply its chosen keyboard layout.
 pub fn show_root(app: &AppHandle) {
     let layout = app.state::<Settings>().with(|s| s.layout_on_open);
-    show_with_layout(app, layout);
+    prepare(app, None, layout);
 }
 
-fn show_with_layout(app: &AppHandle, layout: Option<Layout>) {
-    let Ok(window) = window(app) else {
-        return;
-    };
-    let origin = match target_origin(app, &window) {
-        Ok(origin) => origin,
-        Err(err) => {
-            log::warn!("could not position panel: {err}");
-            None
-        }
-    };
-    let w = window.clone();
-    let shown = app.run_on_main_thread(move || {
-        let _ = with_ns_window(&w, |ns_window| {
+/// Visible navigation keeps its view stack; a hidden opening prepares the target directly.
+pub fn open_view(app: &AppHandle, view: &str, id: Option<&str>) -> Result<(), String> {
+    if pending(app).is_none() && window(app).and_then(|w| w.is_visible()).unwrap_or(false) {
+        app.emit("open-view", crate::plugins::OpenView { view, id })
+            .map_err(|err| err.to_string())
+    } else {
+        prepare(
+            app,
+            Some(View {
+                view: view.to_owned(),
+                id: id.map(str::to_owned),
+            }),
+            None,
+        );
+        Ok(())
+    }
+}
+
+fn prepare(app: &AppHandle, view: Option<View>, layout: Option<Layout>) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let preparation = {
+            let state = handle.state::<Presentation>();
+            let mut data = state.lock();
+            data.generation = data.generation.wrapping_add(1);
+            let preparation = Preparation {
+                id: data.generation,
+                view,
+                layout,
+            };
+            data.pending = Some(preparation.clone());
+            preparation
+        };
+        let Ok(window) = window(&handle) else {
+            handle.state::<Presentation>().lock().pending = None;
+            return;
+        };
+        let origin = match target_origin(&handle, &window) {
+            Ok(origin) => origin,
+            Err(err) => {
+                log::warn!("could not position panel: {err}");
+                None
+            }
+        };
+        // An ordered-out WKWebView suspends animation frames. Order the panel in fully
+        // transparent and without keyboard/mouse focus so it can render before being revealed.
+        if let Err(err) = with_ns_window(&window, |ns_window| {
+            ns_window.setAlphaValue(0.0);
+            ns_window.setIgnoresMouseEvents(true);
             if let Some(origin) = origin {
                 macos::set_top_left(ns_window, origin);
             }
             ns_window.orderFrontRegardless();
-            ns_window.makeKeyWindow();
-        });
-        if let Some(layout) = layout {
-            input_source::switch_to(layout.language());
+        }) {
+            handle.state::<Presentation>().lock().pending = None;
+            log::warn!("could not prepare panel window: {err}");
+            return;
+        }
+        if let Err(err) = handle.emit_to(LABEL, "panel-prepare", preparation) {
+            hide(&handle);
+            log::warn!("could not prepare panel: {err}");
         }
     });
-    if shown.is_ok() {
-        let _ = app.emit("panel-shown", ());
-        crate::plugins::refresh_apps(app);
-    }
+}
+
+/// Accept only the current opening: hide/toggle may have cancelled an earlier UI reply.
+pub fn ready(app: &AppHandle, id: u32) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let preparation = {
+            let state = handle.state::<Presentation>();
+            let mut data = state.lock();
+            if data.pending.as_ref().map(|pending| pending.id) != Some(id) {
+                return;
+            }
+            data.pending.take()
+        };
+        let Some(preparation) = preparation else {
+            return;
+        };
+        let Ok(window) = window(&handle) else {
+            return;
+        };
+        let _ = with_ns_window(&window, |ns_window| {
+            ns_window.setIgnoresMouseEvents(false);
+            ns_window.setAlphaValue(1.0);
+            ns_window.makeKeyWindow();
+        });
+        if let Some(layout) = preparation.layout {
+            input_source::switch_to(layout.language());
+        }
+        crate::plugins::refresh_apps(&handle);
+    });
 }
 
 pub fn hide(app: &AppHandle) {
     let Ok(window) = window(app) else {
         return;
     };
+    let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
-        let _ = with_ns_window(&window, |ns_window| ns_window.orderOut(None));
+        handle.state::<Presentation>().lock().pending = None;
+        let _ = with_ns_window(&window, |ns_window| {
+            ns_window.orderOut(None);
+            ns_window.setAlphaValue(1.0);
+            ns_window.setIgnoresMouseEvents(false);
+        });
         input_source::restore();
     });
 }
