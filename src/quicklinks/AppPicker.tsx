@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { quicklinkDefaultApplication } from "../lib/ipc";
+import { quicklinkDefaultApplication, searchQuicklinkApps } from "../lib/ipc";
 import { useIcon } from "../lib/useIcon";
 import styles from "./QuicklinkForm.module.css";
 
@@ -28,6 +28,13 @@ export function AppPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  const [hints, setHints] = useState(false);
+  const hintTimer = useRef<number | undefined>(undefined);
+  const [matches, setMatches] = useState<{
+    query: string;
+    defaultName: string;
+    paths: string[];
+  } | null>(null);
   const [resolved, setResolved] = useState<{ link: string; path: string | null } | null>(null);
   const defaultPath = link.trim() ? (resolved?.path ?? null) : null;
   const container = useRef<HTMLDivElement>(null);
@@ -44,12 +51,26 @@ export function AppPicker({
   const options = [{ name: "Default", path: "" }, ...apps];
   if (value && !apps.some((app) => app.path === value))
     options.push({ name: appName(value), path: value });
-  const filtered = options.filter((app) =>
-    `${app.name} ${app.path === "" ? (defaultName ?? "") : ""}`
-      .toLocaleLowerCase()
-      .includes(query.toLocaleLowerCase()),
-  );
+  const defaultLabel = defaultName ? `Default (${defaultName})` : "Default";
+  const filtered = !query.trim()
+    ? options
+    : matches?.query === query && matches.defaultName === defaultLabel
+      ? matches.paths.flatMap((path) => options.find((app) => app.path === path) ?? [])
+      : [];
   const index = Math.min(active, filtered.length - 1);
+
+  useEffect(() => {
+    if (!open || !query.trim()) return;
+    let cancelled = false;
+    searchQuicklinkApps(query, defaultLabel)
+      .then((paths) => {
+        if (!cancelled) setMatches({ query, defaultName: defaultLabel, paths });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [open, query, defaultLabel]);
 
   useEffect(() => {
     let cancelled = false;
@@ -82,12 +103,18 @@ export function AppPicker({
       document.getElementById(`app-option-${index}`)?.scrollIntoView({ block: "nearest" });
   }, [open, index]);
 
+  function hideHints() {
+    window.clearTimeout(hintTimer.current);
+    hintTimer.current = undefined;
+    setHints(false);
+  }
   function show(initialQuery = "") {
     setQuery(initialQuery);
     setActive(0);
     setOpen(true);
   }
   function close() {
+    hideHints();
     setOpen(false);
     button.current?.focus();
   }
@@ -96,7 +123,17 @@ export function AppPicker({
     close();
   }
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Escape") {
+    const digit = /^Digit([1-9])$/.exec(event.code)?.[1];
+    if (event.key === "Meta") {
+      if (hintTimer.current === undefined)
+        hintTimer.current = window.setTimeout(() => setHints(true), 100);
+      event.stopPropagation();
+    } else if (event.metaKey && digit && !event.altKey && !event.ctrlKey && !event.shiftKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      const app = filtered[Number(digit) - 1];
+      if (app) choose(app);
+    } else if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       close();
@@ -163,6 +200,10 @@ export function AppPicker({
               setActive(0);
             }}
             onKeyDown={onKeyDown}
+            onKeyUp={(event) => {
+              if (event.key === "Meta") hideHints();
+            }}
+            onBlur={hideHints}
           />
           <ul className={styles.appOptions} id="quicklink-app-options" role="listbox">
             {filtered.map((app, i) => (
@@ -180,6 +221,7 @@ export function AppPicker({
                 <span>
                   {app.path ? app.name : defaultName ? `Default (${defaultName})` : "Default"}
                 </span>
+                {hints && i < 9 && <kbd className={styles.appHint}>{i + 1}</kbd>}
               </li>
             ))}
             {filtered.length === 0 && <li className={styles.appEmpty}>No applications found</li>}

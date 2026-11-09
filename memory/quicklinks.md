@@ -17,6 +17,8 @@ Status: implemented — change/quicklink-app
 
 - «Сделай в quicklink настройку в каком приложении открывать picker с вариантом default»
 
+- «добавь также возможность выбрать по cmd+<n> и нечеткий поиск например gch - Google Chrome»
+
 ## Behavior
 
 - Plugin **Quicklinks**. Command **Create Quicklink** opens a form in the panel; every saved quicklink
@@ -27,7 +29,7 @@ Status: implemented — change/quicklink-app
   "Search quicklinks…", same ranking as the main search): ↵ opens, ⌘K shows the same actions,
   **⌘N** opens the Create Quicklink form, Esc clears the search, then goes back. Edit / Create opened
   from this list return to it on Esc. Empty: "No quicklinks yet — ⌘N to create one".
-- Each quicklink shows its Open With selection and has a searchable popup with Default and installed applications with icons. Default previews the current system handler for the link, but remains dynamic when opened. Existing links default to Default. Running a quicklink opens its link with the selected application or default handler and hides the panel. Links: any URL
+- Each quicklink shows its Open With selection and has a searchable popup with Default and installed applications with icons. The popup ranks applications with fuzzy search and ⌘1…9 selects one of the first nine results. Default previews the current system handler for the link, but remains dynamic when opened. Existing links default to Default. Running a quicklink opens its link with the selected application or default handler and hides the panel. Links: any URL
   with a scheme (`https://…`, `mailto:…`, `obsidian://…`); a bare `example.com/x` gets `https://`;
   a path (`/…` or `~/…`) opens the file/folder.
 - ⌘K on a quicklink: **Open Quicklink** (↵), **Edit Quicklink** (⌘E), **Delete Quicklink** (⌃X —

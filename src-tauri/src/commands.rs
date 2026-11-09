@@ -440,6 +440,42 @@ pub async fn quicklink_default_application(link: String) -> Option<String> {
 }
 
 #[tauri::command]
+pub async fn search_quicklink_apps(
+    index: State<'_, keyflow_apps::AppIndex>,
+    query: String,
+    default_name: String,
+) -> Result<Vec<String>, String> {
+    let mut entries: Vec<Command> = index
+        .snapshot()
+        .iter()
+        .map(|app| Command {
+            id: app.path.clone(),
+            title: app.name.clone(),
+            subtitle: "Application",
+            icon: String::new(),
+            file: None,
+            actions: Vec::new(),
+            shortcut: None,
+            card: None,
+        })
+        .collect();
+    entries.push(Command {
+        id: String::new(),
+        title: default_name,
+        subtitle: "Application",
+        icon: String::new(),
+        file: None,
+        actions: Vec::new(),
+        shortcut: None,
+        card: None,
+    });
+    Ok(plugins::rank(&entries, &query, |_| 0.0)
+        .into_iter()
+        .map(|entry| entry.id.clone())
+        .collect())
+}
+
+#[tauri::command]
 pub fn quicklink_apps(index: State<'_, keyflow_apps::AppIndex>) -> Vec<keyflow_apps::AppEntry> {
     index.snapshot().as_ref().clone()
 }

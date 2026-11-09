@@ -140,6 +140,16 @@
   border-radius: 5px;
 }
 
+.appHint {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--hint-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
 .appActive {
   background: var(--selection);
 }
