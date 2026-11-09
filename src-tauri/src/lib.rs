@@ -141,6 +141,7 @@ pub fn run() {
             commands::quicklink,
             commands::search_quicklinks,
             commands::save_quicklink,
+            commands::quicklink_apps,
             commands::notes_list,
             commands::note,
             commands::note_save,

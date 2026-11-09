@@ -1,6 +1,6 @@
 # Quicklinks
 
-Status: merged
+Status: implemented — change/quicklink-app
 
 ## Requirements
 
@@ -9,11 +9,13 @@ Status: merged
   - Created and edited in a **form in the panel** (Raycast-like: "Create Quicklink" command; Edit /
     Delete through ⌘K on a quicklink).
   - **No arguments** (`{argument}` placeholders) for now.
-  - Opened with the **default handler** only (no "Open with" app choice).
+  - Originally opened with the default handler only.
   - Icon: the site's **favicon**.
 
 - «добавь команду search quicklinks; в ней существующие quicklinks и по cmd+n открывается create
   quick link»
+
+- «Сделай в quicklink настройку в каком приложении открывать picker с вариантом default»
 
 ## Behavior
 
@@ -25,13 +27,13 @@ Status: merged
   "Search quicklinks…", same ranking as the main search): ↵ opens, ⌘K shows the same actions,
   **⌘N** opens the Create Quicklink form, Esc clears the search, then goes back. Edit / Create opened
   from this list return to it on Esc. Empty: "No quicklinks yet — ⌘N to create one".
-- Running a quicklink opens its link with the default handler and hides the panel. Links: any URL
+- Each quicklink has an Open With picker with Default and installed applications. Existing links default to Default. Running a quicklink opens its link with the selected application or default handler and hides the panel. Links: any URL
   with a scheme (`https://…`, `mailto:…`, `obsidian://…`); a bare `example.com/x` gets `https://`;
   a path (`/…` or `~/…`) opens the file/folder.
 - ⌘K on a quicklink: **Open Quicklink** (↵), **Edit Quicklink** (⌘E), **Delete Quicklink** (⌃X —
   replaces Disable for quicklinks; deletes right away, the list refreshes, the panel stays open),
   then Configure command.
-- Form: fields **Name** and **Link** (Name focused; Tab / ⇧Tab move between them). ↵ or ⌘↵ saves;
+- Form: fields **Name**, **Link**, and **Open With** (Name focused; Tab / ⇧Tab move between them). ↵ or ⌘↵ saves;
   Esc goes back to the command list. Empty name/link → inline error, nothing saved. Saving hides the
   panel and shows a toast ("Quicklink created" / "Quicklink saved"). Editing keeps the quicklink's
   id, so usage and its global shortcut stay.
@@ -39,7 +41,7 @@ Status: merged
 ## Implementation
 
 - `src-tauri/plugins/quicklinks/`: `Quicklinks` (managed `Arc`, shared with the plugin) holds
-  `quicklinks.json` in the data dir (`[{id, name, link}]`, written via tmp + rename); id = hex
+  `quicklinks.json` in the data dir (`[{id, name, link, application}]`, written via tmp + rename); id = hex
   millis. `normalize_link` (unit-tested) adds `https://` unless the link is a path or has a scheme
   (`host:port` isn't a scheme). Paths open with `macos::open_path` (`~` expanded), the rest with
   `macos::open_url`.
@@ -56,7 +58,7 @@ Status: merged
   `ActionPanel`. The panel keeps a **stack of views** (`App.tsx`): a view opened from a view goes on
   top, Esc pops; the same view opened again replaces itself; panel show clears the stack.
 - UI: `src/quicklinks/QuicklinkForm.tsx` (+ CSS module), IPC `quicklink(id)`,
-  `save_quicklink(id?, name, link)` (validates, saves, hides the panel, toast).
+  `save_quicklink(id?, name, link, application?)` (validates, saves, hides the panel, toast).
 
 ## Decisions
 
@@ -67,6 +69,8 @@ Status: merged
 ## Open
 
 Manual checks (not done):
+
+- Create and edit a quicklink with Default and a selected application; verify each opens in the expected app and the selection persists.
 
 - Create Quicklink → form; ↵ saves, toast, the panel hides; the quicklink shows in search with its
   favicon (or the link icon); ↵ opens it in the default browser.

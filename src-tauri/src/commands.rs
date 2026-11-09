@@ -434,6 +434,11 @@ pub async fn quicklink(
         .ok_or_else(|| "This quicklink no longer exists".to_owned())
 }
 
+#[tauri::command]
+pub fn quicklink_apps(index: State<'_, keyflow_apps::AppIndex>) -> Vec<keyflow_apps::AppEntry> {
+    index.snapshot().as_ref().clone()
+}
+
 /// Creates (`id` = `None`) or updates a quicklink, then hides the panel and confirms with a toast.
 #[tauri::command]
 pub async fn save_quicklink(
@@ -442,8 +447,9 @@ pub async fn save_quicklink(
     id: Option<String>,
     name: String,
     link: String,
+    application: Option<String>,
 ) -> Result<(), String> {
-    let created = quicklinks.save(id.as_deref(), &name, &link)?;
+    let created = quicklinks.save(id.as_deref(), &name, &link, application)?;
     panel::hide(&app);
     let title = if created {
         "Quicklink created"

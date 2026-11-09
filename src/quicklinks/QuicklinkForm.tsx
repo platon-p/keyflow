@@ -13,11 +13,17 @@ interface Props {
 export function QuicklinkForm({ id, onBack }: Props) {
   const [name, setName] = useState("");
   const [link, setLink] = useState("");
+  const [application, setApplication] = useState("");
+  const [apps, setApps] = useState<{ name: string; path: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     nameRef.current?.focus();
+    ipc
+      .quicklinkApps()
+      .then(setApps)
+      .catch((e: unknown) => setError(String(e)));
     if (!id) return;
     let cancelled = false;
     ipc
@@ -26,6 +32,7 @@ export function QuicklinkForm({ id, onBack }: Props) {
         if (cancelled) return;
         setName(q.name);
         setLink(q.link);
+        setApplication(q.application ?? "");
         nameRef.current?.select();
       })
       .catch((e: unknown) => setError(String(e)));
@@ -37,7 +44,9 @@ export function QuicklinkForm({ id, onBack }: Props) {
   function save(e?: FormEvent) {
     e?.preventDefault();
     setError(null);
-    ipc.saveQuicklink(id, name, link).catch((err: unknown) => setError(String(err)));
+    ipc
+      .saveQuicklink(id, name, link, application || null)
+      .catch((err: unknown) => setError(String(err)));
   }
 
   function onKeyDown(e: KeyboardEvent) {
@@ -78,6 +87,24 @@ export function QuicklinkForm({ id, onBack }: Props) {
             autoCorrect="off"
             autoCapitalize="off"
           />
+        </label>
+        <label className={styles.field}>
+          <span className={styles.label}>Open With</span>
+          <select
+            className={styles.input}
+            value={application}
+            onChange={(e) => setApplication(e.target.value)}
+          >
+            <option value="">Default</option>
+            {application && !apps.some((app) => app.path === application) && (
+              <option value={application}>{application}</option>
+            )}
+            {apps.map((app) => (
+              <option key={app.path} value={app.path}>
+                {app.name}
+              </option>
+            ))}
+          </select>
         </label>
         {error && <div className={styles.error}>{error}</div>}
       </div>
