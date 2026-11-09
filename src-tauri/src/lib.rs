@@ -29,6 +29,7 @@ pub fn run() {
         .manage(keyflow_apps::AppIndex::default())
         .manage(keyflow_macos::icon::IconCache::default())
         .manage(drag::Drag::default())
+        .manage(panel::Presentation::default())
         // No Quit item (Cmd+Q must not kill the launcher), but keep Edit shortcuts working in
         // the search field.
         .menu(edit_only_menu)
@@ -107,6 +108,8 @@ pub fn run() {
             commands::run_action,
             commands::app_icon,
             commands::hide_panel,
+            commands::panel_preparation,
+            commands::panel_ready,
             commands::drag_start,
             commands::drag_move,
             commands::drag_end,

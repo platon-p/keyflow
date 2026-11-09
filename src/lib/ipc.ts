@@ -80,9 +80,26 @@ export function hidePanel(): Promise<void> {
   return invoke("hide_panel");
 }
 
-/** The panel was just shown: reset the query and focus the search field. */
-export function onPanelShown(handler: () => void): Promise<UnlistenFn> {
-  return listen("panel-shown", handler);
+export interface PanelPreparation {
+  id: number;
+  view: OpenView | null;
+}
+
+/** Prepare the next screen while the panel is still hidden. */
+export function onPanelPrepare(
+  handler: (preparation: PanelPreparation) => void,
+): Promise<UnlistenFn> {
+  return listen<PanelPreparation>("panel-prepare", (e) => handler(e.payload));
+}
+
+/** Recover an opening requested before the UI subscribed. */
+export function panelPreparation(): Promise<PanelPreparation | null> {
+  return invoke("panel_preparation");
+}
+
+/** The prepared screen has committed and had a rendering opportunity; reveal this opening. */
+export function panelReady(id: number): Promise<void> {
+  return invoke("panel_ready", { id });
 }
 
 /** The set of commands (or their visibility) changed: re-run the current query. */

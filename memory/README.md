@@ -22,6 +22,7 @@ update it in the same commit as the code.
 | [quicklinks.md](quicklinks.md)               | Quicklinks plugin: named links as commands, create/edit form in the panel     | merged  |
 | [calculator.md](calculator.md)               | Calculator: math, units, currencies as the first result                       | merged  |
 | [window-management.md](window-management.md) | Window Management: center, maximize, almost maximize, next/previous display   | merged  |
+| [image-search.md](image-search.md)           | Image Search plugin: clipboard image → Yandex Images in the browser           | merged  |
 | [layout-on-open.md](layout-on-open.md)       | Switch keyboard layout (EN/RU) when root search opens, restore on hide        | planned |
 | [emojis.md](emojis.md)                       | Emojis plugin: emoji grid view, ↵ paste, ⌘↵ copy, recently used               | merged  |
 | [notes.md](notes.md)                         | Notes plugin: floating WYSIWYG markdown note window, Create / Manage Notes    | merged  |

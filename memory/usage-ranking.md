@@ -5,13 +5,16 @@ Status: merged (manual check pending)
 ## Requirements
 
 - «Часто используемые айтемы должны быть выше в выдаче.»
+- «давай учитывать только запуски из лаунчера» — global shortcuts do not affect ranking.
 - «пиши лог открытий. есть план потом считать score по окну или нескольким окнам (с разными весами)»
   — each entry: time, command, query and the command's position for that query; kept forever.
 
 ## Behavior
 
-- Every successful launch from keyflow counts (failed launches don't; launches outside keyflow aren't
-  tracked). Stored locally only.
+- Successful launches from the launcher count toward ranking; global shortcuts do not. Failed
+  launches don't count. Stored locally only.
+- Existing ranking data is preserved, including past shortcut launches, because its counts do not
+  distinguish the launch origin.
 - Non-empty query: match score × `(1 + 0.5 · f / (f + 10))` (≤ ×1.5), so usage reorders similar
   matches ("no": Notion above Notes after one recent launch) but never lifts a scattered match over a
   prefix match ("term": Terminal stays above a heavily used "Alternative Remote").
@@ -26,6 +29,7 @@ Status: merged (manual check pending)
 
 - `plugins/history.rs`: append-only writer (one `write` per line under a mutex, `O_APPEND`); a write
   failure is logged and never fails the run. `run_command` takes `query` and `position` from the UI.
+- `plugins::run` records usage only for panel runs; eligible shortcut runs remain in the run log.
 - `plugins/usage.rs` (was `apps/usage.rs`): per command id `{count, last_used}`; record: `count += 1`; when the sum of counts > 1000
   all ×0.9, entries < 0.5 dropped. Frecency = count × recency (<1 h ×4, <1 day ×2, <1 week ×1,
   <1 month ×0.5, older ×0.25). Pruned at startup and on index refresh.
@@ -45,6 +49,9 @@ Status: merged (manual check pending)
 - Bounded multiplicative boost over an additive one: additive would dominate short queries.
 
 ## Open
+
+- Manual: launch a command repeatedly by global shortcut and verify its ranking does not rise; then
+  launch it from the panel and verify its ranking rises.
 
 - Manual (run log): after opening a couple of commands, `history.jsonl` has one line each with the
   right query and position (incl. Cmd+N on a scrolled list); a failed run adds nothing.

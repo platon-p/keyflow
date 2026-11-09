@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { ClipboardView } from "./clipboard/ClipboardView";
 import { ActionPanel } from "./components/ActionPanel";
 import { EmojiView } from "./emojis/EmojiView";
@@ -53,10 +60,12 @@ export default function App() {
   const queryRef = useRef("");
   // Responses for anything but the latest request are dropped.
   const lastRequest = useRef(0);
+  const [prepared, setPrepared] = useState<number | null>(null);
+  const [viewSession, setViewSession] = useState(0);
 
   function runSearch(q: string) {
     const requestId = ++lastRequest.current;
-    ipc
+    return ipc
       .search(q, requestId)
       .then((res) => {
         if (res.requestId !== lastRequest.current) return;
@@ -65,7 +74,9 @@ export default function App() {
         setSelected(0);
         setFirstVisible(0);
       })
-      .catch((e: unknown) => setError(String(e)));
+      .catch((e: unknown) => {
+        if (requestId === lastRequest.current) setError(String(e));
+      });
   }
 
   function changeQuery(q: string) {
@@ -113,13 +124,33 @@ export default function App() {
   useEffect(() => {
     runSearch("");
     window.addEventListener("blur", hideHints);
-    const shown = ipc.onPanelShown(() => {
+    let disposed = false;
+    let latestPreparation = 0;
+    async function prepare(preparation: ipc.PanelPreparation) {
+      if (disposed || preparation.id <= latestPreparation) return;
+      latestPreparation = preparation.id;
+      setPrepared(null);
+      setViewSession(preparation.id);
       hideHints();
       setActionsFor(null);
-      setViews([]);
-      changeQuery("");
-      inputRef.current?.focus();
-    });
+      setViews(preparation.view ? [preparation.view] : []);
+      queryRef.current = "";
+      setQuery("");
+      setError(null);
+      setResults([]);
+      setResultsQuery("");
+      setSelected(0);
+      setFirstVisible(0);
+      // Replace the old query's results before the first visible frame, too.
+      await runSearch("");
+      if (!disposed && preparation.id === latestPreparation) setPrepared(preparation.id);
+    }
+    const preparing = ipc.onPanelPrepare((preparation) => void prepare(preparation));
+    void preparing
+      .then(() => ipc.panelPreparation())
+      .then((preparation) => {
+        if (preparation) void prepare(preparation);
+      });
     const updated = ipc.onIndexUpdated(() => runSearch(queryRef.current));
     const opened = ipc.onOpenView((v) => {
       hideHints();
@@ -128,14 +159,31 @@ export default function App() {
       setViews((vs) => (vs.at(-1)?.view === v.view ? [...vs.slice(0, -1), v] : [...vs, v]));
     });
     return () => {
+      disposed = true;
       window.removeEventListener("blur", hideHints);
-      void shown.then((unlisten) => unlisten());
+      void preparing.then((unlisten) => unlisten());
       void updated.then((unlisten) => unlisten());
       void opened.then((unlisten) => unlisten());
     };
     // Subscribe once; handlers read the latest query through queryRef.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useLayoutEffect(() => {
+    if (prepared === null) return;
+    inputRef.current?.focus();
+    let nextFrame = 0;
+    // A layout effect runs after React commits but before paint. Allow that frame to render
+    // before asking the native side to reveal the window.
+    const frame = requestAnimationFrame(() => {
+      nextFrame = requestAnimationFrame(() => {
+        void ipc.panelReady(prepared).catch((e: unknown) => setError(String(e)));
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(nextFrame);
+    };
+  }, [prepared]);
 
   // Back on the command list: the search field takes the keyboard again.
   useEffect(() => {
@@ -232,18 +280,19 @@ export default function App() {
       }}
     >
       {view?.view === "clipboard" ? (
-        <ClipboardView onBack={back} />
+        <ClipboardView key={viewSession} onBack={back} />
       ) : view?.view === "emojis" ? (
-        <EmojiView onBack={back} />
+        <EmojiView key={viewSession} onBack={back} />
       ) : view?.view === "notes" ? (
-        <NotesView onBack={back} />
+        <NotesView key={viewSession} onBack={back} />
       ) : view?.view === "quicklinks" ? (
         <QuicklinksView
+          key={viewSession}
           onCreate={() => setViews((vs) => [...vs, { view: "quicklink", id: null }])}
           onBack={back}
         />
       ) : view?.view === "quicklink" ? (
-        <QuicklinkForm key={view.id ?? "new"} id={view.id} onBack={back} />
+        <QuicklinkForm key={`${viewSession}:${view.id ?? "new"}`} id={view.id} onBack={back} />
       ) : (
         <>
           <SearchField

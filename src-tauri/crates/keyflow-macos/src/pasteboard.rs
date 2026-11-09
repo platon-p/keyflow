@@ -38,6 +38,13 @@ pub enum Contents {
     },
 }
 
+/// An image for image search: copied image files (their paths) or image data as PNG bytes.
+#[derive(Debug, Clone)]
+pub enum Image {
+    Files(Vec<String>),
+    Png(Vec<u8>),
+}
+
 fn pasteboard() -> Retained<NSPasteboard> {
     NSPasteboard::generalPasteboard()
 }
@@ -55,18 +62,8 @@ pub fn read() -> Option<Contents> {
         if types.iter().any(|t| IGNORED_TYPES.contains(&t.as_str())) {
             return None;
         }
-        if types.iter().any(|t| t == FILE_URL) {
-            let files: Vec<String> = pb
-                .pasteboardItems()?
-                .iter()
-                .filter_map(|item| {
-                    let url = item.stringForType(&NSString::from_str(FILE_URL))?;
-                    Some(NSURL::URLWithString(&url)?.path()?.to_string())
-                })
-                .collect();
-            if !files.is_empty() {
-                return Some(Contents::Files(files));
-            }
+        if let Some(files) = file_paths(&pb, &types) {
+            return Some(Contents::Files(files));
         }
         if let Some(text) = pb.stringForType(&NSString::from_str(TEXT)) {
             let text = text.to_string();
@@ -75,21 +72,59 @@ pub fn read() -> Option<Contents> {
             }
             return Some(Contents::Text(text));
         }
-        let data = pb
-            .dataForType(&NSString::from_str(PNG))
-            .or_else(|| pb.dataForType(&NSString::from_str(TIFF)))?;
-        let rep = NSBitmapImageRep::imageRepWithData(&data)?;
-        let (width, height) = (rep.pixelsWide() as i64, rep.pixelsHigh() as i64);
-        // SAFETY: an empty properties dictionary is valid for PNG.
-        let png = unsafe {
-            rep.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())
-        }?
-        .to_vec();
+        let (png, width, height) = png_image(&pb)?;
         if png.len() > MAX_IMAGE_BYTES {
             return None;
         }
         Some(Contents::Image { png, width, height })
     })
+}
+
+/// The image the user copied, for image search: files win (their paths, like [`read`]), else the
+/// image data. Text is not an image. `None` for ignored or missing content.
+pub fn image() -> Option<Image> {
+    autoreleasepool(|_| {
+        let pb = pasteboard();
+        let types: Vec<String> = pb.types()?.iter().map(|t| t.to_string()).collect();
+        if types.iter().any(|t| IGNORED_TYPES.contains(&t.as_str())) {
+            return None;
+        }
+        if let Some(files) = file_paths(&pb, &types) {
+            return Some(Image::Files(files));
+        }
+        png_image(&pb).map(|(png, _, _)| Image::Png(png))
+    })
+}
+
+/// Paths of the copied files, if any.
+fn file_paths(pb: &NSPasteboard, types: &[String]) -> Option<Vec<String>> {
+    if !types.iter().any(|t| t == FILE_URL) {
+        return None;
+    }
+    let files: Vec<String> = pb
+        .pasteboardItems()?
+        .iter()
+        .filter_map(|item| {
+            let url = item.stringForType(&NSString::from_str(FILE_URL))?;
+            Some(NSURL::URLWithString(&url)?.path()?.to_string())
+        })
+        .collect();
+    (!files.is_empty()).then_some(files)
+}
+
+/// The image data on the pasteboard (PNG or TIFF) as PNG bytes, with its pixel size.
+fn png_image(pb: &NSPasteboard) -> Option<(Vec<u8>, i64, i64)> {
+    let data = pb
+        .dataForType(&NSString::from_str(PNG))
+        .or_else(|| pb.dataForType(&NSString::from_str(TIFF)))?;
+    let rep = NSBitmapImageRep::imageRepWithData(&data)?;
+    let (width, height) = (rep.pixelsWide() as i64, rep.pixelsHigh() as i64);
+    // SAFETY: an empty properties dictionary is valid for PNG.
+    let png = unsafe {
+        rep.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())
+    }?
+    .to_vec();
+    Some((png, width, height))
 }
 
 /// Puts `contents` on the pasteboard; returns the new change count (so the monitor can skip it).

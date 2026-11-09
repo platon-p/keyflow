@@ -56,6 +56,7 @@ impl Plugins {
                 Box::new(keyflow_notes::NotesPlugin),
                 Box::new(keyflow_quicklinks::QuicklinksPlugin::new(quicklinks)),
                 Box::new(keyflow_qr::QrPlugin),
+                Box::new(keyflow_image_search::ImageSearchPlugin),
                 Box::new(keyflow_window_management::WindowManagementPlugin),
             ],
         }
@@ -156,11 +157,13 @@ pub fn refresh_apps(app: &AppHandle) {
         });
 }
 
-/// Runs command `id` and, if it ran, records it in usage and the run log.
+/// Runs command `id` and records successful panel runs in usage and all runs in the run log.
 pub fn run(app: &AppHandle, plugins: &Plugins, id: &str, origin: Origin) -> Result<(), String> {
     // Only successful runs count.
     if plugins.run(app, id, &origin)? {
-        app.state::<Usage>().record(id);
+        if matches!(origin, Origin::Panel { .. }) {
+            app.state::<Usage>().record(id);
+        }
         app.state::<History>().append(id, &origin);
     }
     Ok(())

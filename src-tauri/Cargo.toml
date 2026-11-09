@@ -37,6 +37,7 @@ keyflow-system-settings = { path = "plugins/system-settings" }
 keyflow-emojis = { path = "plugins/emojis" }
 keyflow-qr = { path = "plugins/qr" }
 keyflow-notes = { path = "plugins/notes" }
+keyflow-image-search = { path = "plugins/image-search" }
 
 [dependencies]
 tauri = { workspace = true }
@@ -55,6 +56,7 @@ fend-core = "1.5.9"
 keyflow-macos = { workspace = true }
 keyflow-plugin = { workspace = true }
 keyflow-qr = { workspace = true }
+keyflow-image-search = { workspace = true }
 keyflow-emojis = { workspace = true }
 keyflow-system-settings = { workspace = true }
 keyflow-calculator = { workspace = true }

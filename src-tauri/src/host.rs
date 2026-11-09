@@ -4,7 +4,6 @@
 use keyflow_plugin::{Host, ToastKind};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::plugins::OpenView;
 use crate::settings::Settings;
 use crate::{panel, toast};
 
@@ -12,12 +11,7 @@ pub struct AppHost(pub AppHandle);
 
 impl Host for AppHost {
     fn open_view(&self, view: &str, id: Option<&str>) -> Result<(), String> {
-        if !panel::is_visible(&self.0) {
-            panel::show(&self.0);
-        }
-        self.0
-            .emit("open-view", OpenView { view, id })
-            .map_err(|e| e.to_string())
+        panel::open_view(&self.0, view, id)
     }
 
     fn hide_panel(&self) {

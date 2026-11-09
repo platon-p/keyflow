@@ -8,6 +8,8 @@ Status: merged
   закрытым окном»
 
 - «в главном поиске рядом с подсказкой номера добавь левее подсказку шортката если существует»
+- «показывать шорткат команды не у номера и по cmd, а сразу после имени» — supersedes the previous
+  placement: always visible immediately after the command title.
 
 ## Behavior
 
@@ -30,11 +32,15 @@ Status: merged
 - The recorder hint / error is a fixed one-line status above the table (always rendered), so it
   doesn't shift the table — «надпись … то существует то нет, от этого двигается всё что под ней».
 
-- Panel: while Cmd is held, a row with a global shortcut shows its label (e.g. `⌃⌥T`) in a
-  badge right after the number badge (both at the row's left edge, see quick-open.md), same style
-  and animation.
+- Panel: a row with a global shortcut always shows its label (e.g. `⌃⌥T`) in a badge immediately
+  after the command title. Long titles truncate while the shortcut stays visible. Cmd still shows
+  only the number hint over the icon (see quick-open.md).
 
 ## Implementation
+
+- `ResultRow` renders the shortcut in a title/shortcut flex group, outside the conditional number
+  overlay. The badge shares the number hint's appearance without its animation; only the title
+  shrinks when space is limited.
 
 - `hotkey.rs` manages all global shortcuts: launcher + per-command. One `sync` re-registers
   everything (unregister all → register launcher and command shortcuts unless paused) and rebuilds a
@@ -69,6 +75,9 @@ Status: merged
 ## Open
 
 Manual checks (not done):
+
+- Shortcut visible immediately after the title without Cmd; long title truncates without hiding
+  the shortcut; holding Cmd adds only the number overlay and Cmd+number still opens the command.
 
 - Record ⌃⌥T for an app in Extensions → it opens from anywhere with the panel closed; the label
   shows in the table and survives restart; × / ⌘⌫ removes it and the combo stops working.

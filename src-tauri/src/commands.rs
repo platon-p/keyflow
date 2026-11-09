@@ -138,6 +138,16 @@ pub fn hide_panel(app: AppHandle) {
     panel::hide(&app);
 }
 
+#[tauri::command]
+pub fn panel_preparation(app: AppHandle) -> Option<panel::Preparation> {
+    panel::pending(&app)
+}
+
+#[tauri::command]
+pub fn panel_ready(app: AppHandle, id: u32) {
+    panel::ready(&app, id);
+}
+
 /// Runs `f` on the main thread (inline when already there, as sync commands are) and logs errors.
 fn on_main(
     app: &AppHandle,

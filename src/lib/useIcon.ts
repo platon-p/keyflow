@@ -45,6 +45,15 @@ const BUILTIN: Record<string, string> = {
        <rect x="36" y="45" width="5" height="5"/><rect x="45" y="45" width="5" height="5"/>
      </g>`,
   ),
+  imagesearch: svg(
+    `<rect width="64" height="64" rx="14" fill="url(#g)"/>
+     <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0" stop-color="#4cd080"/><stop offset="1" stop-color="#1f9d55"/>
+     </linearGradient></defs>
+     <rect x="13" y="16" width="38" height="32" rx="4" fill="none" stroke="#fff" stroke-width="3"/>
+     <circle cx="41" cy="26" r="4" fill="#fff"/>
+     <path d="M16 44 L27 32 L35 40 L40 35 L49 44 Z" fill="#fff"/>`,
+  ),
   emoji: svg(
     `<rect width="64" height="64" rx="14" fill="url(#g)"/>
      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
