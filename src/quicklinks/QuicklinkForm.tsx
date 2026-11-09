@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import * as ipc from "../lib/ipc";
+import { AppPicker } from "./AppPicker";
 import styles from "./QuicklinkForm.module.css";
 
 interface Props {
@@ -88,24 +89,12 @@ export function QuicklinkForm({ id, onBack }: Props) {
             autoCapitalize="off"
           />
         </label>
-        <label className={styles.field}>
-          <span className={styles.label}>Open With</span>
-          <select
-            className={styles.select}
-            value={application}
-            onChange={(e) => setApplication(e.target.value)}
-          >
-            <option value="">Default</option>
-            {application && !apps.some((app) => app.path === application) && (
-              <option value={application}>{application}</option>
-            )}
-            {apps.map((app) => (
-              <option key={app.path} value={app.path}>
-                {app.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="quicklink-app">
+            Open With
+          </label>
+          <AppPicker apps={apps} value={application} onChange={setApplication} />
+        </div>
         {error && <div className={styles.error}>{error}</div>}
       </div>
       {/* Lets ↵ in either field submit the form. */}
