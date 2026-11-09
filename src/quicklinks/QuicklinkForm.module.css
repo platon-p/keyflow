@@ -61,37 +61,67 @@
   min-width: 0;
 }
 
-.pickerInput {
+.pickerButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   box-sizing: border-box;
   width: 100%;
-  padding: 7px 10px;
+  padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: 7px;
-  outline: none;
   background: var(--hover);
   color: var(--text);
   font: inherit;
+  text-align: left;
 }
 
-.pickerInput:focus {
-  border-color: #0a84ff;
-  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
+.pickerButton:focus-visible,
+.pickerSearch:focus-visible {
+  outline: 2px solid var(--accent, #0a84ff);
+  outline-offset: 1px;
 }
 
-.appOptions {
+.pickerValue {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chevron {
+  color: var(--text-muted);
+}
+
+.appPopover {
   position: absolute;
   z-index: 2;
   top: calc(100% + 4px);
   left: 0;
   right: 0;
-  max-height: 180px;
-  overflow-y: auto;
-  margin: 0;
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--popover-bg);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.pickerSearch {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.appOptions {
+  max-height: 145px;
+  overflow-y: auto;
+  margin: 4px 0 0;
+  padding: 0;
   list-style: none;
 }
 

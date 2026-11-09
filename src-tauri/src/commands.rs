@@ -435,6 +435,11 @@ pub async fn quicklink(
 }
 
 #[tauri::command]
+pub async fn quicklink_default_application(link: String) -> Option<String> {
+    keyflow_quicklinks::default_application(&link)
+}
+
+#[tauri::command]
 pub fn quicklink_apps(index: State<'_, keyflow_apps::AppIndex>) -> Vec<keyflow_apps::AppEntry> {
     index.snapshot().as_ref().clone()
 }

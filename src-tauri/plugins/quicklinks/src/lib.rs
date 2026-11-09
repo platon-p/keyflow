@@ -178,6 +178,17 @@ fn has_scheme(link: &str) -> bool {
     valid && !port
 }
 
+/// Looks up the current system handler without fixing it in the saved quicklink.
+pub fn default_application(link: &str) -> Option<String> {
+    let link = normalize_link(link).ok()?;
+    let target = if let Some(rest) = link.strip_prefix('~') {
+        format!("{}{rest}", std::env::var("HOME").ok()?)
+    } else {
+        link
+    };
+    macos::default_application(&target, target.starts_with('/'))
+}
+
 fn open(link: &str, application: Option<&str>) -> Result<(), String> {
     if let Some(application) = application {
         let target = if let Some(rest) = link.strip_prefix('~') {

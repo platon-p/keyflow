@@ -317,6 +317,10 @@ export interface Quicklink {
   application: string | null;
 }
 
+export function quicklinkDefaultApplication(link: string): Promise<string | null> {
+  return invoke("quicklink_default_application", { link });
+}
+
 export function quicklinkApps(): Promise<{ name: string; path: string }[]> {
   return invoke("quicklink_apps");
 }

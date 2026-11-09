@@ -93,7 +93,7 @@ export function QuicklinkForm({ id, onBack }: Props) {
           <label className={styles.label} htmlFor="quicklink-app">
             Open With
           </label>
-          <AppPicker apps={apps} value={application} onChange={setApplication} />
+          <AppPicker apps={apps} value={application} link={link} onChange={setApplication} />
         </div>
         {error && <div className={styles.error}>{error}</div>}
       </div>

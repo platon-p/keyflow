@@ -82,6 +82,21 @@ pub fn open_url(url: &str) -> Result<(), String> {
     })
 }
 
+/// Resolves the current default application for a URL or file path.
+pub fn default_application(target: &str, is_path: bool) -> Option<String> {
+    autoreleasepool(|_| {
+        let url = if is_path {
+            NSURL::fileURLWithPath(&NSString::from_str(target))
+        } else {
+            NSURL::URLWithString(&NSString::from_str(target))?
+        };
+        NSWorkspace::sharedWorkspace()
+            .URLForApplicationToOpenURL(&url)?
+            .path()
+            .map(|path| path.to_string())
+    })
+}
+
 /// Opens the file or folder at `path` with its default app (a folder in Finder).
 pub fn open_path(path: &str) -> Result<(), String> {
     autoreleasepool(|_| {
