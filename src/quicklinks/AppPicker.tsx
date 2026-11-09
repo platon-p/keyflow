@@ -29,7 +29,7 @@ export function AppPicker({
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [resolved, setResolved] = useState<{ link: string; path: string | null } | null>(null);
-  const defaultPath = resolved?.link === link ? resolved.path : null;
+  const defaultPath = link.trim() ? (resolved?.path ?? null) : null;
   const container = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -60,7 +60,7 @@ export function AppPicker({
           if (!cancelled) setResolved({ link, path });
         })
         .catch(() => {});
-    }, 200);
+    }, 800);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
@@ -82,8 +82,8 @@ export function AppPicker({
       document.getElementById(`app-option-${index}`)?.scrollIntoView({ block: "nearest" });
   }, [open, index]);
 
-  function show() {
-    setQuery("");
+  function show(initialQuery = "") {
+    setQuery(initialQuery);
     setActive(0);
     setOpen(true);
   }
@@ -122,9 +122,16 @@ export function AppPicker({
         aria-expanded={open}
         onClick={() => (open ? close() : show())}
         onKeyDown={(event) => {
-          if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+          if (open) return;
+          if (event.key === "Enter" && !event.metaKey) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
             show();
+          } else if (event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
+            event.preventDefault();
+            show(event.key);
           }
         }}
       >
