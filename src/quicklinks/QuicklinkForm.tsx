@@ -91,7 +91,7 @@ export function QuicklinkForm({ id, onBack }: Props) {
         <label className={styles.field}>
           <span className={styles.label}>Open With</span>
           <select
-            className={styles.input}
+            className={styles.select}
             value={application}
             onChange={(e) => setApplication(e.target.value)}
           >
