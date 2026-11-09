@@ -76,8 +76,7 @@
   text-align: left;
 }
 
-.pickerButton:focus-visible,
-.pickerSearch:focus-visible {
+.pickerButton:focus-visible {
   outline: 2px solid var(--accent, #0a84ff);
   outline-offset: 1px;
 }
@@ -106,12 +105,20 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 
+.appPopover:focus-within {
+  border-color: #0a84ff;
+  box-shadow:
+    0 0 0 3px rgba(10, 132, 255, 0.25),
+    0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
 .pickerSearch {
   box-sizing: border-box;
   width: 100%;
   padding: 7px 8px;
   border: 0;
   border-bottom: 1px solid var(--border);
+  outline: none;
   background: transparent;
   color: var(--text);
   font: inherit;
