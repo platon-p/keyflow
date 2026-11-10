@@ -23,7 +23,7 @@
 .field {
   display: grid;
   grid-template-columns: 80px 1fr;
-  align-items: center;
+  align-items: start;
   gap: 16px;
 }
 
@@ -68,6 +68,7 @@
 }
 
 .label {
+  padding-top: 7px;
   color: var(--text-muted);
   font-size: 13px;
   text-align: right;
