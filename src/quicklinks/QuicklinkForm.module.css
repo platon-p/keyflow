@@ -52,6 +52,14 @@
   box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
 }
 
+.input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.input[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--error) 25%, transparent);
+}
+
 .input::placeholder {
   color: var(--text-muted);
 }

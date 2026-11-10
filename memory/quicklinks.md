@@ -36,7 +36,7 @@ Status: implemented — change/quicklink-app
   replaces Disable for quicklinks; deletes right away, the list refreshes, the panel stays open),
   then Configure command.
 - Form: fields **Name**, **Link**, and **Open With** (Name focused; Tab / ⇧Tab cycle between them, including from the application search popup). ↵ or ⌘↵ saves;
-  Esc goes back to the command list. Empty name/link → inline error, nothing saved. Saving hides the
+  Esc goes back to the command list. Empty name/link → highlight each empty field after saving is attempted, nothing saved; clear the highlight as the field is filled. Saving hides the
   panel and shows a toast ("Quicklink created" / "Quicklink saved"). Editing keeps the quicklink's
   id, so usage and its global shortcut stay.
 
@@ -80,7 +80,7 @@ Manual checks (not done):
   favicon (or the link icon); ↵ opens it in the default browser.
 - `github.com` is saved as `https://github.com`; `~/Downloads` opens Finder; `mailto:` opens Mail.
 - ⌘K → Edit Quicklink (⌘E) prefilled, saving keeps usage and the global shortcut; Delete (⌃X)
-  removes it and the list refreshes; empty name/link → inline error.
+  removes it and the list refreshes; empty name/link → invalid fields are highlighted.
 - Search Quicklinks: lists only quicklinks, filters, ↵ opens, ⌘N → form → Esc back to the list,
   ⌘E edit → Esc back to the list, ⌃X deletes and the list refreshes.
 - Quicklinks appear in Settings → Extensions; a global shortcut on a quicklink opens the link.

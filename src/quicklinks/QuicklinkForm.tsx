@@ -16,6 +16,7 @@ export function QuicklinkForm({ id, onBack }: Props) {
   const [link, setLink] = useState("");
   const [application, setApplication] = useState("");
   const [apps, setApps] = useState<{ name: string; path: string }[]>([]);
+  const [attempted, setAttempted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const linkRef = useRef<HTMLInputElement>(null);
@@ -46,6 +47,8 @@ export function QuicklinkForm({ id, onBack }: Props) {
   function save(e?: FormEvent) {
     e?.preventDefault();
     setError(null);
+    setAttempted(true);
+    if (!name.trim() || !link.trim()) return;
     ipc
       .saveQuicklink(id, name, link, application || null)
       .catch((err: unknown) => setError(String(err)));
@@ -81,6 +84,7 @@ export function QuicklinkForm({ id, onBack }: Props) {
           <input
             ref={nameRef}
             className={styles.input}
+            aria-invalid={attempted && !name.trim()}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="GitHub"
@@ -93,6 +97,7 @@ export function QuicklinkForm({ id, onBack }: Props) {
           <input
             ref={linkRef}
             className={styles.input}
+            aria-invalid={attempted && !link.trim()}
             value={link}
             onChange={(e) => setLink(e.target.value)}
             placeholder="https://github.com"
