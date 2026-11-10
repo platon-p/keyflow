@@ -52,11 +52,10 @@ export function AppPicker({
   if (value && !apps.some((app) => app.path === value))
     options.push({ name: appName(value), path: value });
   const defaultLabel = defaultName ? `Default (${defaultName})` : "Default";
-  const filtered = !query.trim()
-    ? options
-    : matches?.query === query && matches.defaultName === defaultLabel
-      ? matches.paths.flatMap((path) => options.find((app) => app.path === path) ?? [])
-      : [];
+  const filtered =
+    !query.trim() || !matches
+      ? options
+      : matches.paths.flatMap((path) => options.find((app) => app.path === path) ?? []);
   const index = Math.min(active, filtered.length - 1);
 
   useEffect(() => {
@@ -110,6 +109,7 @@ export function AppPicker({
   }
   function show(initialQuery = "") {
     setQuery(initialQuery);
+    setMatches(null);
     setActive(0);
     setOpen(true);
   }
@@ -197,6 +197,7 @@ export function AppPicker({
             spellCheck={false}
             onChange={(event) => {
               setQuery(event.target.value);
+              if (!event.target.value.trim()) setMatches(null);
               setActive(0);
             }}
             onKeyDown={onKeyDown}
