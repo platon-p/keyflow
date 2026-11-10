@@ -76,9 +76,10 @@
   text-align: left;
 }
 
-.pickerButton:focus-visible {
-  outline: 2px solid var(--accent, #0a84ff);
-  outline-offset: 1px;
+.pickerButton:focus {
+  outline: none;
+  border-color: #0a84ff;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
 }
 
 .pickerValue {
