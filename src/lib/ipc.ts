@@ -325,6 +325,10 @@ export function searchQuicklinkApps(query: string, defaultName: string): Promise
   return invoke("search_quicklink_apps", { query, defaultName });
 }
 
+export function quicklinkChooseFile(): Promise<string | null> {
+  return invoke("quicklink_choose_file");
+}
+
 export function quicklinkApps(): Promise<{ name: string; path: string }[]> {
   return invoke("quicklink_apps");
 }

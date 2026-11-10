@@ -27,6 +27,46 @@
   gap: 16px;
 }
 
+.control {
+  min-width: 0;
+}
+
+.fieldError {
+  display: block;
+  margin-top: 4px;
+  color: var(--error);
+  font-size: 12px;
+}
+
+.linkInput {
+  position: relative;
+}
+
+.linkInput .input {
+  padding-right: 38px;
+}
+
+.fileButton {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.fileButton:hover {
+  background: var(--selection);
+  color: var(--text);
+}
+
 .label {
   color: var(--text-muted);
   font-size: 13px;

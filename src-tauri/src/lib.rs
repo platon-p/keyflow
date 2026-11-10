@@ -30,6 +30,7 @@ pub fn run() {
         .manage(keyflow_macos::icon::IconCache::default())
         .manage(drag::Drag::default())
         .manage(panel::Presentation::default())
+        .manage(panel::ChoosingFile::default())
         // No Quit item (Cmd+Q must not kill the launcher), but keep Edit shortcuts working in
         // the search field.
         .menu(edit_only_menu)
@@ -88,7 +89,11 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| match (window.label(), event) {
-            (panel::LABEL, WindowEvent::Focused(false)) => panel::hide(window.app_handle()),
+            (panel::LABEL, WindowEvent::Focused(false)) => {
+                if !panel::choosing_file(window.app_handle()) {
+                    panel::hide(window.app_handle());
+                }
+            }
             // The Settings window lives for the whole session: closing only hides it.
             (settings_window::LABEL, WindowEvent::CloseRequested { api, .. }) => {
                 api.prevent_close();
@@ -142,6 +147,7 @@ pub fn run() {
             commands::search_quicklinks,
             commands::save_quicklink,
             commands::quicklink_apps,
+            commands::quicklink_choose_file,
             commands::search_quicklink_apps,
             commands::quicklink_default_application,
             commands::notes_list,

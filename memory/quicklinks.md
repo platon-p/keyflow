@@ -19,6 +19,8 @@ Status: implemented — change/quicklink-app
 
 - «добавь также возможность выбрать по cmd+<n> и нечеткий поиск например gch - Google Chrome»
 
+- «сопроводи текстом ошибки; в поле ввода содержимого добавь возможность выбрать файл ... на cmd o; сабмит на cmd enter»
+
 ## Behavior
 
 - Plugin **Quicklinks**. Command **Create Quicklink** opens a form in the panel; every saved quicklink
@@ -35,8 +37,8 @@ Status: implemented — change/quicklink-app
 - ⌘K on a quicklink: **Open Quicklink** (↵), **Edit Quicklink** (⌘E), **Delete Quicklink** (⌃X —
   replaces Disable for quicklinks; deletes right away, the list refreshes, the panel stays open),
   then Configure command.
-- Form: fields **Name**, **Link**, and **Open With** (Name focused; Tab / ⇧Tab cycle between them, including from the application search popup). ↵ or ⌘↵ saves;
-  Esc goes back to the command list. Empty name/link → highlight each empty field after saving is attempted, nothing saved; clear the highlight as the field is filled. Saving hides the
+- Form: fields **Name**, **Link**, and **Open With** (Name focused; Tab / ⇧Tab cycle between them, including from the application search popup). ⌘↵ saves; ⌘O or the file button opens a file chooser and inserts the selected path;
+  Esc goes back to the command list. Empty name/link → highlight each empty field and show its error text after saving is attempted, nothing saved; clear the highlight as the field is filled. Saving hides the
   panel and shows a toast ("Quicklink created" / "Quicklink saved"). Editing keeps the quicklink's
   id, so usage and its global shortcut stay.
 
@@ -72,11 +74,13 @@ Status: implemented — change/quicklink-app
 
 Manual checks (not done):
 
+- Open the file chooser via ⌘O and the Link button; choose a file or cancel, and verify the form stays open and retains keyboard focus. Verify plain Enter does not save, ⌘Enter saves, and required fields show their error text.
+
 - Cycle through all fields with Tab and Shift+Tab, including from the app search; Esc and ⌘W remain usable.
 
 - Create and edit a quicklink with Default and a selected application; verify each opens in the expected app and the selection persists.
 
-- Create Quicklink → form; ↵ saves, toast, the panel hides; the quicklink shows in search with its
+- Create Quicklink → form; ⌘↵ saves, toast, the panel hides; the quicklink shows in search with its
   favicon (or the link icon); ↵ opens it in the default browser.
 - `github.com` is saved as `https://github.com`; `~/Downloads` opens Finder; `mailto:` opens Mail.
 - ⌘K → Edit Quicklink (⌘E) prefilled, saving keeps usage and the global shortcut; Delete (⌃X)

@@ -476,6 +476,11 @@ pub async fn search_quicklink_apps(
 }
 
 #[tauri::command]
+pub async fn quicklink_choose_file(app: AppHandle) -> Result<Option<String>, String> {
+    panel::choose_file(app).await
+}
+
+#[tauri::command]
 pub fn quicklink_apps(index: State<'_, keyflow_apps::AppIndex>) -> Vec<keyflow_apps::AppEntry> {
     index.snapshot().as_ref().clone()
 }

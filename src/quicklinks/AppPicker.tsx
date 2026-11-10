@@ -162,7 +162,6 @@ export function AppPicker({
           if (open) return;
           if (event.key === "Enter" && !event.metaKey) {
             event.preventDefault();
-            event.currentTarget.form?.requestSubmit();
           } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
             show();
