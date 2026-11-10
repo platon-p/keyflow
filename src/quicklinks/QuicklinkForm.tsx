@@ -18,6 +18,7 @@ export function QuicklinkForm({ id, onBack }: Props) {
   const [apps, setApps] = useState<{ name: string; path: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const linkRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     nameRef.current?.focus();
@@ -51,7 +52,18 @@ export function QuicklinkForm({ id, onBack }: Props) {
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
+    if (e.key === "Tab" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const picker = e.currentTarget.querySelector<HTMLButtonElement>("#quicklink-app");
+      const fields = [nameRef.current, linkRef.current, picker];
+      const index =
+        e.target instanceof Element && e.target.closest("[data-app-picker]")
+          ? 2
+          : fields.indexOf(e.target as HTMLInputElement);
+      if (index >= 0) {
+        e.preventDefault();
+        fields[(index + (e.shiftKey ? 2 : 1)) % fields.length]?.focus();
+      }
+    } else if (e.key === "Escape") {
       e.preventDefault();
       onBack();
     } else if (e.key === "Enter" && e.metaKey) {
@@ -79,6 +91,7 @@ export function QuicklinkForm({ id, onBack }: Props) {
         <label className={styles.field}>
           <span className={styles.label}>Link</span>
           <input
+            ref={linkRef}
             className={styles.input}
             value={link}
             onChange={(e) => setLink(e.target.value)}

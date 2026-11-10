@@ -35,7 +35,7 @@ Status: implemented — change/quicklink-app
 - ⌘K on a quicklink: **Open Quicklink** (↵), **Edit Quicklink** (⌘E), **Delete Quicklink** (⌃X —
   replaces Disable for quicklinks; deletes right away, the list refreshes, the panel stays open),
   then Configure command.
-- Form: fields **Name**, **Link**, and **Open With** (Name focused; Tab / ⇧Tab move between them). ↵ or ⌘↵ saves;
+- Form: fields **Name**, **Link**, and **Open With** (Name focused; Tab / ⇧Tab cycle between them, including from the application search popup). ↵ or ⌘↵ saves;
   Esc goes back to the command list. Empty name/link → inline error, nothing saved. Saving hides the
   panel and shows a toast ("Quicklink created" / "Quicklink saved"). Editing keeps the quicklink's
   id, so usage and its global shortcut stay.
@@ -71,6 +71,8 @@ Status: implemented — change/quicklink-app
 ## Open
 
 Manual checks (not done):
+
+- Cycle through all fields with Tab and Shift+Tab, including from the app search; Esc and ⌘W remain usable.
 
 - Create and edit a quicklink with Default and a selected application; verify each opens in the expected app and the selection persists.
 

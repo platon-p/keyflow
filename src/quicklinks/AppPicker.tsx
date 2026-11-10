@@ -149,7 +149,7 @@ export function AppPicker({
   }
 
   return (
-    <div className={styles.picker} ref={container}>
+    <div className={styles.picker} ref={container} data-app-picker>
       <button
         id="quicklink-app"
         ref={button}
