@@ -1,6 +1,6 @@
 # Quicklinks
 
-Status: implemented — change/quicklink-app
+Status: merged
 
 ## Requirements
 
