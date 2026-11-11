@@ -4,6 +4,7 @@
 //! its class to `KeyflowPanel`, an `NSPanel` subclass, so it can take keyboard focus without
 //! activating keyflow. All `unsafe` AppKit interop for the window lives in this module.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use objc2::runtime::{AnyObject, Bool};
@@ -24,6 +25,38 @@ use keyflow_macos::screens;
 use keyflow_macos::{self as macos, with_ns_window};
 
 pub const LABEL: &str = "panel";
+
+#[derive(Default)]
+pub struct ChoosingFile(AtomicBool);
+
+pub fn choosing_file(app: &AppHandle) -> bool {
+    app.state::<ChoosingFile>().0.load(Ordering::SeqCst)
+}
+
+pub async fn choose_file(app: AppHandle) -> Result<Option<String>, String> {
+    if app.state::<ChoosingFile>().0.swap(true, Ordering::SeqCst) {
+        return Err("File chooser is already open".to_owned());
+    }
+    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+    let handle = app.clone();
+    if let Err(err) = app.run_on_main_thread(move || {
+        let result = macos::choose_file();
+        if let Ok(window) = window(&handle) {
+            let _ = with_ns_window(&window, |window| window.makeKeyWindow());
+        }
+        handle
+            .state::<ChoosingFile>()
+            .0
+            .store(false, Ordering::SeqCst);
+        let _ = sender.send(result);
+    }) {
+        app.state::<ChoosingFile>().0.store(false, Ordering::SeqCst);
+        return Err(err.to_string());
+    }
+    tauri::async_runtime::spawn_blocking(move || receiver.recv().map_err(|err| err.to_string())?)
+        .await
+        .map_err(|err| err.to_string())?
+}
 
 #[derive(Clone, Serialize)]
 pub struct View {

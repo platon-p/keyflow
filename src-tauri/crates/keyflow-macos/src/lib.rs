@@ -14,7 +14,7 @@ use objc2::rc::{Retained, autoreleasepool};
 use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSHapticFeedbackManager, NSHapticFeedbackPattern, NSHapticFeedbackPerformanceTime,
-    NSHapticFeedbackPerformer, NSScreen, NSWindow, NSWorkspace,
+    NSHapticFeedbackPerformer, NSModalResponseOK, NSOpenPanel, NSScreen, NSWindow, NSWorkspace,
 };
 use objc2_foundation::{
     NSDictionary, NSNumber, NSPoint, NSProcessInfo, NSRect, NSSize, NSString, NSURL,
@@ -69,6 +69,23 @@ pub fn haptic_alignment() {
     );
 }
 
+/// Shows the native file chooser on the main thread. Returns `None` on cancel.
+pub fn choose_file() -> Result<Option<String>, String> {
+    let mtm = MainThreadMarker::new().ok_or("file chooser must run on the main thread")?;
+    let panel = NSOpenPanel::openPanel(mtm);
+    panel.setCanChooseFiles(true);
+    panel.setCanChooseDirectories(false);
+    panel.setAllowsMultipleSelection(false);
+    if panel.runModal() != NSModalResponseOK {
+        return Ok(None);
+    }
+    Ok(panel
+        .URLs()
+        .firstObject()
+        .and_then(|url| url.path())
+        .map(|path| path.to_string()))
+}
+
 /// Opens `url` with its default handler (e.g. a System Settings pane URL).
 pub fn open_url(url: &str) -> Result<(), String> {
     autoreleasepool(|_| {
@@ -79,6 +96,21 @@ pub fn open_url(url: &str) -> Result<(), String> {
         } else {
             Err(format!("could not open {url}"))
         }
+    })
+}
+
+/// Resolves the current default application for a URL or file path.
+pub fn default_application(target: &str, is_path: bool) -> Option<String> {
+    autoreleasepool(|_| {
+        let url = if is_path {
+            NSURL::fileURLWithPath(&NSString::from_str(target))
+        } else {
+            NSURL::URLWithString(&NSString::from_str(target))?
+        };
+        NSWorkspace::sharedWorkspace()
+            .URLForApplicationToOpenURL(&url)?
+            .path()
+            .map(|path| path.to_string())
     })
 }
 

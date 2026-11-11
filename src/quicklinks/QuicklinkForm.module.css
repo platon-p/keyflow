@@ -23,11 +23,52 @@
 .field {
   display: grid;
   grid-template-columns: 80px 1fr;
-  align-items: center;
+  align-items: start;
   gap: 16px;
 }
 
+.control {
+  min-width: 0;
+}
+
+.fieldError {
+  display: block;
+  margin-top: 4px;
+  color: var(--error);
+  font-size: 12px;
+}
+
+.linkInput {
+  position: relative;
+}
+
+.linkInput .input {
+  padding-right: 38px;
+}
+
+.fileButton {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.fileButton:hover {
+  background: var(--selection);
+  color: var(--text);
+}
+
 .label {
+  padding-top: 7px;
   color: var(--text-muted);
   font-size: 13px;
   text-align: right;
@@ -52,7 +93,125 @@
   box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
 }
 
+.input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.input[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--error) 25%, transparent);
+}
+
 .input::placeholder {
+  color: var(--text-muted);
+}
+
+.picker {
+  position: relative;
+  min-width: 0;
+}
+
+.pickerButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--hover);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.pickerButton:focus {
+  outline: none;
+  border-color: #0a84ff;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
+}
+
+.pickerValue {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chevron {
+  color: var(--text-muted);
+}
+
+.appPopover {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--popover-bg);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.appPopover:focus-within {
+  border-color: #0a84ff;
+  box-shadow:
+    0 0 0 3px rgba(10, 132, 255, 0.25),
+    0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.pickerSearch {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.appOptions {
+  max-height: 145px;
+  overflow-y: auto;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.appOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 5px;
+}
+
+.appHint {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--hint-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.appActive {
+  background: var(--selection);
+}
+
+.appIcon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+.appEmpty {
+  padding: 8px;
   color: var(--text-muted);
 }
 

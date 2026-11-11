@@ -33,6 +33,8 @@ pub struct Quicklink {
     pub name: String,
     /// As normalized by [`normalize_link`].
     pub link: String,
+    #[serde(default)]
+    pub application: Option<String>,
 }
 
 /// Managed state (shared with the plugin): the saved quicklinks.
@@ -84,7 +86,13 @@ impl Quicklinks {
     }
 
     /// Creates (`id` = `None`) or updates a quicklink; returns whether it was created.
-    pub fn save(&self, id: Option<&str>, name: &str, link: &str) -> Result<bool, String> {
+    pub fn save(
+        &self,
+        id: Option<&str>,
+        name: &str,
+        link: &str,
+        application: Option<String>,
+    ) -> Result<bool, String> {
         let name = name.trim();
         if name.is_empty() {
             return Err("Name is required".to_owned());
@@ -100,6 +108,7 @@ impl Quicklinks {
                     .ok_or("This quicklink no longer exists")?;
                 existing.name = name.to_owned();
                 existing.link = link;
+                existing.application = application;
                 false
             }
             None => {
@@ -107,6 +116,7 @@ impl Quicklinks {
                     id: new_id(&next),
                     name: name.to_owned(),
                     link,
+                    application,
                 });
                 true
             }
@@ -168,7 +178,37 @@ fn has_scheme(link: &str) -> bool {
     valid && !port
 }
 
-fn open(link: &str) -> Result<(), String> {
+/// Looks up the current system handler without fixing it in the saved quicklink.
+pub fn default_application(link: &str) -> Option<String> {
+    let link = normalize_link(link).ok()?;
+    let target = if let Some(rest) = link.strip_prefix('~') {
+        format!("{}{rest}", std::env::var("HOME").ok()?)
+    } else {
+        link
+    };
+    macos::default_application(&target, target.starts_with('/'))
+}
+
+fn open(link: &str, application: Option<&str>) -> Result<(), String> {
+    if let Some(application) = application {
+        let target = if let Some(rest) = link.strip_prefix('~') {
+            format!(
+                "{}{rest}",
+                std::env::var("HOME").map_err(|e| e.to_string())?
+            )
+        } else {
+            link.to_owned()
+        };
+        let status = std::process::Command::new("/usr/bin/open")
+            .args(["-a", application, "--", &target])
+            .status()
+            .map_err(|e| e.to_string())?;
+        return if status.success() {
+            Ok(())
+        } else {
+            Err(format!("could not open {link} with {application}"))
+        };
+    }
     if let Some(rest) = link.strip_prefix('~') {
         let home = std::env::var("HOME").map_err(|e| e.to_string())?;
         return macos::open_path(&format!("{home}{rest}"));
@@ -264,7 +304,7 @@ impl Plugin for QuicklinksPlugin {
             .quicklinks
             .get(key)
             .ok_or_else(|| format!("unknown quicklink {key:?}"))?;
-        open(&quicklink.link)
+        open(&quicklink.link, quicklink.application.as_deref())
     }
 
     fn exists(&self, key: &str) -> bool {

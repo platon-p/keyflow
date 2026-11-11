@@ -314,6 +314,23 @@ export interface Quicklink {
   id: string;
   name: string;
   link: string;
+  application: string | null;
+}
+
+export function quicklinkDefaultApplication(link: string): Promise<string | null> {
+  return invoke("quicklink_default_application", { link });
+}
+
+export function searchQuicklinkApps(query: string, defaultName: string): Promise<string[]> {
+  return invoke("search_quicklink_apps", { query, defaultName });
+}
+
+export function quicklinkChooseFile(): Promise<string | null> {
+  return invoke("quicklink_choose_file");
+}
+
+export function quicklinkApps(): Promise<{ name: string; path: string }[]> {
+  return invoke("quicklink_apps");
 }
 
 /** The saved quicklinks matching `query`, ranked like `search` (Search Quicklinks view). */
@@ -326,8 +343,13 @@ export function quicklink(id: string): Promise<Quicklink> {
 }
 
 /** Creates (`id` null) or updates a quicklink; hides the panel and shows a toast. */
-export function saveQuicklink(id: string | null, name: string, link: string): Promise<void> {
-  return invoke("save_quicklink", { id, name, link });
+export function saveQuicklink(
+  id: string | null,
+  name: string,
+  link: string,
+  application: string | null,
+): Promise<void> {
+  return invoke("save_quicklink", { id, name, link, application });
 }
 
 // Clipboard history (src-tauri/src/plugins/clipboard).

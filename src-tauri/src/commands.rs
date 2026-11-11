@@ -434,6 +434,57 @@ pub async fn quicklink(
         .ok_or_else(|| "This quicklink no longer exists".to_owned())
 }
 
+#[tauri::command]
+pub async fn quicklink_default_application(link: String) -> Option<String> {
+    keyflow_quicklinks::default_application(&link)
+}
+
+#[tauri::command]
+pub async fn search_quicklink_apps(
+    index: State<'_, keyflow_apps::AppIndex>,
+    query: String,
+    default_name: String,
+) -> Result<Vec<String>, String> {
+    let mut entries: Vec<Command> = index
+        .snapshot()
+        .iter()
+        .map(|app| Command {
+            id: app.path.clone(),
+            title: app.name.clone(),
+            subtitle: "Application",
+            icon: String::new(),
+            file: None,
+            actions: Vec::new(),
+            shortcut: None,
+            card: None,
+        })
+        .collect();
+    entries.push(Command {
+        id: String::new(),
+        title: default_name,
+        subtitle: "Application",
+        icon: String::new(),
+        file: None,
+        actions: Vec::new(),
+        shortcut: None,
+        card: None,
+    });
+    Ok(plugins::rank(&entries, &query, |_| 0.0)
+        .into_iter()
+        .map(|entry| entry.id.clone())
+        .collect())
+}
+
+#[tauri::command]
+pub async fn quicklink_choose_file(app: AppHandle) -> Result<Option<String>, String> {
+    panel::choose_file(app).await
+}
+
+#[tauri::command]
+pub fn quicklink_apps(index: State<'_, keyflow_apps::AppIndex>) -> Vec<keyflow_apps::AppEntry> {
+    index.snapshot().as_ref().clone()
+}
+
 /// Creates (`id` = `None`) or updates a quicklink, then hides the panel and confirms with a toast.
 #[tauri::command]
 pub async fn save_quicklink(
@@ -442,8 +493,9 @@ pub async fn save_quicklink(
     id: Option<String>,
     name: String,
     link: String,
+    application: Option<String>,
 ) -> Result<(), String> {
-    let created = quicklinks.save(id.as_deref(), &name, &link)?;
+    let created = quicklinks.save(id.as_deref(), &name, &link, application)?;
     panel::hide(&app);
     let title = if created {
         "Quicklink created"
