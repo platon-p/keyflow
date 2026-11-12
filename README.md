@@ -19,9 +19,8 @@ keyflow lives in the menu bar (no Dock icon). Press **⌥Space** to toggle the l
 
 Environment overrides for dev:
 
-- `KEYFLOW_HOTKEY=ctrl+alt+space pnpm dev` — use a different hotkey (e.g. if Raycast owns ⌥Space,
-  or another worktree's instance is running).
-- `KEYFLOW_DEV_PORT=1430 pnpm dev` — different Vite port, for running several worktrees at once.
+- `KEYFLOW_HOTKEY=ctrl+alt+space pnpm dev` — use a different hotkey (e.g. if Raycast owns ⌥Space).
+- `KEYFLOW_DEV_PORT=1430 pnpm dev` — use a different Vite port if the default is occupied.
 
 ## For contributors and agents
 

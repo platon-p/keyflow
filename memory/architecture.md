@@ -98,13 +98,13 @@ dev and release builds: `settings.json`, `positions.json`, `usage.json` (frecenc
 
 ## Gotchas
 
-- **Single instance:** a second keyflow process (e.g. `pnpm dev` in another worktree) exits and shows
+- **Single instance:** a second keyflow process exits and shows
   the first one's panel. Stop the running dev instance before starting another.
 - **Hotkey conflicts:** Carbon hotkeys don't fail when _another app_ (Raycast!) owns the combo — both
   fire and the other app steals focus, hiding our panel. The user runs Raycast; their keyflow hotkey is
   ⌃⌥Space (in `settings.json`). `KEYFLOW_HOTKEY` overrides it but also locks the recorder in Settings.
 - **Old builds vs migrated data:** a build older than a data migration misreads the new format (an old
-  build once wiped migrated `usage.json`). Don't run old `.app`s / stale worktrees against the live data
+  build once wiped migrated `usage.json`). Don't run old builds against the live data
   dir; reinstall from `main` instead.
 - **Accessibility is per binary:** clipboard paste (posted ⌘V) needs it; `target/debug/keyflow` and
   `/Applications/keyflow.app` are granted separately (macOS may need a keyflow restart after granting).

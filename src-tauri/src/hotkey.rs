@@ -3,7 +3,7 @@
 //!
 //! The launcher hotkey is Option+Space by default; changed in Settings and saved in `settings.json`.
 //! `KEYFLOW_HOTKEY` (e.g. `ctrl+alt+space`) overrides it and locks the setting, so a dev build can
-//! run next to another launcher or another worktree's instance.
+//! run next to another launcher.
 //!
 //! Every change goes through [`sync`], which re-registers all shortcuts. Registering goes through the
 //! global-shortcut plugin, which blocks on the main thread: never call [`set`], [`set_command`],

@@ -5,7 +5,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 const host = process.env.TAURI_DEV_HOST;
-// Per-worktree dev port, see scripts/dev.
+// Keep the Vite port in sync with the Tauri dev URL in scripts/dev.
 const port = Number(process.env.KEYFLOW_DEV_PORT ?? 1420);
 
 export default defineConfig(() => ({
