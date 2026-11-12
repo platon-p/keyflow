@@ -1,5 +1,5 @@
 ---
-description: Core agent workflow for keyflow (memory files, one feature per worktree)
+description: Core agent workflow for keyflow (memory files, one feature per branch)
 applyTo: "**"
 ---
 # keyflow — agent guide
@@ -9,8 +9,8 @@ keyflow is a keyboard-first Spotlight/Raycast-like launcher for macOS. Tauri 2 +
 
 ## Start here
 
-1. Run `scripts/context` (Claude runs it automatically at session start): current branch, worktrees,
-   uncommitted changes, feature index.
+1. Run `scripts/context` (Claude runs it automatically at session start): current branch, uncommitted
+   changes, feature index.
 2. Read `memory/README.md`, then `memory/architecture.md` (module map, decisions, **gotchas**), then the
    memory file of the feature you are touching.
 
@@ -24,25 +24,25 @@ requirements (quoted), agreed behavior, implementation, decisions, open items. A
    Behavior, planned Implementation, `Status: planned`). Ask the user only about choices that change
    behavior; record the answers. Trivial fixes can skip this but still update the file if behavior
    changes.
-2. **Isolate** — `scripts/wt new <id> [base]` → worktree `.claude/worktrees/<id>`, branch `change/<id>`.
-   Base on the branch the feature depends on if it isn't in `main` yet (see the index).
+2. **Branch** — create `change/<id>` from `main`, or from the branch the feature depends on if it
+   isn't in `main` yet (see the index).
 3. **Implement** — small, focused diffs. Keep the memory file current: Implementation, Decisions
    (including deviations found while coding), Open (manual checks not done). Set
    `Status: implemented — change/<id>`.
 4. **Verify** — `pnpm check` must pass. GUI behavior: list the manual checks under Open; ask the user to
    try them (see gotchas — don't drive the UI with synthetic keystrokes).
-5. **Land** — merge into `main` (PR once a remote exists), set `Status: merged`, `scripts/wt rm <id>`.
+5. **Land** — merge into `main` (PR once a remote exists), set `Status: merged`, and delete
+   the merged branch.
    When the user moves on to a new topic, that means the previous one is accepted: land it (unless
-   checks fail) before starting the new worktree — don't ask. Small follow-ups on the same feature stay
+   checks fail) before starting the new branch — don't ask. Small follow-ups on the same feature stay
    in its branch.
-6. **Try it** — the user tests in a running app: stop it, then `KEYFLOW_DEV_PORT=1430 pnpm dev` in the
-   worktree (the installed app must be quit first — single instance). "Install" = `pnpm tauri build`
-   on `main`, replace `/Applications/keyflow.app`, quit the running one, `open` it.
+6. **Try it** — the user tests in a running app: stop it, then `pnpm dev` on the feature branch
+   (the installed app must be quit first — single instance). "Install" = `pnpm tauri build` on `main`, replace `/Applications/keyflow.app`, quit the running one, `open` it.
 
 ## Commands
 
 - Setup: `scripts/bootstrap` (checks Node ≥ 22.12, `pnpm install`).
-- Run: `pnpm dev` — env `KEYFLOW_DEV_PORT=1430` (parallel worktrees). The launcher hotkey comes from
+- Run: `pnpm dev`. The launcher hotkey comes from
   Settings (the user's is ⌃⌥Space, saved in `settings.json`, shared by dev and release builds);
   `KEYFLOW_HOTKEY=…` overrides and locks it. Only one keyflow instance can run (single-instance).
 - Check: `pnpm check` = Prettier, ESLint, `tsc`, `cargo fmt --check`, `cargo clippy -D warnings`,
@@ -51,7 +51,7 @@ requirements (quoted), agreed behavior, implementation, decisions, open items. A
 
 ## Rules
 
-- One feature = one worktree = one branch. Don't mix unrelated work; never commit to `main` directly;
+- One feature = one branch. Don't mix unrelated work; never commit to `main` directly;
   never force-push shared branches.
 - Answer the user in Russian; code, commits and memory files in English.
 - Agent dependencies (MCP servers, skills, shared instructions) go through `apm.yml` + `apm install`.

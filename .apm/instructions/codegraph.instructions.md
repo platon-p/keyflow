@@ -12,5 +12,5 @@ A local code graph is available via the `codegraph` MCP server (`codegraph_explo
   `codegraph impact <sym>`.
 - Before changing a widely used symbol, check `codegraph impact <symbol>`.
 - To pick tests for a diff: `git diff --name-only main | codegraph affected --stdin --quiet`.
-- The index lives in `.codegraph/` (gitignored, per worktree) and auto-syncs while the MCP server runs.
+- The index lives in `.codegraph/` (gitignored) and auto-syncs while the MCP server runs.
   If results look stale: `codegraph sync`.

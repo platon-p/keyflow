@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install project dependencies. Run by `scripts/wt new` in every fresh worktree.
+# Install project dependencies.
 set -euo pipefail
 
 required="22.12.0"

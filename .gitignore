@@ -10,7 +10,6 @@
 !.env.example
 
 # Agents
-.claude/worktrees/
 .claude/settings.local.json
 .codegraph/
 apm_modules/

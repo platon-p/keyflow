@@ -28,9 +28,6 @@
 
       "Bash(scripts/context)",
       "Bash(scripts/bootstrap)",
-      "Bash(scripts/wt ls)",
-      "Bash(scripts/wt path:*)",
-      "Bash(scripts/wt new:*)",
 
       "Bash(pnpm install)",
       "Bash(pnpm check)",
@@ -49,7 +46,6 @@
       "Bash(git log:*)",
       "Bash(git show:*)",
       "Bash(git branch:*)",
-      "Bash(git worktree list:*)",
 
       "Bash(apm compile:*)",
       "Bash(apm list:*)"

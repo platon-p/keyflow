@@ -8,9 +8,6 @@ echo "## keyflow session context"
 echo
 echo "Branch: $(git branch --show-current 2>/dev/null || echo '?')  ($(pwd))"
 echo
-echo "### Worktrees"
-git worktree list 2>/dev/null | sed "s#$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null | xargs dirname)/##"
-echo
 changes="$(git status --short 2>/dev/null)"
 if [[ -n "$changes" ]]; then
   echo "### Uncommitted changes"

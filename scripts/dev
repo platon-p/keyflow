@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run `tauri dev` on a per-worktree port: KEYFLOW_DEV_PORT=1430 scripts/dev
+# Run `tauri dev` with an optional port override: KEYFLOW_DEV_PORT=1430 scripts/dev
 set -euo pipefail
 export KEYFLOW_DEV_PORT="${KEYFLOW_DEV_PORT:-1420}"
 exec pnpm tauri dev --config "{\"build\":{\"devUrl\":\"http://localhost:${KEYFLOW_DEV_PORT}\"}}" "$@"
