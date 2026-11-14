@@ -4,10 +4,10 @@
 use std::sync::Arc;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::hotkey::{self, Hotkey, HotkeyInfo};
-use crate::plugins::{self, Command, Origin, Plugins, Usage};
+use crate::plugins::{self, Command, History, Origin, Plugins, Usage};
 use crate::settings::{Layout, Settings};
 use crate::{drag, panel, settings_window, toast};
 use keyflow_macos::drag_out;
@@ -41,7 +41,13 @@ pub async fn search(
     });
     // Query-specific commands (a calculation's answer) come first.
     let mut results = plugins.query_commands(&app, &query, |p| !disabled.contains(p));
-    results.extend(ranked(&commands, &query, &usage, &hotkey));
+    results.extend(ranked(
+        &commands,
+        &query,
+        &usage,
+        &hotkey,
+        app.state::<History>().associated(&query).as_deref(),
+    ));
     Ok(SearchResponse {
         request_id,
         results,
@@ -49,10 +55,16 @@ pub async fn search(
 }
 
 /// `commands` matching `query`, best first, with their global shortcut labels.
-fn ranked(commands: &[Command], query: &str, usage: &Usage, hotkey: &Hotkey) -> Vec<Command> {
+fn ranked(
+    commands: &[Command],
+    query: &str,
+    usage: &Usage,
+    hotkey: &Hotkey,
+    associated: Option<&str>,
+) -> Vec<Command> {
     let now = plugins::now_secs();
     let mut results: Vec<Command> = usage.with(|u| {
-        plugins::rank(commands, query, |id| u.frecency(id, now))
+        plugins::rank_associated(commands, query, |id| u.frecency(id, now), associated)
             .into_iter()
             .cloned()
             .collect()
@@ -78,7 +90,7 @@ pub async fn search_quicklinks(
     commands.retain(|c| keyflow_quicklinks::is_link(&c.id));
     Ok(SearchResponse {
         request_id,
-        results: ranked(&commands, &query, &usage, &hotkey),
+        results: ranked(&commands, &query, &usage, &hotkey, None),
     })
 }
 
