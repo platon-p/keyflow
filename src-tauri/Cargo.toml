@@ -53,6 +53,7 @@ objc2-foundation = { workspace = true }
 objc2-app-kit = { workspace = true }
 rusqlite = { version = "0.41", features = ["bundled"] }
 fend-core = "1.5.9"
+flate2 = "1"
 keyflow-macos = { workspace = true }
 keyflow-plugin = { workspace = true }
 keyflow-qr = { workspace = true }

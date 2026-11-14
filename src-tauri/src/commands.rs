@@ -498,6 +498,19 @@ pub async fn quicklink_choose_file(app: AppHandle) -> Result<Option<String>, Str
 }
 
 #[tauri::command]
+pub async fn import_raycast(
+    app: AppHandle,
+    path: String,
+    password: String,
+) -> Result<crate::raycast_import::Report, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::raycast_import::import(&app, &path, &password)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 pub fn quicklink_apps(index: State<'_, keyflow_apps::AppIndex>) -> Vec<keyflow_apps::AppEntry> {
     index.snapshot().as_ref().clone()
 }

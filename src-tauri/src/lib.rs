@@ -8,6 +8,7 @@ mod notes_window;
 mod panel;
 mod plugins;
 mod positions;
+mod raycast_import;
 mod settings;
 mod settings_window;
 mod toast;
@@ -149,6 +150,7 @@ pub fn run() {
             commands::save_quicklink,
             commands::quicklink_apps,
             commands::quicklink_choose_file,
+            commands::import_raycast,
             commands::search_quicklink_apps,
             commands::quicklink_default_application,
             commands::notes_list,
