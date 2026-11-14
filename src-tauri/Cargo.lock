@@ -1972,6 +1972,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "fend-core",
+ "flate2",
  "keyflow-apps",
  "keyflow-calculator",
  "keyflow-clipboard",

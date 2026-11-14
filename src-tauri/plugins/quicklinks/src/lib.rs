@@ -85,6 +85,29 @@ impl Quicklinks {
         self.lock().iter().find(|q| q.id == id).cloned()
     }
 
+    /// Imports a stable source id once, without changing an existing quicklink.
+    pub fn import(&self, id: &str, name: &str, link: &str) -> Result<bool, String> {
+        let name = name.trim();
+        if name.is_empty() {
+            return Err("Name is required".to_owned());
+        }
+        let link = normalize_link(link)?;
+        let mut list = self.lock();
+        if list.iter().any(|q| q.id == id) {
+            return Ok(false);
+        }
+        let mut next = list.clone();
+        next.push(Quicklink {
+            id: id.to_owned(),
+            name: name.to_owned(),
+            link,
+            application: None,
+        });
+        self.persist(&next)?;
+        *list = next;
+        Ok(true)
+    }
+
     /// Creates (`id` = `None`) or updates a quicklink; returns whether it was created.
     pub fn save(
         &self,

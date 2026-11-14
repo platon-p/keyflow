@@ -10,8 +10,8 @@ use std::sync::{Mutex, MutexGuard};
 use objc2::runtime::{AnyObject, Bool};
 use objc2::{ClassType, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
-    NSPanel, NSPopUpMenuWindowLevel, NSResponder, NSWindow, NSWindowCollectionBehavior,
-    NSWindowStyleMask,
+    NSNormalWindowLevel, NSPanel, NSPopUpMenuWindowLevel, NSResponder, NSWindow,
+    NSWindowCollectionBehavior, NSWindowStyleMask,
 };
 use objc2_foundation::{NSObject, NSObjectProtocol};
 use serde::Serialize;
@@ -40,10 +40,19 @@ pub async fn choose_file(app: AppHandle) -> Result<Option<String>, String> {
     let (sender, receiver) = std::sync::mpsc::sync_channel(1);
     let handle = app.clone();
     if let Err(err) = app.run_on_main_thread(move || {
-        let result = macos::choose_file();
-        if let Ok(window) = window(&handle) {
-            let _ = with_ns_window(&window, |window| window.makeKeyWindow());
-        }
+        let result = window(&handle)
+            .map_err(|err| err.to_string())
+            .and_then(|panel| {
+                with_ns_window(&panel, |window| {
+                    let previous_level = window.level();
+                    window.setLevel(NSNormalWindowLevel);
+                    let result = macos::choose_file();
+                    window.setLevel(previous_level);
+                    window.makeKeyWindow();
+                    result
+                })
+                .map_err(|err| err.to_string())?
+            });
         handle
             .state::<ChoosingFile>()
             .0

@@ -12,6 +12,7 @@ import { EmojiView } from "./emojis/EmojiView";
 import { NotesView } from "./notes/NotesView";
 import { ResultList, rowId } from "./components/ResultList";
 import { QuicklinkForm } from "./quicklinks/QuicklinkForm";
+import { RaycastImport } from "./raycast/RaycastImport";
 import { QuicklinksView } from "./quicklinks/QuicklinksView";
 import { SearchField } from "./components/SearchField";
 import * as ipc from "./lib/ipc";
@@ -359,6 +360,8 @@ export default function App() {
         />
       ) : view?.view === "quicklink" ? (
         <QuicklinkForm key={`${viewSession}:${view.id ?? "new"}`} id={view.id} onBack={back} />
+      ) : view?.view === "raycast-import" ? (
+        <RaycastImport key={viewSession} onBack={back} />
       ) : (
         <>
           <SearchField

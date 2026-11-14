@@ -2,6 +2,11 @@
 // This is the only module that talks to @tauri-apps/api.
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWebview, type DragDropEvent } from "@tauri-apps/api/webview";
+
+export function onFileDrag(handler: (event: DragDropEvent) => void): Promise<UnlistenFn> {
+  return getCurrentWebview().onDragDropEvent((event) => handler(event.payload));
+}
 
 export function processId(): Promise<number> {
   return invoke<number>("process_id");
@@ -277,7 +282,7 @@ export function setCommandHidden(id: string, hidden: boolean): Promise<void> {
 // Panel views opened by commands (e.g. the clipboard history).
 
 export interface OpenView {
-  view: "clipboard" | "quicklinks" | "quicklink" | "emojis" | "notes";
+  view: "clipboard" | "quicklinks" | "quicklink" | "emojis" | "notes" | "raycast-import";
   /** What the view is about, e.g. the quicklink to edit (`null`: create one). */
   id: string | null;
 }
@@ -336,6 +341,18 @@ export function searchQuicklinkApps(query: string, defaultName: string): Promise
 
 export function quicklinkChooseFile(): Promise<string | null> {
   return invoke("quicklink_choose_file");
+}
+
+export interface RaycastImportReport {
+  quicklinksImported: number;
+  notesImported: number;
+  duplicatesSkipped: number;
+  unsupportedSkipped: number;
+  warnings: string[];
+}
+
+export function importRaycast(path: string, password: string): Promise<RaycastImportReport> {
+  return invoke("import_raycast", { path, password });
 }
 
 export function quicklinkApps(): Promise<{ name: string; path: string }[]> {
