@@ -17,7 +17,7 @@ pub use history::{History, Origin};
 pub use keyflow_plugin::{
     Action, After, CONFIGURE, Command, DISABLE, Plugin, command_id, now_secs,
 };
-pub use rank::rank;
+pub use rank::{rank, rank_associated};
 pub use usage::Usage;
 
 /// Added after every command's own actions, below a divider.

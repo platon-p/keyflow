@@ -68,6 +68,15 @@ pub fn rank<'a>(
     query: &str,
     frecency: impl Fn(&str) -> f64,
 ) -> Vec<&'a Command> {
+    rank_associated(entries, query, frecency, None)
+}
+
+pub fn rank_associated<'a>(
+    entries: &'a [Command],
+    query: &str,
+    frecency: impl Fn(&str) -> f64,
+    associated: Option<&str>,
+) -> Vec<&'a Command> {
     let query = query.trim();
     if query.is_empty() {
         let mut used: Vec<(f64, &Command)> = Vec::new();
@@ -101,13 +110,20 @@ pub fn rank<'a>(
             let score = patterns
                 .iter()
                 .filter_map(|p| p.score(Utf32Str::new(&entry.title, &mut buf), &mut matcher))
-                .max()?;
+                .max();
+            let score = match score {
+                Some(score) => score,
+                None if associated == Some(entry.id.as_str()) => 0,
+                None => return None,
+            };
             Some((f64::from(score) * boost(frecency(&entry.id)), entry))
         })
         .collect();
 
     scored.sort_by(|(sa, a), (sb, b)| {
-        sb.total_cmp(sa)
+        (associated == Some(b.id.as_str()))
+            .cmp(&(associated == Some(a.id.as_str())))
+            .then_with(|| sb.total_cmp(sa))
             .then_with(|| a.title.chars().count().cmp(&b.title.chars().count()))
             .then_with(|| by_name(a, b))
     });
@@ -192,6 +208,22 @@ mod tests {
     fn no_match_is_empty() {
         let apps = entries(&["Safari", "Notes"]);
         assert!(rank_plain(&apps, "zzz").is_empty());
+    }
+
+    #[test]
+    fn associated_command_leads_even_when_its_name_no_longer_matches() {
+        let apps = entries(&["Terminal", "Activity Monitor"]);
+        let results = rank_associated(
+            &apps,
+            "term",
+            |_| 0.0,
+            Some("/Applications/Activity Monitor.app"),
+        );
+        assert_eq!(names(&results), ["Activity Monitor", "Terminal"]);
+        assert_eq!(
+            names(&rank_associated(&apps, "term", |_| 0.0, Some("missing"))),
+            ["Terminal"]
+        );
     }
 
     #[test]
