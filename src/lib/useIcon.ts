@@ -17,6 +17,10 @@ const INSET_VIEWBOX = (() => {
 
 /** Icons drawn here instead of taken from a bundle (`builtin:<name>` keys). */
 const BUILTIN: Record<string, string> = {
+  quit: svg(
+    `<rect width="64" height="64" rx="14" fill="#d94b48"/>
+     <path d="M32 13v19M22 19a17 17 0 1 0 20 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
+  ),
   clipboard: svg(
     `<rect width="64" height="64" rx="14" fill="url(#g)"/>
      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">

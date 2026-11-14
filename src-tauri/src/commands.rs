@@ -15,6 +15,11 @@ use keyflow_macos::icon::IconCache;
 use keyflow_macos::with_ns_window;
 use keyflow_quicklinks::{Quicklink, Quicklinks};
 
+#[tauri::command]
+pub fn process_id() -> u32 {
+    std::process::id()
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchResponse {

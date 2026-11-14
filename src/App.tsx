@@ -49,6 +49,10 @@ function isWindowSurface(target: EventTarget, clientX: number): boolean {
 }
 
 export default function App() {
+  const [pid, setPid] = useState<number | null>(null);
+  useEffect(() => {
+    if (import.meta.env.DEV) void ipc.processId().then(setPid);
+  }, []);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ipc.Command[]>([]);
   // The query `results` were computed for (may trail `query` while a search is in flight).
@@ -382,6 +386,11 @@ export default function App() {
             />
           )}
           <footer className={styles.footer}>
+            {import.meta.env.DEV && (
+              <span className={styles.buildLabel}>
+                {import.meta.env.VITE_KEYFLOW_BUILD_LABEL} {pid !== null && `PID ${pid}`}
+              </span>
+            )}
             <span>
               <kbd>↵</kbd> Open
             </span>

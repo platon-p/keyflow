@@ -1,4 +1,4 @@
-//! The menu bar item: the only way to quit keyflow.
+//! The menu bar item.
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
