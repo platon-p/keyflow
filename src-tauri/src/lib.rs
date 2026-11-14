@@ -108,6 +108,7 @@ pub fn run() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
+            commands::process_id,
             commands::search,
             commands::run_command,
             commands::run_action,

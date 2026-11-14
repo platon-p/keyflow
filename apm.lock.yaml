@@ -2,6 +2,33 @@ lockfile_version: '1'
 apm_version: 0.32.0
 dependencies: []
 deployments:
+- kind: project-relative
+  target: claude
+  value: .claude/rules/agent-workflow.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:06cea76f91aa0579fec9eb906576356c5b48e2c4fc915f253080af14f5f50af6
+- kind: project-relative
+  target: claude
+  value: .claude/rules/codegraph.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:363dffa9ecd3e658ee31d4d5c9fb016106af2602ef3a520f56d1611b2d8cbea6
+- kind: project-relative
+  target: claude
+  value: .claude/rules/stack.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:5ec849acb3e31ae9d7eec1149fdf3361a05b8e0c6b6086cbf45451b7fd15ca67
 - kind: uri
   target: mcp
   value: codegraph
@@ -36,3 +63,11 @@ mcp_target_servers:
   - codegraph
   codex:
   - codegraph
+local_deployed_files:
+- .claude/rules/agent-workflow.md
+- .claude/rules/codegraph.md
+- .claude/rules/stack.md
+local_deployed_file_hashes:
+  .claude/rules/agent-workflow.md: sha256:06cea76f91aa0579fec9eb906576356c5b48e2c4fc915f253080af14f5f50af6
+  .claude/rules/codegraph.md: sha256:363dffa9ecd3e658ee31d4d5c9fb016106af2602ef3a520f56d1611b2d8cbea6
+  .claude/rules/stack.md: sha256:5ec849acb3e31ae9d7eec1149fdf3361a05b8e0c6b6086cbf45451b7fd15ca67

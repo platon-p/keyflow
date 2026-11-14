@@ -3,6 +3,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
+export function processId(): Promise<number> {
+  return invoke<number>("process_id");
+}
+
 /** A plugin command, as search returns it (src-tauri/src/plugins/mod.rs). */
 export interface Command {
   /** `<plugin>:<key>`, unique. */

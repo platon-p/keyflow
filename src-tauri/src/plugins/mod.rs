@@ -5,6 +5,7 @@
 //! they reach the app only through its [`keyflow_plugin::Host`] (`crate::host`).
 
 mod history;
+mod keyflow;
 mod rank;
 mod usage;
 
@@ -48,6 +49,7 @@ impl Plugins {
     ) -> Self {
         Self {
             list: vec![
+                Box::new(keyflow::KeyflowPlugin),
                 Box::new(keyflow_calculator::CalculatorPlugin::new(rates)),
                 Box::new(keyflow_apps::AppsPlugin),
                 Box::new(keyflow_system_settings::SystemSettingsPlugin::default()),

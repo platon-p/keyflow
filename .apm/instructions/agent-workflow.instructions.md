@@ -36,8 +36,10 @@ requirements (quoted), agreed behavior, implementation, decisions, open items. A
    When the user moves on to a new topic, that means the previous one is accepted: land it (unless
    checks fail) before starting the new branch — don't ask. Small follow-ups on the same feature stay
    in its branch.
-6. **Try it** — the user tests in a running app: stop it, then `pnpm dev` on the feature branch
-   (the installed app must be quit first — single instance). "Install" = `pnpm tauri build` on `main`, replace `/Applications/keyflow.app`, quit the running one, `open` it.
+6. **Try it** — before handing GUI changes to the user for testing, stop the running keyflow instance,
+   start `VITE_KEYFLOW_BUILD_LABEL=<feature> pnpm dev` on the feature branch, and verify the new process
+   is running (single instance). Tell the user the label to check. "Install" = `pnpm tauri build` on
+   `main`, replace `/Applications/keyflow.app`, quit the running one, `open` it.
 
 ## Commands
 
