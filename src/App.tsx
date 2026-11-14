@@ -21,6 +21,18 @@ import styles from "./App.module.css";
 
 /** How long Cmd must be held before row numbers appear. */
 const HINT_DELAY_MS = 100;
+const HISTORY_KEY = "query-history";
+
+function loadHistory(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]");
+    return Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Whether a press on `target` at `clientX` grabs the window: everything except the search field,
@@ -58,6 +70,9 @@ export default function App() {
   const inputRef = useRef<HTMLInputElement>(null);
   const dragging = useRef(false);
   const queryRef = useRef("");
+  const history = useRef<string[]>(loadHistory());
+  const historyIndex = useRef<number | null>(null);
+  const queryEdited = useRef(false);
   // Responses for anything but the latest request are dropped.
   const lastRequest = useRef(0);
   const [prepared, setPrepared] = useState<number | null>(null);
@@ -80,10 +95,41 @@ export default function App() {
   }
 
   function changeQuery(q: string) {
+    historyIndex.current = null;
+    queryEdited.current = true;
+    searchFor(q);
+  }
+
+  function searchFor(q: string) {
     queryRef.current = q;
     setQuery(q);
     setError(null);
     runSearch(q);
+  }
+
+  function rememberQuery() {
+    const q = queryRef.current;
+    if (!queryEdited.current || !q.trim() || history.current.at(-1) === q) return;
+    queryEdited.current = false;
+    history.current.push(q);
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.current));
+    } catch {
+      // Keep history available for this session if persistent storage is unavailable.
+    }
+  }
+
+  function navigateHistory(direction: -1 | 1) {
+    queryEdited.current = false;
+    const next = Math.max(
+      0,
+      Math.min(
+        history.current.length,
+        (historyIndex.current ?? history.current.length) + direction,
+      ),
+    );
+    historyIndex.current = next === history.current.length ? null : next;
+    searchFor(history.current[next] ?? "");
   }
 
   function open(index: number) {
@@ -135,6 +181,8 @@ export default function App() {
       setActionsFor(null);
       setViews(preparation.view ? [preparation.view] : []);
       queryRef.current = "";
+      historyIndex.current = null;
+      queryEdited.current = false;
       setQuery("");
       setError(null);
       setResults([]);
@@ -152,7 +200,9 @@ export default function App() {
         if (preparation) void prepare(preparation);
       });
     const updated = ipc.onIndexUpdated(() => runSearch(queryRef.current));
+    const hidden = ipc.onPanelHidden(rememberQuery);
     const opened = ipc.onOpenView((v) => {
+      rememberQuery();
       hideHints();
       setActionsFor(null);
       // The same view again (e.g. its global shortcut) replaces itself instead of stacking.
@@ -163,6 +213,7 @@ export default function App() {
       window.removeEventListener("blur", hideHints);
       void preparing.then((unlisten) => unlisten());
       void updated.then((unlisten) => unlisten());
+      void hidden.then((unlisten) => unlisten());
       void opened.then((unlisten) => unlisten());
     };
     // Subscribe once; handlers read the latest query through queryRef.
@@ -235,6 +286,17 @@ export default function App() {
       runAction(current, selected, action);
     } else if (e.metaKey && digit) {
       open(firstVisible + Number(digit) - 1);
+    } else if (
+      ((e.key === "ArrowUp" && (selected === 0 || historyIndex.current !== null)) ||
+        (e.metaKey && e.code === "KeyP")) &&
+      (!query || historyIndex.current !== null)
+    ) {
+      navigateHistory(-1);
+    } else if (
+      (e.key === "ArrowDown" || (e.metaKey && e.code === "KeyN")) &&
+      historyIndex.current !== null
+    ) {
+      navigateHistory(1);
     } else if (e.key === "ArrowDown" || (e.ctrlKey && e.code === "KeyN")) {
       setSelected(moveSelection(selected, 1, results.length));
     } else if (e.key === "ArrowUp" || (e.ctrlKey && e.code === "KeyP")) {

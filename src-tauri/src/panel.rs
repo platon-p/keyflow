@@ -272,6 +272,7 @@ pub fn hide(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         handle.state::<Presentation>().lock().pending = None;
+        let _ = handle.emit_to(LABEL, "panel-hidden", ());
         let _ = with_ns_window(&window, |ns_window| {
             ns_window.orderOut(None);
             ns_window.setAlphaValue(1.0);
