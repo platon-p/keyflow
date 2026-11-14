@@ -80,6 +80,11 @@ export function hidePanel(): Promise<void> {
   return invoke("hide_panel");
 }
 
+/** The panel was hidden, regardless of how it was dismissed. */
+export function onPanelHidden(handler: () => void): Promise<UnlistenFn> {
+  return listen("panel-hidden", handler);
+}
+
 export interface PanelPreparation {
   id: number;
   view: OpenView | null;

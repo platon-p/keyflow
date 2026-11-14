@@ -13,6 +13,7 @@ update it in the same commit as the code.
 | [quick-open.md](quick-open.md)               | Cmd+1…9 quick open, number hints with animation                               | merged  |
 | [window-drag.md](window-drag.md)             | Movable panel, guides, snapping + haptics, remembered position, drag apps out | merged  |
 | [usage-ranking.md](usage-ranking.md)         | Frequently used apps ranked higher (frecency), run log                        | merged  |
+| [query-history.md](query-history.md)         | Recall previous root search queries                                           | merged  |
 | [settings.md](settings.md)                   | Settings window: General (hotkey recorder), Extensions table, look            | merged  |
 | [clipboard-history.md](clipboard-history.md) | Clipboard History plugin: text/images/files, paste, pin, drag, favicons       | merged  |
 | [command-shortcuts.md](command-shortcuts.md) | Global per-command shortcuts, Shortcut column in Extensions, panel hint       | merged  |
