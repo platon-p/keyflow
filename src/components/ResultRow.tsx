@@ -98,6 +98,7 @@ export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
           ) : (
             <span className={styles.icon} />
           )}
+          {command.running && <span className={styles.running} aria-label="Running" />}
           <span className={styles.nameGroup}>
             <span className={styles.name}>{command.title}</span>
             {command.shortcut && (

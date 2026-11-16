@@ -53,6 +53,7 @@ pub async fn search(
         &hotkey,
         app.state::<History>().associated(&query).as_deref(),
     ));
+    keyflow_apps::mark_running(&mut results);
     Ok(SearchResponse {
         request_id,
         results,
@@ -473,6 +474,7 @@ pub async fn search_quicklink_apps(
             file: None,
             actions: Vec::new(),
             shortcut: None,
+            running: false,
             card: None,
         })
         .collect();
@@ -484,6 +486,7 @@ pub async fn search_quicklink_apps(
         file: None,
         actions: Vec::new(),
         shortcut: None,
+        running: false,
         card: None,
     });
     Ok(plugins::rank(&entries, &query, |_| 0.0)

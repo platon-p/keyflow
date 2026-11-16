@@ -24,6 +24,7 @@ impl Plugin for KeyflowPlugin {
                 file: None,
                 actions: Vec::new(),
                 shortcut: None,
+                running: false,
                 card: None,
             },
             Command {
@@ -34,6 +35,7 @@ impl Plugin for KeyflowPlugin {
                 file: None,
                 actions: Vec::new(),
                 shortcut: None,
+                running: false,
                 card: None,
             },
         ]
