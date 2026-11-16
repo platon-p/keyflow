@@ -53,6 +53,17 @@
   transition: opacity 100ms ease-out;
 }
 
+/* The dot fits in the existing row padding beneath the icon. */
+.running {
+  position: absolute;
+  left: 24px;
+  bottom: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
 .nameGroup {
   flex: 1;
   min-width: 0;

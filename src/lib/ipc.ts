@@ -27,6 +27,8 @@ export interface Command {
   actions: Action[];
   /** Label of the command's global shortcut, e.g. "⌃⌥T". */
   shortcut: string | null;
+  /** Whether this application is currently running. */
+  running: boolean;
   /** Shown as a full-width card instead of a row (a calculation's answer). */
   card: { question: string; answer: string } | null;
 }

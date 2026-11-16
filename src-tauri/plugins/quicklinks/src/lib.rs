@@ -294,6 +294,7 @@ impl Plugin for QuicklinksPlugin {
             file: None,
             actions: Vec::new(),
             shortcut: None,
+            running: false,
             card: None,
         };
         let search = Command {
@@ -312,6 +313,7 @@ impl Plugin for QuicklinksPlugin {
                 file: None,
                 actions: Vec::new(),
                 shortcut: None,
+                running: false,
                 card: None,
             }))
             .collect()

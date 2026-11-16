@@ -326,6 +326,7 @@ impl Plugin for CalculatorPlugin {
                 let answer = group_digits(&answer);
                 Command {
                     id: command_id(ID, &answer),
+                    running: false,
                     card: Some(Card {
                         question: group_digits(query.trim()),
                         answer: answer.clone(),

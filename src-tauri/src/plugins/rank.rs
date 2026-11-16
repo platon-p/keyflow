@@ -149,6 +149,7 @@ mod tests {
                 file: None,
                 actions: Vec::new(),
                 shortcut: None,
+                running: false,
                 card: None,
             })
             .collect();

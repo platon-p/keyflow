@@ -26,6 +26,8 @@ pub struct Command {
     pub actions: Vec<Action>,
     /// Label of the command's global shortcut (e.g. `⌃⌥T`). Filled by search.
     pub shortcut: Option<String>,
+    /// Whether this application is currently running.
+    pub running: bool,
     /// Shown as a full-width card instead of a row (a calculation's answer).
     pub card: Option<Card>,
 }

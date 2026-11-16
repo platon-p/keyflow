@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager};
 use keyflow_plugin::{Action, After, Command, Plugin, command_id, default_actions};
 
 pub use index::{AppEntry, AppIndex};
+pub use launch::mark_running;
 
 pub const ID: &str = "apps";
 
@@ -40,6 +41,7 @@ impl Plugin for AppsPlugin {
                 file: Some(entry.path.clone()),
                 actions: Vec::new(),
                 shortcut: None,
+                running: false,
                 card: None,
             })
             .collect()

@@ -31,6 +31,24 @@ fn bundle_path(app: &NSRunningApplication) -> Option<String> {
     Some(app.bundleURL()?.path()?.to_string())
 }
 
+/// Marks the app commands whose bundle is currently running.
+pub fn mark_running(commands: &mut [keyflow_plugin::Command]) {
+    autoreleasepool(|_| {
+        let paths: Vec<_> = NSWorkspace::sharedWorkspace()
+            .runningApplications()
+            .iter()
+            .filter_map(|app| bundle_path(&app))
+            .collect();
+        for command in commands {
+            if let Some(path) = command.file.as_deref() {
+                command.running = paths
+                    .iter()
+                    .any(|running| same_path(Path::new(running), Path::new(path)));
+            }
+        }
+    });
+}
+
 /// Hides every running instance of the app at `path` (like ⌘H). Errors if it isn't running.
 pub fn hide(path: &str) -> Result<(), String> {
     autoreleasepool(|_| {

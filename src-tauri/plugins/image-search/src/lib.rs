@@ -45,6 +45,7 @@ impl Plugin for ImageSearchPlugin {
             file: None,
             actions: Vec::new(),
             shortcut: None,
+            running: false,
             card: None,
         }]
     }
