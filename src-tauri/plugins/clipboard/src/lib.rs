@@ -302,9 +302,13 @@ fn title(item: &Item) -> String {
 
 pub fn list(app: &AppHandle, query: &str) -> Result<Vec<Summary>, String> {
     let clipboard = app.state::<Clipboard>();
+    let query = query.trim();
+    let image_query = query.to_ascii_lowercase();
     let items = clipboard
         .store()?
-        .list(query.trim(), LIST_LIMIT)
+        .list(query, LIST_LIMIT, |item| {
+            title(item).to_ascii_lowercase().contains(&image_query)
+        })
         .map_err(|e| e.to_string())?;
     Ok(items
         .into_iter()

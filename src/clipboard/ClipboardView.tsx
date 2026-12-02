@@ -28,6 +28,9 @@ function actionsFor(item: ipc.ClipboardSummary): ipc.Action[] {
     PASTE,
     { id: "paste-keep-open", title: "Paste and Keep Window Open", shortcut: "alt+Enter" },
     { id: "copy", title: "Copy to Clipboard", shortcut: "super+Enter" },
+    ...(item.kind === "text"
+      ? []
+      : [{ id: "preview", title: "Quick Preview", shortcut: "super+KeyY" }]),
     { id: "pin", title: item.pinned ? "Unpin" : "Pin", shortcut: "shift+super+KeyP" },
     { id: "delete", title: "Delete", shortcut: "control+KeyX" },
   ];
@@ -138,6 +141,9 @@ export function ClipboardView({ onBack }: Props) {
       }
       case "copy":
         ipc.clipboardCopy(item.id).catch(fail);
+        break;
+      case "preview":
+        ipc.clipboardQuickPreview(item.id).catch(fail);
         break;
       case "pin":
         ipc.clipboardPin(item.id, !item.pinned).catch(fail);

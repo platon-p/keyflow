@@ -153,10 +153,14 @@ impl Store {
         Ok(())
     }
 
-    /// Items whose text (or file paths) contain `query` (case-insensitive for ASCII; all items when
-    /// empty): pinned first, then most recently copied. Texts are cut to the first few hundred
-    /// characters.
-    pub fn list(&self, query: &str, limit: usize) -> rusqlite::Result<Vec<Item>> {
+    /// Searches text and file paths, with image matching supplied by the caller. Pinned items come
+    /// first, then the most recently copied. Texts are cut to the first few hundred characters.
+    pub fn list(
+        &self,
+        query: &str,
+        limit: usize,
+        mut image_matches: impl FnMut(&Item) -> bool,
+    ) -> rusqlite::Result<Vec<Item>> {
         let pattern = format!(
             "%{}%",
             query
@@ -168,15 +172,16 @@ impl Store {
             "SELECT id, kind, substr(text, 1, ?3), image, width, height, bytes, source_name,
                     source_path, created, copied, pinned
              FROM items
-             WHERE ?1 = '' OR text LIKE ?2 ESCAPE '\\'
-             ORDER BY pinned DESC, copied DESC
-             LIMIT ?4",
+             WHERE ?1 = '' OR text LIKE ?2 ESCAPE '\\' OR kind = 'image'
+             ORDER BY pinned DESC, copied DESC",
         )?;
-        let rows = stmt.query_map(
-            params![query, pattern, LIST_TEXT_CHARS, limit as i64],
-            row_to_item,
-        )?;
-        rows.collect()
+        let rows = stmt.query_map(params![query, pattern, LIST_TEXT_CHARS], row_to_item)?;
+        rows.filter(|row| match row {
+            Ok(item) if !query.is_empty() && item.kind == Kind::Image => image_matches(item),
+            _ => true,
+        })
+        .take(limit)
+        .collect()
     }
 
     pub fn get(&self, id: i64) -> rusqlite::Result<Option<Item>> {
@@ -270,7 +275,11 @@ mod tests {
 
     fn texts(store: &Store, query: &str) -> Vec<String> {
         store
-            .list(query, 100)
+            .list(query, 100, |item| {
+                crate::title(item)
+                    .to_ascii_lowercase()
+                    .contains(&query.to_ascii_lowercase())
+            })
             .unwrap()
             .into_iter()
             .filter_map(|i| i.text)
@@ -298,6 +307,41 @@ mod tests {
         assert_eq!(texts(&s, "WORLD"), ["hello world"]);
         // `%` is matched literally.
         assert_eq!(texts(&s, "0%"), ["other 100%"]);
+    }
+
+    #[test]
+    fn searches_image_titles_before_limiting_results() {
+        let s = Store::in_memory().unwrap();
+        let image = |hash, width, height| NewItem {
+            kind: Kind::Image,
+            text: None,
+            image: Some(format!("{hash}.png")),
+            width,
+            height,
+            bytes: None,
+            hash,
+            source_name: None,
+            source_path: None,
+        };
+        let (older, _) = s.add(&image(1, Some(1280), Some(720)), NOW).unwrap();
+        let (newer, _) = s.add(&image(2, Some(1920), Some(1080)), NOW + 1).unwrap();
+        s.set_pinned(older, true).unwrap();
+        s.add(&text("image in text", 3), NOW + 2).unwrap();
+        let search = |query: &str, limit| {
+            s.list(query, limit, |item| {
+                crate::title(item)
+                    .to_ascii_lowercase()
+                    .contains(&query.to_ascii_lowercase())
+            })
+            .unwrap()
+            .into_iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>()
+        };
+        assert_eq!(search("IMA", 2), [older, 3]);
+        assert_eq!(search("1280×720", 1), [older]);
+        assert_eq!(search("1920×1080", 1), [newer]);
+        assert!(search("1280x720", 10).is_empty());
     }
 
     #[test]
