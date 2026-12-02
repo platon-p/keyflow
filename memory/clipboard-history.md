@@ -4,6 +4,9 @@ Status: merged
 
 ## Requirements
 
+- Search must find image entries by their displayed `Image …` title, including partial matches and dimensions.
+- «Добавь в clipboard просмотрщик действие cmd y - quick preview»; use system Quick Look for images and files. The preview should behave like Finder, with no separate Dock app and above keyflow.
+
 - «Сделай колонку элементов clipboard history на 20% уже и строку элемента на 20% выше»
 - «сделай текст элемента крупнее»; «сделай нормальный курсор (в правой части, preview)
   если содержимое элемента - текст (хочется удобно выделять)».
@@ -19,6 +22,9 @@ Status: merged
   - **List + preview** layout (Raycast-like).
 
 ## Behavior
+
+- Image titles participate in history search, including `Image` and displayed dimensions.
+- ⌘Y / Quick Preview opens the selected image or files in macOS Quick Look. Space or ⌘Y closes the preview and returns to keyflow; clicking another window closes both. Clicking inside the preview keeps it open.
 
 - A **Clipboard** plugin with one command, **Clipboard History**. Running it (from results, or its
   global shortcut from Extensions — e.g. ⇧⌘V) opens the history view in the panel (the panel shows
@@ -58,6 +64,9 @@ Status: merged
   asking — privacy).
 
 ## Implementation
+
+- Quick Preview uses the in-process macOS `QLPreviewPanel` with the stored image path or copied file paths; the launcher supplies its data source through the responder chain. While it is open, a global mouse-down monitor dismisses both windows on a click outside the preview; the monitor is removed when the preview closes.
+- Quick Look uses the launcher's non-activating panel behavior, and a local key monitor handles ⌘Y before Quick Look's own shortcut handling. The monitor is removed on close.
 
 - `src-tauri/plugins/clipboard/`: `lib.rs` (plugin, managed `Clipboard` state, monitor thread,
   record / list / detail / copy / paste / pin / delete), `store.rs` (SQLite via `rusqlite` bundled:
@@ -119,6 +128,10 @@ Status: merged
 ## Open
 
 Manual checks (not done):
+
+- Search for `image`, a partial title, and displayed image dimensions; confirm matching images and text entries appear in the expected order.
+- Select an image or file item and invoke ⌘Y or Quick Preview from ⌘K; check that the system preview appears above keyflow without a separate Dock app, closes, and returns focus to keyflow.
+- Press ⌘Y repeatedly: Quick Preview alternates between open and closed, Clipboard History remains open, and the previous app does not receive the shortcut. Check ⌘Y → Space → ⌘Y repeatedly, clicking inside the preview, clicking another app, and pasting into the previous app.
 
 - Check the narrower list and taller rows in the running app, including long titles and keyboard scrolling.
 - Click/select long preview text → ↑↓ selects neighbouring history items; ⌘C copies selected text.

@@ -416,6 +416,25 @@ pub fn clipboard_drag_out(app: AppHandle, id: i64) {
     });
 }
 
+/// Opens file-backed clipboard items in the system Quick Look preview.
+#[tauri::command]
+pub fn clipboard_quick_preview(app: AppHandle, id: i64) -> Result<(), String> {
+    let keyflow_macos::drag_out::Payload::Files(paths) = keyflow_clipboard::drag_payload(&app, id)?
+    else {
+        return Err("Quick Preview is only available for files and images".to_owned());
+    };
+    if paths.is_empty() {
+        return Err("No files to preview".to_owned());
+    }
+    let handle = app.clone();
+    app.run_on_main_thread(move || {
+        if let Err(err) = panel::quick_preview(&handle, paths) {
+            log::warn!("could not open Quick Preview: {err}");
+        }
+    })
+    .map_err(|err| err.to_string())
+}
+
 /// Data URL of a link's site icon (fetched from the site, cached).
 #[tauri::command]
 pub async fn clipboard_favicon(app: AppHandle, url: String) -> Result<String, String> {

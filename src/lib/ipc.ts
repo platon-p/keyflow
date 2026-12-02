@@ -416,6 +416,11 @@ export interface ClipboardDetail {
   pinned: boolean;
 }
 
+/** Open an image or file item in macOS Quick Look. */
+export function clipboardQuickPreview(id: number): Promise<void> {
+  return invoke("clipboard_quick_preview", { id });
+}
+
 /** Pinned first, then most recently copied; filtered by `query` (text and file paths). */
 export function clipboardItems(query: string): Promise<ClipboardSummary[]> {
   return invoke<ClipboardSummary[]>("clipboard_items", { query });

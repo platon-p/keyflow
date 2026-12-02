@@ -91,7 +91,7 @@ pub fn run() {
         })
         .on_window_event(|window, event| match (window.label(), event) {
             (panel::LABEL, WindowEvent::Focused(false)) => {
-                if !panel::choosing_file(window.app_handle()) {
+                if !panel::choosing_file(window.app_handle()) && !panel::quick_look_active() {
                     panel::hide(window.app_handle());
                 }
             }
@@ -141,6 +141,7 @@ pub fn run() {
             commands::clipboard_pin,
             commands::clipboard_delete,
             commands::clipboard_drag_out,
+            commands::clipboard_quick_preview,
             commands::clipboard_favicon,
             commands::emoji_grid,
             commands::emoji_paste,
