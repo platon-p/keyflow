@@ -23,27 +23,68 @@
 /* A calculation: question → answer, large, over the full width (as in Raycast). */
 .card {
   gap: 0;
-  min-height: 96px;
+  min-height: 136px;
   margin-bottom: 6px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 1px solid var(--border);
 }
 
 .cardSide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  font-size: 26px;
+  font-size: 32px;
   font-weight: 500;
   text-align: center;
+}
+
+.cardValue {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cardLabel {
+  box-sizing: border-box;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--hint-bg);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.2;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .cardArrow {
+  position: relative;
   flex: none;
+  width: 112px;
   color: var(--text-muted);
-  font-size: 22px;
+  font-size: 28px;
+  text-align: center;
+}
+
+.rateAge {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: max-content;
+  max-width: 100%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .icon {

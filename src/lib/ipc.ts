@@ -30,7 +30,18 @@ export interface Command {
   /** Whether this application is currently running. */
   running: boolean;
   /** Shown as a full-width card instead of a row (a calculation's answer). */
-  card: { question: string; answer: string } | null;
+  card: {
+    question: string;
+    answer: string;
+    /** Unit or currency code of a simple input, when recognized. */
+    questionUnit?: string | null;
+    /** Unit or currency code of the computed result, when recognized. */
+    answerUnit?: string | null;
+    /** Unix seconds of the rate provider's last update, when known. */
+    rateUpdated?: number | null;
+    /** Unix seconds when the rate table was downloaded. */
+    rateFetched?: number | null;
+  } | null;
 }
 
 export interface Action {

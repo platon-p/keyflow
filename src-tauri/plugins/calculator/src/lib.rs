@@ -6,15 +6,15 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use fend_core::{Context, ExchangeRateFnV2, ExchangeRateFnV2Options, Interrupt};
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
-use keyflow_macos::http;
 use keyflow_macos::pasteboard::{self, Contents};
+use keyflow_macos::{http, locale};
 use keyflow_plugin::{Action, Card, Command, OPEN, Plugin, ToastKind, command_id, host, now_secs};
 
 pub const ID: &str = "calculator";
@@ -32,6 +32,9 @@ const RATES_TIMEOUT: Duration = Duration::from_secs(10);
 struct RateTable {
     /// When they were fetched (unix seconds).
     fetched: u64,
+    /// When the provider last updated these rates (absent in older caches).
+    #[serde(default)]
+    updated: Option<u64>,
     rates: HashMap<String, f64>,
 }
 
@@ -39,14 +42,18 @@ struct RateTable {
 #[derive(Deserialize)]
 struct RatesResponse {
     rates: HashMap<String, f64>,
+    #[serde(default)]
+    time_last_update_unix: Option<u64>,
 }
 
 /// Managed by the plugin: the cached rates and their refresh.
 pub struct Rates {
     app: AppHandle,
     file: Option<PathBuf>,
-    table: Mutex<RateTable>,
+    table: Mutex<Arc<RateTable>>,
     fetching: AtomicBool,
+    /// Attempt to replace a legacy cache once, even when its fetch time is still fresh.
+    legacy_refresh_attempted: AtomicBool,
 }
 
 impl Rates {
@@ -61,33 +68,36 @@ impl Rates {
         Arc::new(Self {
             app,
             file,
-            table: Mutex::new(table),
+            table: Mutex::new(Arc::new(table)),
             fetching: AtomicBool::new(false),
+            legacy_refresh_attempted: AtomicBool::new(false),
         })
     }
 
-    fn lock(&self) -> MutexGuard<'_, RateTable> {
+    fn lock(&self) -> MutexGuard<'_, Arc<RateTable>> {
         match self.table.lock() {
             Ok(guard) => guard,
             Err(poisoned) => poisoned.into_inner(),
         }
     }
 
-    /// Units of `currency` per 1 USD, if known. Starts a refresh when the rates are missing or old.
-    fn rate(self: &Arc<Self>, currency: &str) -> Option<f64> {
-        let (rate, stale) = {
+    /// Capture one rate table for an evaluation and refresh stale data in the background.
+    fn snapshot(self: &Arc<Self>) -> Arc<RateTable> {
+        let (snapshot, stale, missing_update_time) = {
             let table = self.lock();
             let stale = now_secs().saturating_sub(table.fetched) > RATES_MAX_AGE_SECS;
-            (table.rates.get(currency).copied(), stale)
+            (Arc::clone(&table), stale, table.updated.is_none())
         };
-        if stale && !self.fetching.swap(true, Ordering::SeqCst) {
+        let refresh_legacy =
+            missing_update_time && !self.legacy_refresh_attempted.swap(true, Ordering::SeqCst);
+        if (stale || refresh_legacy) && !self.fetching.swap(true, Ordering::SeqCst) {
             let rates = Arc::clone(self);
             std::thread::spawn(move || {
                 rates.refresh();
                 rates.fetching.store(false, Ordering::SeqCst);
             });
         }
-        rate
+        snapshot
     }
 
     fn refresh(&self) {
@@ -104,6 +114,7 @@ impl Rates {
         };
         let table = RateTable {
             fetched: now_secs(),
+            updated: response.time_last_update_unix.filter(|time| *time > 0),
             rates: response.rates,
         };
         if let Some(file) = &self.file
@@ -113,13 +124,49 @@ impl Rates {
         {
             log::warn!("could not cache exchange rates: {err}");
         }
-        *self.lock() = table;
+        *self.lock() = Arc::new(table);
         // The panel re-runs its query, so a conversion typed before the rates arrived shows up.
         host(&self.app).commands_changed();
     }
 }
 
-struct RateHandler(Arc<Rates>);
+/// Each evaluation retains the exact table used, even if a refresh finishes midway.
+#[derive(Default)]
+struct UsedRates {
+    table: OnceLock<Arc<RateTable>>,
+    used: AtomicBool,
+}
+
+impl UsedRates {
+    fn lookup(&self, currency: &str, snapshot: impl FnOnce() -> Arc<RateTable>) -> Option<f64> {
+        let rate = self
+            .table
+            .get_or_init(snapshot)
+            .rates
+            .get(currency)
+            .copied()?;
+        self.used.store(true, Ordering::Relaxed);
+        Some(rate)
+    }
+
+    fn timestamps(&self) -> (Option<u64>, Option<u64>) {
+        if !self.used.load(Ordering::Relaxed) {
+            return (None, None);
+        }
+        let Some(table) = self.table.get() else {
+            return (None, None);
+        };
+        match table.updated {
+            Some(updated) => (Some(updated), None),
+            None => (None, (table.fetched > 0).then_some(table.fetched)),
+        }
+    }
+}
+
+struct RateHandler {
+    rates: Arc<Rates>,
+    used: Arc<UsedRates>,
+}
 
 impl ExchangeRateFnV2 for RateHandler {
     fn relative_to_base_currency(
@@ -127,8 +174,8 @@ impl ExchangeRateFnV2 for RateHandler {
         currency: &str,
         _options: &ExchangeRateFnV2Options,
     ) -> Result<f64, Box<dyn std::error::Error + Send + Sync + 'static>> {
-        self.0
-            .rate(currency)
+        self.used
+            .lookup(currency, || self.rates.snapshot())
             .ok_or_else(|| format!("no exchange rate for {currency}").into())
     }
 }
@@ -143,29 +190,147 @@ impl Interrupt for Deadline {
 
 pub struct CalculatorPlugin {
     context: Context,
+    rates: Arc<Rates>,
 }
 
 impl CalculatorPlugin {
     pub fn new(rates: Arc<Rates>) -> Self {
-        let mut context = Context::new();
-        context.set_exchange_rate_handler_v2(RateHandler(rates));
-        Self { context }
+        Self {
+            context: Context::new(),
+            rates,
+        }
     }
 
     /// The answer to `query`, if it is a calculation.
-    fn answer(&self, query: &str) -> Option<String> {
+    fn answer(&self, query: &str) -> Option<(String, Option<u64>, Option<u64>)> {
         let query = query.trim();
         // Plain words ("safari", "m") would evaluate as units or constants.
         if !query.chars().any(|c| c.is_ascii_digit()) {
             return None;
         }
         let deadline = Deadline(Instant::now() + BUDGET);
-        let expression = group_divisor_units(query);
-        let result =
-            fend_core::evaluate_preview_with_interrupt(&expression, &self.context, &deadline);
+        let expression = default_conversion(
+            query,
+            locale::currency_code().as_deref(),
+            locale::is_currency_code,
+        )
+        .unwrap_or_else(|| group_divisor_units(query));
+        let used = Arc::new(UsedRates::default());
+        let mut context = self.context.clone();
+        context.set_exchange_rate_handler_v2(RateHandler {
+            rates: Arc::clone(&self.rates),
+            used: Arc::clone(&used),
+        });
+        let result = fend_core::evaluate_preview_with_interrupt(&expression, &context, &deadline);
         let answer = tidy(result.get_main_result());
-        (!answer.is_empty()).then_some(answer)
+        let (updated, fetched) = used.timestamps();
+        (!answer.is_empty()).then_some((answer, updated, fetched))
     }
+}
+
+/// Add a destination only for a single numeric amount and a recognized unit or currency.
+fn default_conversion(
+    query: &str,
+    regional_currency: Option<&str>,
+    is_currency: impl Fn(&str) -> bool,
+) -> Option<String> {
+    let query = query.trim();
+    let unit_start = query
+        .char_indices()
+        .rev()
+        .take_while(|(_, c)| c.is_ascii_alphabetic())
+        .last()?
+        .0;
+    let amount = query[..unit_start].trim();
+    let unit = &query[unit_start..];
+    if !amount.chars().any(|c| c.is_ascii_digit()) || !amount.parse::<f64>().ok()?.is_finite() {
+        return None;
+    }
+    let target = match unit {
+        "m" | "meter" | "meters" | "metre" | "metres" => "ft".to_owned(),
+        "ft" | "foot" | "feet" => "m".to_owned(),
+        "km" | "kilometer" | "kilometers" | "kilometre" | "kilometres" => "mi".to_owned(),
+        "mi" | "mile" | "miles" => "km".to_owned(),
+        _ => {
+            let code = unit.to_ascii_uppercase();
+            if code.len() != 3 || !is_currency(&code) {
+                return None;
+            }
+            let regional = regional_currency?.to_ascii_uppercase();
+            if code == regional {
+                if regional == "USD" {
+                    "EUR".to_owned()
+                } else {
+                    "USD".to_owned()
+                }
+            } else {
+                regional
+            }
+        }
+    };
+    Some(format!("{query} to {target}"))
+}
+
+/// Extract a unit from a single numeric amount without treating expressions as simple amounts.
+fn amount_unit(input: &str) -> Option<String> {
+    let input = input.trim();
+    let (number, unit) = if let Some(symbol) = input
+        .chars()
+        .next()
+        .filter(|c| matches!(c, '$' | '€' | '£' | '₽'))
+    {
+        (
+            input[symbol.len_utf8()..].trim(),
+            match symbol {
+                '$' => "USD",
+                '€' => "EUR",
+                '£' => "GBP",
+                '₽' => "RUB",
+                _ => return None,
+            },
+        )
+    } else {
+        let unit_start = input
+            .char_indices()
+            .rev()
+            .take_while(|(_, c)| c.is_alphabetic() || matches!(c, '°' | 'µ' | 'Ω'))
+            .last()?
+            .0;
+        (input[..unit_start].trim(), &input[unit_start..])
+    };
+    if !number.chars().any(|c| c.is_ascii_digit()) || !number.parse::<f64>().ok()?.is_finite() {
+        return None;
+    }
+    let code = unit.to_ascii_uppercase();
+    if code.len() == 3 && locale::is_currency_code(&code) {
+        Some(code)
+    } else {
+        Some(unit.to_owned())
+    }
+}
+
+/// Only a single input amount, optionally followed by a conversion target, has an input unit.
+fn question_unit(query: &str) -> Option<String> {
+    let query = query.trim();
+    let lowercase = query.to_ascii_lowercase();
+    let conversion = lowercase
+        .find(" to ")
+        .map(|index| (index, 4))
+        .or_else(|| lowercase.find(" in ").map(|index| (index, 4)));
+    let input = if let Some((index, separator_len)) = conversion {
+        let target = query[index + separator_len..].trim();
+        if target.is_empty()
+            || !target
+                .chars()
+                .all(|c| c.is_alphabetic() || matches!(c, '°' | 'µ' | 'Ω' | '$' | '€' | '£' | '₽'))
+        {
+            return None;
+        }
+        &query[..index]
+    } else {
+        query
+    };
+    amount_unit(input)
 }
 
 /// Make a numeric divisor and its unit one operand for fend's parser.
@@ -322,7 +487,9 @@ impl Plugin for CalculatorPlugin {
 
     fn query_commands(&self, _app: &AppHandle, query: &str) -> Vec<Command> {
         self.answer(query)
-            .map(|answer| {
+            .map(|(answer, rate_updated, rate_fetched)| {
+                let question_unit = question_unit(query);
+                let answer_unit = amount_unit(&answer);
                 let answer = group_digits(&answer);
                 Command {
                     id: command_id(ID, &answer),
@@ -330,6 +497,10 @@ impl Plugin for CalculatorPlugin {
                     card: Some(Card {
                         question: group_digits(query.trim()),
                         answer: answer.clone(),
+                        question_unit,
+                        answer_unit,
+                        rate_updated,
+                        rate_fetched,
                     }),
                     title: answer,
                     subtitle: "Calculator",
@@ -374,7 +545,200 @@ impl Plugin for CalculatorPlugin {
 
 #[cfg(test)]
 mod tests {
-    use super::{group_digits, group_divisor_units, tidy};
+    use super::{
+        BUDGET, Deadline, RateTable, RatesResponse, UsedRates, amount_unit, default_conversion,
+        group_digits, group_divisor_units, question_unit, tidy,
+    };
+    use std::collections::HashMap;
+    use std::sync::Arc;
+    use std::time::Instant;
+
+    fn convert(query: &str, currency: Option<&str>) -> Option<String> {
+        default_conversion(query, currency, |code| {
+            matches!(code, "USD" | "EUR" | "RUB" | "JPY")
+        })
+    }
+
+    #[test]
+    fn identifies_units_for_simple_amounts_and_conversion_results() {
+        assert_eq!(question_unit("100m to ft").as_deref(), Some("m"));
+        assert_eq!(amount_unit("328.0839895 ft").as_deref(), Some("ft"));
+        assert_eq!(question_unit("100 huf").as_deref(), Some("HUF"));
+        assert_eq!(amount_unit("100 RUB").as_deref(), Some("RUB"));
+        assert_eq!(question_unit("100m/s *2s"), None);
+        assert_eq!(amount_unit("200 m").as_deref(), Some("m"));
+        assert_eq!(question_unit("2 * 2"), None);
+        assert_eq!(amount_unit("4"), None);
+        assert_eq!(question_unit("100m to ft + 2m"), None);
+        assert_eq!(question_unit("$100").as_deref(), Some("USD"));
+        assert_eq!(question_unit("¥100"), None);
+    }
+
+    #[test]
+    fn older_rate_cache_keeps_fetch_time_without_claiming_provider_time() {
+        let table: RateTable =
+            serde_json::from_str(r#"{"fetched":123,"rates":{"USD":1.0,"RUB":90.0}}"#).unwrap();
+        let used = UsedRates::default();
+        assert_eq!(used.lookup("RUB", || Arc::new(table)), Some(90.0));
+        assert_eq!(used.timestamps(), (None, Some(123)));
+
+        let response: RatesResponse =
+            serde_json::from_str(r#"{"time_last_update_unix":100,"rates":{"USD":1.0}}"#).unwrap();
+        assert_eq!(response.time_last_update_unix, Some(100));
+    }
+
+    #[test]
+    fn rate_timestamp_belongs_to_used_snapshot_not_other_calculations() {
+        let old = Arc::new(RateTable {
+            fetched: 200,
+            updated: Some(100),
+            rates: HashMap::from([("USD".to_owned(), 1.0), ("RUB".to_owned(), 90.0)]),
+        });
+        let new = Arc::new(RateTable {
+            fetched: 400,
+            updated: Some(300),
+            rates: HashMap::from([("USD".to_owned(), 1.0), ("RUB".to_owned(), 95.0)]),
+        });
+        let currency = UsedRates::default();
+        let arithmetic = UsedRates::default();
+        assert_eq!(currency.lookup("USD", || Arc::clone(&old)), Some(1.0));
+        assert_eq!(currency.lookup("RUB", || Arc::clone(&new)), Some(90.0));
+        assert_eq!(currency.timestamps(), (Some(100), None));
+        assert_eq!(arithmetic.timestamps(), (None, None));
+        assert_eq!(arithmetic.lookup("MISSING", || Arc::clone(&new)), None);
+        assert_eq!(arithmetic.timestamps(), (None, None));
+    }
+
+    #[test]
+    fn only_a_calculation_that_used_rates_has_a_timestamp() {
+        struct TestHandler(Arc<UsedRates>, Arc<RateTable>);
+        impl fend_core::ExchangeRateFnV2 for TestHandler {
+            fn relative_to_base_currency(
+                &self,
+                currency: &str,
+                _options: &fend_core::ExchangeRateFnV2Options,
+            ) -> Result<f64, Box<dyn std::error::Error + Send + Sync + 'static>> {
+                self.0
+                    .lookup(currency, || Arc::clone(&self.1))
+                    .ok_or_else(|| "unknown currency".into())
+            }
+        }
+        let rates = Arc::new(RateTable {
+            fetched: 200,
+            updated: Some(100),
+            rates: HashMap::from([("USD".to_owned(), 1.0), ("RUB".to_owned(), 90.0)]),
+        });
+        for (expression, expected) in [
+            ("100 USD to RUB", Some(100)),
+            ("2 * 2", None),
+            ("1 m to ft", None),
+        ] {
+            let used = Arc::new(UsedRates::default());
+            let mut context = fend_core::Context::new();
+            context
+                .set_exchange_rate_handler_v2(TestHandler(Arc::clone(&used), Arc::clone(&rates)));
+            let result = fend_core::evaluate_preview_with_interrupt(
+                expression,
+                &context,
+                &Deadline(Instant::now() + BUDGET),
+            );
+            assert!(!result.get_main_result().is_empty(), "{expression}");
+            assert_eq!(used.timestamps().0, expected, "{expression}");
+        }
+    }
+
+    #[test]
+    fn chooses_currency_using_the_regional_currency() {
+        for (query, expected) in [
+            ("100 eur", "100 eur to RUB"),
+            ("100 usd", "100 usd to RUB"),
+            ("100 jpy", "100 jpy to RUB"),
+            ("100 rub", "100 rub to USD"),
+        ] {
+            assert_eq!(convert(query, Some("RUB")).as_deref(), Some(expected));
+        }
+        assert_eq!(
+            convert("100 usd", Some("USD")).as_deref(),
+            Some("100 usd to EUR")
+        );
+        assert_eq!(
+            convert("100 eur", Some("USD")).as_deref(),
+            Some("100 eur to USD")
+        );
+        assert_eq!(convert("100 eur", None), None);
+    }
+
+    #[test]
+    fn converts_currencies_using_exchange_rates() {
+        struct TestRates;
+        impl fend_core::ExchangeRateFnV2 for TestRates {
+            fn relative_to_base_currency(
+                &self,
+                currency: &str,
+                _options: &fend_core::ExchangeRateFnV2Options,
+            ) -> Result<f64, Box<dyn std::error::Error + Send + Sync + 'static>> {
+                match currency {
+                    "USD" => Ok(1.0),
+                    "EUR" => Ok(0.9),
+                    "RUB" => Ok(90.0),
+                    "JPY" => Ok(150.0),
+                    _ => Err("unknown currency".into()),
+                }
+            }
+        }
+        let mut context = fend_core::Context::new();
+        context.set_exchange_rate_handler_v2(TestRates);
+        for (query, expected) in [
+            ("100 eur", "10000 RUB"),
+            ("100 usd", "9000 RUB"),
+            ("100 jpy", "60 RUB"),
+            ("90 rub", "1 USD"),
+        ] {
+            let expression = convert(query, Some("RUB")).unwrap();
+            let result = fend_core::evaluate_preview_with_interrupt(
+                &expression,
+                &context,
+                &Deadline(Instant::now() + BUDGET),
+            );
+            assert_eq!(tidy(result.get_main_result()), expected, "{query}");
+        }
+    }
+
+    #[test]
+    fn converts_length_in_both_directions() {
+        let context = fend_core::Context::new();
+        for (query, expected) in [
+            ("1ft", "0.3048 m"),
+            ("1m", "3.280839895 ft"),
+            ("1km", "0.6213711922 mi"),
+            ("1mi", "1.609344 km"),
+        ] {
+            let expression = convert(query, Some("RUB")).unwrap();
+            let result = fend_core::evaluate_preview_with_interrupt(
+                &expression,
+                &context,
+                &Deadline(Instant::now() + BUDGET),
+            );
+            assert_eq!(tidy(result.get_main_result()), expected, "{query}");
+        }
+    }
+
+    #[test]
+    fn leaves_other_queries_and_partial_expressions_alone() {
+        for query in [
+            "1",
+            "1 u",
+            "1 usd to rub",
+            "1m/s",
+            "1 m + 2 m",
+            "1password",
+            "1e",
+            "1kg",
+            "1e309m",
+        ] {
+            assert_eq!(convert(query, Some("RUB")), None, "{query}");
+        }
+    }
 
     #[test]
     fn division_groups_number_and_unit() {

@@ -6,6 +6,7 @@ pub mod drag_out;
 pub mod geometry;
 pub mod http;
 pub mod icon;
+pub mod locale;
 pub mod pasteboard;
 pub mod screens;
 pub mod vision;
