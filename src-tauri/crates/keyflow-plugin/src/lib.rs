@@ -33,11 +33,24 @@ pub struct Command {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Card {
     /// Left half, e.g. the expression.
     pub question: String,
     /// Right half, e.g. the answer.
     pub answer: String,
+    /// Unit or ISO currency code of a simple input amount, when recognizable.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub question_unit: Option<String>,
+    /// Unit or ISO currency code of the result, when recognizable.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub answer_unit: Option<String>,
+    /// Provider's update time for the exchange rates used, in Unix seconds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rate_updated: Option<u64>,
+    /// Fetch time for legacy cached rates without a provider update time.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rate_fetched: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

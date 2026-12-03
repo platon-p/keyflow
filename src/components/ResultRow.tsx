@@ -1,4 +1,5 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { rateAge, unitName } from "../lib/format";
 import { dragAppOut, type Command } from "../lib/ipc";
 import { useIcon } from "../lib/useIcon";
 import styles from "./ResultRow.module.css";
@@ -18,6 +19,8 @@ interface Props {
 export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
   const ref = useRef<HTMLLIElement>(null);
   const icon = useIcon(command.icon);
+  const rateTime = command.card?.rateUpdated;
+  const [now, setNow] = useState(() => Date.now() / 1000);
   // Where the button went down, while a drag-out may still start.
   const press = useRef<{ x: number; y: number } | null>(null);
   // Set once a drag-out started, so the press doesn't also count as a click.
@@ -26,6 +29,12 @@ export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);
+
+  useEffect(() => {
+    if (rateTime == null) return;
+    const timer = window.setInterval(() => setNow(Date.now() / 1000), 1000);
+    return () => window.clearInterval(timer);
+  }, [rateTime]);
 
   // While the hints show, what they cover dims.
   const covered = (className: string | undefined) =>
@@ -79,11 +88,28 @@ export function ResultRow({ id, command, selected, hint, onOpen }: Props) {
     >
       {command.card ? (
         <>
-          <span className={styles.cardSide}>{command.card.question}</span>
-          <span className={styles.cardArrow} aria-hidden>
-            →
+          <span className={styles.cardSide}>
+            <span className={styles.cardValue}>{command.card.question}</span>
+            <span className={styles.cardLabel}>
+              {command.card.questionUnit ? unitName(command.card.questionUnit) : "question"}
+            </span>
           </span>
-          <span className={styles.cardSide}>{command.card.answer}</span>
+          <span className={styles.cardArrow}>
+            <span aria-hidden>→</span>
+            {rateTime != null && (
+              <span className={styles.rateAge}>
+                Updated
+                <br />
+                {rateAge(rateTime, now)}
+              </span>
+            )}
+          </span>
+          <span className={styles.cardSide}>
+            <span className={styles.cardValue}>{command.card.answer}</span>
+            <span className={styles.cardLabel}>
+              {command.card.answerUnit ? unitName(command.card.answerUnit) : "result"}
+            </span>
+          </span>
         </>
       ) : (
         <>

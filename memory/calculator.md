@@ -4,6 +4,16 @@ Status: merged
 
 ## Requirements
 
+- «сделай лейбл внутри прямоунольного чипа и всё покрупнее (input, input label, ...)»;
+  rate age should use a single relative unit such as `1s ago`, `2m ago`, `2h ago`.
+- «добавь больше гэпа между чипом и значением»; use the caption `Updated` for the rate age.
+- «под input/output пиши величины»: `100m to ft` → `meters` / `foot`, `100 huf` →
+  `Hungarian forints` / `Russian rubles`; a complex input such as `100m/s *2s` →
+  `question` / `meters`.
+- «под стрелочкой пиши актуальность курса» для валютных расчётов.
+- «По дефолту происходит перевод в понятную величину»; «давай просто учитывать системные данные».
+  Examples: `100 eur` / `100 usd` / `100 jpy` → RUB, `100 rub` → USD, `1 ft` → metres,
+  `1 m` → feet, `1 km` → miles for the user's macOS region RU / currency RUB / metric system.
 - «Сделай калькулятор. Примеры: `2*2` → `4`; `10 usd to rub` → `X rub`; `2**4` → `16`;
   `2 MiB to B` → `X B`; `240 m/s * 10s` → `2400 s`.»
 
@@ -14,6 +24,14 @@ Status: merged
 
 ## Behavior
 
+- The calculation card labels the input and result with readable unit or currency names; a complex
+  input is labelled `question`. Labels appear in rectangular chips; rate age updates relatively.
+- Currency results show the rate provider's update time below the arrow. Older caches without the
+  provider timestamp do not show an update time; non-currency results have no rate timestamp.
+- A single amount with a currency automatically converts to the macOS region's currency; the
+  region's own currency converts to USD (or EUR if the regional currency is USD). Lengths in
+  metres/feet and kilometres/miles convert to the corresponding other unit. Explicit conversions
+  and arithmetic keep their existing behavior.
 - Plugin **Calculator** (no commands of its own; can be turned off in Settings → Extensions). When
   the root search query is a calculation, its answer is the **first result**, above the ranked
   commands: a full-width card (Raycast-like) — the query on the left, `→`, the answer on the right,
@@ -38,6 +56,14 @@ USD`) or symbol (`10 € to $`).
 
 ## Implementation
 
+- For a single amount with a recognized ISO currency code or supported length unit, the calculator
+  supplies a target to the existing fend evaluation. `keyflow-macos::locale` reads the regional
+  currency and ISO currency codes from macOS; rates still use the existing asynchronous cache.
+- The exchange-rate cache stores the provider's update time separately from the fetch time used for
+  expiration. A legacy cache without the provider timestamp triggers one background refresh per
+  app run. Each evaluation uses one rate-table snapshot so its displayed time matches its rates.
+- The calculator supplies recognized units or ISO currency codes for each side of the card. The UI
+  formats known unit names and uses the platform's English currency names; unknown units stay as-is.
 - `src-tauri/plugins/calculator/`: `fend-core` `evaluate_preview_with_interrupt` (50 ms
   budget per keystroke; the preview mode already drops echoes, long and multi-line output); `Rates`
   (managed by the plugin, `ExchangeRateFnV2` handler, refresh thread, `index-updated` after a
@@ -60,6 +86,11 @@ USD`) or symbol (`10 € to $`).
 
 Manual checks (not done):
 
+- For the macOS RU region, check `100 eur`, `100 usd`, `100 jpy` → RUB and `100 rub` → USD;
+  check `1ft` → m, `1m` → ft, and `1km` → mi. Confirm explicit conversions still work.
+- Check the update time beneath the arrow for currency results, including cached rates; check that
+  arithmetic and length results have no rate timestamp and the card layout remains readable.
+- Check the labels for `100m to ft`, `100 huf` and `100m/s *2s`, including with the rate time visible.
 - `10000^2` shows `10 000^2 → 100 000 000`; Enter copies the grouped answer.
 - `10kb/10s to gbps` shows `0.000001 Gbps`.
 - The examples from the requirements in the panel; ↵ copies, toast; ⌘V pastes the answer.
